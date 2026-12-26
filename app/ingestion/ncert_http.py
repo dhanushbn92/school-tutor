@@ -130,6 +130,15 @@ def extract_chapter_title_from_text(text: str, chapter_number: int) -> str:
     return f"Chapter {chapter_number}"
 
 
+def _number_claims_extra_lines(chunk: list[str], chapter_number: int) -> bool:
+    """True when the chapter number stands alone on the last line of a 3-line chunk.
+
+    A number on its own line belongs to the single title line just above it. Letting
+    it swallow a second line above would glue a running heading onto the title.
+    """
+    return len(chunk) > 2 and chunk[-1] == str(chapter_number)
+
+
 def _extract_title_from_opening_lines(lines: list[str], chapter_number: int) -> str | None:
     if not lines:
         return None
@@ -141,6 +150,8 @@ def _extract_title_from_opening_lines(lines: list[str], chapter_number: int) -> 
         opening_lines = opening_lines[1:]
 
     for size in range(min(3, len(opening_lines)), 0, -1):
+        if _number_claims_extra_lines(opening_lines[:size], chapter_number):
+            continue
         candidate = _cleanup_chapter_title(" ".join(opening_lines[:size]))
         matched = _TITLE_WITH_NUMBER_PATTERN.match(candidate)
         if matched and int(matched.group("number")) == chapter_number:
@@ -154,6 +165,8 @@ def _extract_title_near_chapter_marker(lines: list[str], chapter_number: int) ->
 
     for index in range(len(lines)):
         for window in range(3, 0, -1):
+            if _number_claims_extra_lines(lines[index : index + window], chapter_number):
+                continue
             chunk = _cleanup_chapter_title(" ".join(lines[index : index + window]))
             matched = _TITLE_WITH_NUMBER_PATTERN.match(chunk)
             if matched and int(matched.group("number")) == chapter_number:
