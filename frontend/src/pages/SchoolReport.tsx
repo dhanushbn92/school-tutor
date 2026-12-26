@@ -21,7 +21,7 @@ import {
 } from "@/lib/queries";
 import { SectionLeaderboardCard } from "@/components/SectionLeaderboardCard";
 import { WeakTopicsCard } from "@/components/WeakTopicsCard";
-import { labelForSubject } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 
 export function SchoolReportPage() {
   const sectionsQ = useMySections();

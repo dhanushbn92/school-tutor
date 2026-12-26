@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Filter, Loader2, NotebookPen, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +22,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty } from "@/components/ui/empty";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import { api, humanError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useClasses, useQuestions, useSubjects } from "@/lib/queries";
@@ -85,12 +86,6 @@ export function QuestionBankPage() {
 
   const classesQ = useClasses();
   const subjectsQ = useSubjects(classLevel === ALL_VALUE ? undefined : classLevel);
-
-  // Cascade: when class changes, the previous subject pick may no longer be
-  // valid for the new class. Reset rather than show a stale chip.
-  useEffect(() => {
-    setSubjectId(ALL_VALUE);
-  }, [classLevel]);
 
   const questionsQ = useQuestions({
     class_level: classLevel === ALL_VALUE ? undefined : classLevel,
@@ -162,9 +157,12 @@ export function QuestionBankPage() {
             <FilterField label="Class">
               <Select
                 value={String(classLevel)}
-                onValueChange={(v) =>
-                  setClassLevel(v === ALL_VALUE ? ALL_VALUE : Number(v))
-                }
+                onValueChange={(v) => {
+                  setClassLevel(v === ALL_VALUE ? ALL_VALUE : Number(v));
+                  // The previous subject may not exist in the new class. Reset
+                  // rather than show a stale chip.
+                  setSubjectId(ALL_VALUE);
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />

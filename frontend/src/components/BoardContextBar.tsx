@@ -60,17 +60,3 @@ export function BoardContextBar({
     </div>
   );
 }
-
-/**
- * Helper for `<option>` labels in subject dropdowns: prefixes the
- * board so admins can tell `[CBSE] Mathematics` from `[NIOS]
- * Mathematics` at a glance. Use:
- *
- *   <option value={s.id}>{labelForSubject(s)}</option>
- *
- * where `s` has at least `name` and `board` fields.
- */
-export function labelForSubject(s: { name: string; board?: string }): string {
-  if (!s.board) return s.name;
-  return `[${s.board}] ${s.name}`;
-}

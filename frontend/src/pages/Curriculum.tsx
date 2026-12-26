@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BookOpenText, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemedPage } from "@/components/themed";
@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Empty } from "@/components/ui/empty";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import {
   useChapters,
   useCurriculumContext,
@@ -33,41 +34,32 @@ export function CurriculumPage() {
   //  - admins see every class
   // This is what stopped Class 10 NIOS students seeing Class 12 in the picker.
   const { classes: availableClasses, isScoped } = useAvailableClasses();
-  const [classLevel, setClassLevel] = useState<number | undefined>(undefined);
+  // Class, subject and chapter fall back to a default until one is picked.
+  // They are derived, and a pick that no longer belongs to the list (another
+  // class's "Science", say) is ignored, so the chapters query never gets a
+  // (class, subject) pair that does not exist.
+  const [pickedClassLevel, setClassLevel] = useState<number | undefined>(undefined);
+  // For scoped roles (learner / teacher) the first allowed class; admins keep
+  // the historical default of class 6.
+  // Radix reports "" when its options change, which Number() turns into 0, so
+  // `||` (not `??`) keeps 0 from counting as a pick.
+  const classLevel =
+    pickedClassLevel ||
+    (isScoped
+      ? availableClasses[0]
+      : availableClasses.find((c) => c.level === 6) ?? availableClasses[0]
+    )?.level;
   const subjectsQ = useSubjects(classLevel);
-  const [subjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const [pickedSubjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const subjectId = subjectsQ.data?.some((s) => s.id === pickedSubjectId)
+    ? pickedSubjectId
+    : (subjectsQ.data?.find((s) => s.name === "Science") ?? subjectsQ.data?.[0])?.id;
   const chaptersQ = useChapters({ class_level: classLevel, subject_id: subjectId });
-  const [chapterId, setChapterId] = useState<number | undefined>(undefined);
+  const [pickedChapterId, setChapterId] = useState<number | undefined>(undefined);
+  const chapterId = chaptersQ.data?.some((c) => c.id === pickedChapterId)
+    ? pickedChapterId
+    : chaptersQ.data?.[0]?.id;
   const contextQ = useCurriculumContext(chapterId);
-
-  useEffect(() => {
-    if (classLevel === undefined && availableClasses.length) {
-      // For scoped roles (learner / teacher) just take the first allowed class.
-      // For admins keep the historical default of class 6.
-      const next = isScoped
-        ? availableClasses[0]
-        : availableClasses.find((c) => c.level === 6) ?? availableClasses[0];
-      setClassLevel(next.level);
-    }
-  }, [classLevel, availableClasses, isScoped]);
-  useEffect(() => {
-    // Reset / pick a subject from the *current* class's subjects only. Without
-    // the second half of this guard, a subjectId picked from a stale fetch
-    // (e.g. another class's "Science") would silently survive a class change
-    // and the chapters query would then return [] because the (class, subject)
-    // pair doesn't exist.
-    const subjects = subjectsQ.data;
-    if (!subjects || subjects.length === 0) return;
-    const stillValid =
-      subjectId !== undefined && subjects.some((s) => s.id === subjectId);
-    if (stillValid) return;
-    setSubjectId(
-      subjects.find((s) => s.name === "Science")?.id ?? subjects[0].id,
-    );
-  }, [subjectId, subjectsQ.data]);
-  useEffect(() => {
-    setChapterId(chaptersQ.data?.[0]?.id);
-  }, [chaptersQ.data]);
 
   return (
     <ThemedPage>

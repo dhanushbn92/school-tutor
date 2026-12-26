@@ -19,4 +19,12 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Fast refresh only matters for files that mostly hold components. These
+    // two are a thin wrapper over a library (shadcn select) and the auth
+    // context, where exporting the hook or the aliases next to the provider is
+    // the normal shape.
+    files: ['src/components/ui/select.tsx', 'src/lib/auth.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

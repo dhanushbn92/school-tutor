@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +28,8 @@ import {
   useMySections,
 } from "@/lib/queries";
 import { useAvailableSubjects } from "@/lib/scope";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import { humanError } from "@/lib/api";
 
 const DIFFICULTY_PRESETS: { label: string; mix: Record<string, number> }[] = [
@@ -60,20 +61,37 @@ const COGNITIVE_PRESETS: { label: string; mix: Record<string, number> }[] = [
 export function NewQuizPage() {
   const navigate = useNavigate();
   const sectionsQ = useMySections();
-  const [sectionId, setSectionId] = useState<number | undefined>(undefined);
+  // Section, subject and chapter default to the first sensible option once their
+  // lists load, so they are derived from what was picked rather than copied
+  // into state by effects. A pick that no longer belongs to its list is ignored.
+  const [pickedSectionId, setPickedSectionId] = useState<number | undefined>(undefined);
+  // Radix reports "" when its options change, which Number() turns into 0, so a
+  // pick only counts while it is still one of the sections.
+  const sectionId = sectionsQ.data?.some((s) => s.id === pickedSectionId)
+    ? pickedSectionId
+    : sectionsQ.data?.[0]?.id;
   const section = sectionsQ.data?.find((s) => s.id === sectionId);
   // For teachers this is intersected with their explicit subject assignments,
   // so they can't accidentally create a quiz for a subject they don't teach.
   // For school admins it returns every subject of the class.
   const subjectsScope = useAvailableSubjects(section?.class_level ?? undefined);
-  const [subjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const [pickedSubjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const subjectId = subjectsScope.subjects.some((s) => s.id === pickedSubjectId)
+    ? pickedSubjectId
+    : (subjectsScope.subjects.find((s) => s.name === "Science") ?? subjectsScope.subjects[0])?.id;
   const chaptersQ = useChapters({
     class_level: section?.class_level ?? undefined,
     subject_id: subjectId,
   });
-  const [chapterId, setChapterId] = useState<number | undefined>(undefined);
+  const [pickedChapterId, setChapterId] = useState<number | undefined>(undefined);
+  const chapterId = chaptersQ.data?.some((c) => c.id === pickedChapterId)
+    ? pickedChapterId
+    : chaptersQ.data?.[0]?.id;
   const chapterDetailQ = useChapterDetail(chapterId);
-  const [topicId, setTopicId] = useState<number | undefined>(undefined);
+  const [pickedTopicId, setTopicId] = useState<number | undefined>(undefined);
+  const topicId = chapterDetailQ.data?.topics.some((t) => t.id === pickedTopicId)
+    ? pickedTopicId
+    : undefined;
 
   const [title, setTitle] = useState("");
   const [questionCount, setQuestionCount] = useState(8);
@@ -90,38 +108,13 @@ export function NewQuizPage() {
 
   const createMutation = useCreateAssessmentFromBank();
 
-  // Auto-select sensible defaults as the data arrives.
-  useEffect(() => {
-    if (!sectionId && sectionsQ.data?.length) {
-      setSectionId(sectionsQ.data[0].id);
-    }
-  }, [sectionId, sectionsQ.data]);
-  useEffect(() => {
+  // A new section can have different subjects, so start the picks over.
+  function pickSection(id: number) {
+    setPickedSectionId(id);
     setSubjectId(undefined);
     setChapterId(undefined);
     setTopicId(undefined);
-  }, [sectionId]);
-  useEffect(() => {
-    const subjects = subjectsScope.subjects;
-    if (subjects.length === 0) return;
-    // Reset if the picked subject no longer belongs to the (possibly newly
-    // scoped) list — happens when teacher's assignments shift, or when
-    // section changes and the new class has different subjects.
-    const stillValid =
-      subjectId !== undefined && subjects.some((s) => s.id === subjectId);
-    if (stillValid) return;
-    const science =
-      subjects.find((s) => s.name === "Science") ?? subjects[0];
-    setSubjectId(science.id);
-  }, [subjectId, subjectsScope.subjects]);
-  useEffect(() => {
-    if (!chapterId && chaptersQ.data?.length) {
-      setChapterId(chaptersQ.data[0].id);
-    }
-  }, [chapterId, chaptersQ.data]);
-  useEffect(() => {
-    setTopicId(undefined);
-  }, [chapterId]);
+  }
 
   const presetMix = DIFFICULTY_PRESETS[Number(presetIndex)].mix;
   const scaledMix = scaleMix(presetMix, questionCount);
@@ -204,7 +197,7 @@ export function NewQuizPage() {
                 <Label>Section</Label>
                 <Select
                   value={sectionId !== undefined ? String(sectionId) : ""}
-                  onValueChange={(v) => setSectionId(Number(v))}
+                  onValueChange={(v) => v && pickSection(Number(v))}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Pick a section" />

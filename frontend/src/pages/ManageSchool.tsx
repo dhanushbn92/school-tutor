@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Building2, Loader2, Pencil, Plus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -93,27 +93,18 @@ export function ManageSchoolPage() {
 function SchoolDetailsTab() {
   const schoolQ = useMySchool();
   const update = useUpdateMySchool();
-  const [draft, setDraft] = useState({
-    name: "",
-    board: "",
-    brand_name: "",
-    contact_email: "",
-    contact_phone: "",
-    address: "",
-  });
-
-  useEffect(() => {
-    if (schoolQ.data) {
-      setDraft({
-        name: schoolQ.data.name,
-        board: schoolQ.data.board,
-        brand_name: schoolQ.data.brand_name ?? "",
-        contact_email: schoolQ.data.contact_email ?? "",
-        contact_phone: schoolQ.data.contact_phone ?? "",
-        address: schoolQ.data.address ?? "",
-      });
-    }
-  }, [schoolQ.data]);
+  // The form shows the saved school until the admin edits it, so the draft is
+  // derived from the server copy plus the edits made so far.
+  const saved = {
+    name: schoolQ.data?.name ?? "",
+    board: schoolQ.data?.board ?? "",
+    brand_name: schoolQ.data?.brand_name ?? "",
+    contact_email: schoolQ.data?.contact_email ?? "",
+    contact_phone: schoolQ.data?.contact_phone ?? "",
+    address: schoolQ.data?.address ?? "",
+  };
+  const [edits, setDraft] = useState<Partial<typeof saved>>({});
+  const draft = { ...saved, ...edits };
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -126,6 +117,7 @@ function SchoolDetailsTab() {
         contact_phone: draft.contact_phone || null,
         address: draft.address || null,
       });
+      setDraft({});
       toast.success("School details saved");
     } catch (err) {
       toast.error(humanError(err));
@@ -227,17 +219,13 @@ function SectionsTab() {
   const create = useCreateSection();
 
   const [classId, setClassId] = useState<number | undefined>();
-  const [yearId, setYearId] = useState<number | undefined>();
+  const [pickedYearId, setYearId] = useState<number | undefined>();
+  // `||` (not `??`): Radix reports "" when its options change, and Number("") is 0.
+  const yearId =
+    pickedYearId ||
+    (yearsQ.data?.find((y) => y.is_current) ?? yearsQ.data?.[0])?.id;
   const [name, setName] = useState("");
   const [classTeacherId, setClassTeacherId] = useState<number | undefined>();
-
-  useEffect(() => {
-    if (!yearId && yearsQ.data?.length) {
-      setYearId(
-        yearsQ.data.find((y) => y.is_current)?.id ?? yearsQ.data[0].id,
-      );
-    }
-  }, [yearId, yearsQ.data]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -691,13 +679,8 @@ function StudentsTab() {
     login_email: "",
     login_password: "",
   });
-  const [enrollSectionId, setEnrollSectionId] = useState<number | undefined>();
-
-  useEffect(() => {
-    if (!enrollSectionId && sectionsQ.data?.length) {
-      setEnrollSectionId(sectionsQ.data[0].id);
-    }
-  }, [enrollSectionId, sectionsQ.data]);
+  const [pickedEnrollSectionId, setEnrollSectionId] = useState<number | undefined>();
+  const enrollSectionId = pickedEnrollSectionId || sectionsQ.data?.[0]?.id;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

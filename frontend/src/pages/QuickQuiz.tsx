@@ -28,7 +28,7 @@ import {
   useQuickQuiz,
   useSubjects,
 } from "@/lib/queries";
-import { labelForSubject } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 
 type QuizKind = "mixed" | "subjective" | "objective";
 

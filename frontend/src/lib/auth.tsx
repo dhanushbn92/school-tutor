@@ -23,10 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const token = loadToken();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+    // `loading` starts false when there is no token, so there is nothing to set.
+    if (!token) return;
     (async () => {
       try {
         const { data } = await api.get<User>("/auth/me");

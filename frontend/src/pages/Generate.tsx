@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -138,11 +138,23 @@ export function GeneratePage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("generate");
   const classesQ = useClasses();
-  const [classLevel, setClassLevel] = useState<number | undefined>(undefined);
+  // Class, subject and chapter fall back to a sensible first option until the
+  // admin picks one, so they are derived rather than copied into state when the
+  // lists load.
+  const [pickedClassLevel, setClassLevel] = useState<number | undefined>(undefined);
+  // Radix reports "" when its options change, which Number() turns into 0, so
+  // `||` (not `??`) keeps 0 from counting as a pick.
+  const classLevel =
+    pickedClassLevel ||
+    (classesQ.data?.find((c) => c.level === 6) ?? classesQ.data?.[0])?.level;
   const subjectsQ = useSubjects(classLevel);
-  const [subjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const [pickedSubjectId, setSubjectId] = useState<number | undefined>(undefined);
+  const subjectId =
+    pickedSubjectId ||
+    (subjectsQ.data?.find((s) => s.name === "Science") ?? subjectsQ.data?.[0])?.id;
   const chaptersQ = useChapters({ class_level: classLevel, subject_id: subjectId });
-  const [chapterId, setChapterId] = useState<number | undefined>(undefined);
+  const [pickedChapterId, setChapterId] = useState<number | undefined>(undefined);
+  const chapterId = pickedChapterId || chaptersQ.data?.[0]?.id;
   const [contentType, setContentType] = useState<GeneratedContentType>("worksheet");
   const [questionCount, setQuestionCount] = useState<number>(8);
   const [simTemplate, setSimTemplate] = useState<SimTemplate>("auto");
@@ -160,25 +172,6 @@ export function GeneratePage() {
   const simFileRef = useRef<HTMLInputElement | null>(null);
   const [simUploadFile, setSimUploadFile] = useState<File | null>(null);
   const [simUploadTitle, setSimUploadTitle] = useState("");
-
-  // Auto-pick first options when they load
-  useEffect(() => {
-    if (!classLevel && classesQ.data && classesQ.data.length > 0) {
-      const six = classesQ.data.find((c) => c.level === 6) ?? classesQ.data[0];
-      setClassLevel(six.level);
-    }
-  }, [classLevel, classesQ.data]);
-  useEffect(() => {
-    if (!subjectId && subjectsQ.data && subjectsQ.data.length > 0) {
-      const science = subjectsQ.data.find((s) => s.name === "Science") ?? subjectsQ.data[0];
-      setSubjectId(science.id);
-    }
-  }, [subjectId, subjectsQ.data]);
-  useEffect(() => {
-    if (!chapterId && chaptersQ.data && chaptersQ.data.length > 0) {
-      setChapterId(chaptersQ.data[0].id);
-    }
-  }, [chapterId, chaptersQ.data]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

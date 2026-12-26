@@ -376,17 +376,13 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
     createChatPending,
   } = props;
 
-  // Resolve subject colours up front — needed by both the tab spec render
-  // functions and the hero panel below. Declared once at the top of the
-  // function so React's useMemo dep array sees stable identities.
-  const chapterTheme = subjectTheme(ch.subject_name);
-  const themeColor = subjectVar(chapterTheme);
-  const themeFg = subjectVarForeground(chapterTheme);
-
   // A tab is shown only if its content actually exists. A learner won't see
   // an empty "Lesson plan" tab; a chapter with no uploaded extras hides
   // the "Extra reading" tab entirely. This keeps the tab strip honest.
   const tabs: TabSpec[] = useMemo(() => {
+    const chapterTheme = subjectTheme(ch.subject_name);
+    const themeColor = subjectVar(chapterTheme);
+    const themeFg = subjectVarForeground(chapterTheme);
     const list: TabSpec[] = [];
     list.push({
       key: "topics",
@@ -591,6 +587,7 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
     worksheets,
     simulations,
     isTeacherOrAdmin,
+    ch.subject_name,
     lessonPlan,
     activitySet,
     pptOutline,

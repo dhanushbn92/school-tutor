@@ -66,6 +66,13 @@ function isSubjectiveType(t: QuestionType | undefined): boolean {
 
 export function TakeAssessmentPage() {
   const { assessmentId } = useParams();
+  // Keyed by assessment so answers and a submission never carry over from the
+  // previous one when the route param changes.
+  return <TakeAssessment key={assessmentId} />;
+}
+
+function TakeAssessment() {
+  const { assessmentId } = useParams();
   const aid = assessmentId ? Number(assessmentId) : undefined;
   const assessmentQ = useAssessment(aid);
 
@@ -90,7 +97,7 @@ export function TakeAssessmentPage() {
 
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const submitMut = useSubmitAssessment();
-  const [submission, setSubmission] = useState<Submission | null>(null);
+  const [submitted, setSubmission] = useState<Submission | null>(null);
   const mascot = useMascot();
 
   // If the learner already has a submission for this assessment, load it so
@@ -99,26 +106,15 @@ export function TakeAssessmentPage() {
   const existingSubId = mySubsQ.data?.find((s) => s.assessment_id === aid)?.id;
   const existingSubQ = useSubmission(existingSubId);
 
-  // When the assessment loads, reset answers if the question set changes.
-  useEffect(() => {
-    setAnswers({});
-    setSubmission(null);
-  }, [aid]);
-
   // Once both the existing submission AND every question has loaded, drop
   // into the results view. Gating on `questionsQ.data` avoids a flash of
   // half-rendered ResultCards (no correct answer, no rich explanation)
-  // while questions are still in flight.
-  useEffect(() => {
-    if (
-      existingSubQ.data &&
-      submission === null &&
-      questionsQ.data &&
-      questionsQ.data.length > 0
-    ) {
-      setSubmission(existingSubQ.data);
-    }
-  }, [existingSubQ.data, submission, questionsQ.data]);
+  // while questions are still in flight. A submission made in this visit wins.
+  const submission: Submission | null =
+    submitted ??
+    (existingSubQ.data && questionsQ.data && questionsQ.data.length > 0
+      ? existingSubQ.data
+      : null);
 
   // Hooks MUST live above the conditional returns below — moving them
   // down breaks Rules of Hooks (number of hooks differs across renders).

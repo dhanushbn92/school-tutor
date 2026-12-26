@@ -38,7 +38,8 @@ import { DashboardPurposePanel } from "@/components/DashboardPurposePanel";
 import { LearnerDashboard } from "@/components/LearnerDashboard";
 import { ParentDashboard } from "@/components/ParentDashboard";
 import { TeacherDashboard } from "@/components/TeacherDashboard";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import { useAuth } from "@/lib/auth";
 import {
   useGeneratedContentList,

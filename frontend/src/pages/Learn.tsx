@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { BookOpen, Loader2 } from "lucide-react";
 import { SubjectCard } from "@/components/SubjectCard";
 import { Empty } from "@/components/ui/empty";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import { Label } from "@/components/ui/label";
 import {
   Select,

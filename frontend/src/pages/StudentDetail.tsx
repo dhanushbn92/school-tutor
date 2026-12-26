@@ -42,7 +42,7 @@ import { MasteryHeatmap } from "@/components/MasteryHeatmap";
 import type { HeatmapView } from "@/components/MasteryHeatmap";
 import { StatCard } from "@/components/StatCard";
 import { StudentFocusAreas } from "@/components/StudentFocusAreas";
-import { labelForSubject } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import {
   useCreateInterventionNote,
   useMySections,

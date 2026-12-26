@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -40,7 +40,8 @@ import {
 import { useAvailableClasses, useAvailableSubjects } from "@/lib/scope";
 import { openArtifact } from "@/lib/artifact";
 import { ThemedPage } from "@/components/themed";
-import { BoardContextBar, labelForSubject } from "@/components/BoardContextBar";
+import { BoardContextBar } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import { humanError } from "@/lib/api";
 import type { GeneratedContentType } from "@/lib/types";
 
@@ -84,29 +85,24 @@ export function ContentLibraryPage() {
   // accidentally see content for classes they don't teach. Other roles see
   // every curriculum class and start with no class filter.
   const available = useAvailableClasses();
-  const initialClass: number | "all" =
+  // For a scoped user (teacher) the "default" classLevel is their first
+  // assigned class, and the default subjectId is their first assigned subject.
+  // Neither counts as an active filter — only chapter, topic, and content-type
+  // drive the "Clear all" pill.
+  const defaultClassLevel: number | "all" =
     available.isScoped && available.classes[0]
       ? available.classes[0].level
       : ALL;
 
-  // Cascading filter state. ALL means "no filter on this dimension."
-  const [classLevel, setClassLevel] = useState<number | "all">(initialClass);
-  const [subjectId, setSubjectId] = useState<number | "all">(ALL);
+  // Cascading filter state. ALL means "no filter on this dimension." Class and
+  // subject are derived from what was picked plus the scoped defaults, so they
+  // are right as soon as the lists load, without an effect copying them over.
+  const [pickedClassLevel, setClassLevel] = useState<number | "all" | undefined>(undefined);
+  const classLevel = pickedClassLevel ?? defaultClassLevel;
+  const [pickedSubjectId, setSubjectId] = useState<number | "all">(ALL);
   const [chapterId, setChapterId] = useState<number | "all">(ALL);
   const [topicId, setTopicId] = useState<number | "all">(ALL);
   const [contentType, setContentType] = useState<GeneratedContentType | "all">(ALL);
-
-  // Once the scoped-classes list resolves we may need to bump the default —
-  // initialClass was computed before the query settled.
-  useEffect(() => {
-    if (
-      available.isScoped &&
-      classLevel === ALL &&
-      available.classes[0]
-    ) {
-      setClassLevel(available.classes[0].level);
-    }
-  }, [available.isScoped, available.classes, classLevel]);
 
   // For teachers this returns the intersection of "subjects of classLevel"
   // with their assignments — so a teacher who teaches only Class 6 Science
@@ -114,6 +110,18 @@ export function ContentLibraryPage() {
   const subjectsScope = useAvailableSubjects(
     classLevel === ALL ? undefined : classLevel,
   );
+  // Scoped users (teachers) don't get an "All subjects" option, so they are
+  // pinned to the first assigned subject of the chosen class whenever nothing
+  // valid is picked. Without that the Select trigger would show no label.
+  const pinSubject =
+    subjectsScope.isScoped &&
+    classLevel !== ALL &&
+    subjectsScope.subjects.length > 0 &&
+    (pickedSubjectId === ALL ||
+      !subjectsScope.subjects.some((s) => s.id === pickedSubjectId));
+  const subjectId: number | "all" = pinSubject
+    ? subjectsScope.subjects[0].id
+    : pickedSubjectId;
   const chaptersQ = useChapters({
     class_level: classLevel === ALL ? undefined : classLevel,
     subject_id: subjectId === ALL ? undefined : subjectId,
@@ -122,34 +130,21 @@ export function ContentLibraryPage() {
 
   // When a parent filter changes, blank out the descendants so we never show a
   // stale child selection that no longer matches the parent's options.
-  useEffect(() => {
+  function pickClass(v: number | "all") {
+    setClassLevel(v);
     setSubjectId(ALL);
     setChapterId(ALL);
     setTopicId(ALL);
-  }, [classLevel]);
-  useEffect(() => {
+  }
+  function pickSubject(v: number | "all") {
+    setSubjectId(v);
     setChapterId(ALL);
     setTopicId(ALL);
-  }, [subjectId]);
-
-  // Scoped users (teachers) don't get an "All subjects" option — without this
-  // the Select trigger would show no label after the class auto-resets to ALL.
-  // Auto-pin to the first assigned subject of the chosen class so they always
-  // see content scoped to one of their subjects.
-  useEffect(() => {
-    if (
-      subjectsScope.isScoped &&
-      classLevel !== ALL &&
-      subjectsScope.subjects.length > 0 &&
-      (subjectId === ALL ||
-        !subjectsScope.subjects.some((s) => s.id === subjectId))
-    ) {
-      setSubjectId(subjectsScope.subjects[0].id);
-    }
-  }, [subjectsScope.isScoped, subjectsScope.subjects, classLevel, subjectId]);
-  useEffect(() => {
+  }
+  function pickChapter(v: number | "all") {
+    setChapterId(v);
     setTopicId(ALL);
-  }, [chapterId]);
+  }
 
   const listQ = useGeneratedContentList({
     content_type: contentType === ALL ? undefined : contentType,
@@ -171,14 +166,6 @@ export function ContentLibraryPage() {
     return listQ.data.filter((item) => item.topic_id === topicId);
   }, [listQ.data, topicId]);
 
-  // For a scoped user (teacher) the "default" classLevel is their first
-  // assigned class, and the default subjectId is auto-pinned by an effect
-  // above. Neither should count as an active filter — only chapter, topic,
-  // and content-type should drive the "Clear all" pill.
-  const defaultClassLevel: number | "all" =
-    available.isScoped && available.classes[0]
-      ? available.classes[0].level
-      : ALL;
   const anyFilterActive = available.isScoped
     ? chapterId !== ALL || topicId !== ALL || contentType !== ALL
     : classLevel !== defaultClassLevel ||
@@ -275,7 +262,7 @@ export function ContentLibraryPage() {
             <FilterField label="Class">
               <Select
                 value={String(classLevel)}
-                onValueChange={(v) => setClassLevel(v === ALL ? ALL : Number(v))}
+                onValueChange={(v) => v && pickClass(v === ALL ? ALL : Number(v))}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -298,7 +285,7 @@ export function ContentLibraryPage() {
             <FilterField label="Subject">
               <Select
                 value={String(subjectId)}
-                onValueChange={(v) => setSubjectId(v === ALL ? ALL : Number(v))}
+                onValueChange={(v) => v && pickSubject(v === ALL ? ALL : Number(v))}
                 disabled={classLevel === ALL || subjectsScope.subjects.length === 0}
               >
                 <SelectTrigger>
@@ -324,7 +311,7 @@ export function ContentLibraryPage() {
             <FilterField label="Chapter">
               <Select
                 value={String(chapterId)}
-                onValueChange={(v) => setChapterId(v === ALL ? ALL : Number(v))}
+                onValueChange={(v) => v && pickChapter(v === ALL ? ALL : Number(v))}
                 disabled={subjectId === ALL || !chaptersQ.data?.length}
               >
                 <SelectTrigger>

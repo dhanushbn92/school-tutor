@@ -28,7 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Empty } from "@/components/ui/empty";
 import { MasteryHeatmap } from "@/components/MasteryHeatmap";
 import { StatCard } from "@/components/StatCard";
-import { labelForSubject } from "@/components/BoardContextBar";
+import { labelForSubject } from "@/lib/boards";
 import {
   useMyAssessments,
   useMySections,
