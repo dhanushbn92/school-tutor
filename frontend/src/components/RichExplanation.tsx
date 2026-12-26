@@ -35,7 +35,7 @@ function Block({ block }: { block: RichExplanationBlock }) {
       return (
         <div>
           {block.title && (
-            <div className="text-xs font-semibold uppercase tracking-wide text-(--color-muted-foreground) mb-1">
+            <div className="text-sm font-semibold text-(--color-muted-foreground) mb-1">
               {block.title}
             </div>
           )}

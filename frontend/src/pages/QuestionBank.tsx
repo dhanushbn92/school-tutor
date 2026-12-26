@@ -217,7 +217,7 @@ export function QuestionBankPage() {
                       <span className="flex flex-col">
                         <span>{o.label}</span>
                         {o.hint && (
-                          <span className="text-[10px] text-(--color-muted-foreground)">
+                          <span className="text-xs text-(--color-muted-foreground)">
                             {o.hint}
                           </span>
                         )}
@@ -310,7 +310,7 @@ function FilterField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+      <Label className="text-sm text-(--color-muted-foreground)">
         {label}
       </Label>
       {children}
@@ -431,7 +431,7 @@ function QuestionRow({ q, canModerate }: { q: Question; canModerate: boolean }) 
           )}
           {choices.length === 0 && (
             <CardDescription>
-              <span className="text-xs uppercase tracking-wide">Answer</span>
+              <span className="text-sm">Answer</span>
               <div className="mt-1 rounded-md bg-(--color-muted) p-3 text-sm text-(--color-foreground)">
                 {q.correct_answer}
               </div>

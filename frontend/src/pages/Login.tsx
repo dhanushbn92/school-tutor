@@ -1,17 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
-import { BRAND_NAME } from "@/lib/brand";
+import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
@@ -46,20 +37,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-(--color-muted) p-6">
-      <div className="mb-6 flex items-center gap-2.5 text-(--color-foreground)">
-        <BrandLogo size={36} />
-        <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-      </div>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>
-            Use your school-issued email and password.
-          </CardDescription>
-        </CardHeader>
+    <AuthLayout
+      title="Sign in"
+      description="Use your school-issued email and password."
+    >
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+          <div className="space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -88,18 +71,18 @@ export function LoginPage() {
                 {error}
               </div>
             )}
-          </CardContent>
-          <CardFooter className="flex-col items-stretch gap-3 pt-2">
-            <Button type="submit" disabled={submitting} className="w-full">
+          </div>
+          <div className="mt-7 flex flex-col gap-5">
+            <Button type="submit" disabled={submitting} size="xl" className="w-full">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? "Signing in..." : "Sign in"}
             </Button>
-            <div className="space-y-1 text-center text-xs text-(--color-muted-foreground)">
+            <div className="space-y-1.5 text-[0.95rem] text-(--color-muted-foreground)">
               <p>
                 Self-learner?{" "}
                 <a
                   href="/signup-individual"
-                  className="text-(--color-primary) underline-offset-4 hover:underline"
+                  className="font-semibold text-(--color-primary) underline-offset-4 hover:underline"
                 >
                   Create a learning account
                 </a>
@@ -108,7 +91,7 @@ export function LoginPage() {
                 New school?{" "}
                 <a
                   href="/signup-school"
-                  className="text-(--color-primary) underline-offset-4 hover:underline"
+                  className="font-semibold text-(--color-primary) underline-offset-4 hover:underline"
                 >
                   Onboard your school
                 </a>
@@ -117,16 +100,15 @@ export function LoginPage() {
                 Parent / guardian?{" "}
                 <a
                   href="/signup-parent"
-                  className="text-(--color-primary) underline-offset-4 hover:underline"
+                  className="font-semibold text-(--color-primary) underline-offset-4 hover:underline"
                 >
                   Sign up with an invite code
                 </a>
               </p>
               <p>Trouble signing in? Contact your school administrator.</p>
             </div>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
-    </div>
+    </AuthLayout>
   );
 }

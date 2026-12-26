@@ -126,7 +126,7 @@ export function StampBookPage() {
                         {count > 1 && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] uppercase tracking-wide"
+                            className="text-sm"
                             style={{
                               borderColor: meta.color,
                               color: meta.color,
@@ -186,7 +186,7 @@ export function StampBookPage() {
                       >
                         {meta.label}
                       </div>
-                      <div className="text-[10px] uppercase tracking-wide text-(--color-muted-foreground)">
+                      <div className="text-sm text-(--color-muted-foreground)">
                         {meta.tier} · {meta.tagline}
                       </div>
                       {!locked && (
@@ -224,7 +224,7 @@ export function StampBookPage() {
                           {meta && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] uppercase tracking-wide"
+                              className="text-sm"
                               style={{ borderColor: meta.color, color: meta.color }}
                             >
                               {meta.tier} · {meta.tagline}

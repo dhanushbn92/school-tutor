@@ -258,7 +258,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-md border border-(--color-border) bg-(--color-muted)/30 px-2 py-1.5">
       <div className="text-base font-semibold leading-tight">{value}</div>
-      <div className="text-[10px] uppercase tracking-wide text-(--color-muted-foreground)">
+      <div className="text-sm text-(--color-muted-foreground)">
         {label}
       </div>
     </div>

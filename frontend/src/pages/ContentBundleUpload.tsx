@@ -159,7 +159,7 @@ export function ContentBundleUploadPage() {
               <div className="flex items-center gap-2">
                 <FileJson className="h-4 w-4 text-(--color-primary)" />
                 <span className="text-sm font-medium">{file.name}</span>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {(file.size / 1024).toFixed(1)} KB
                 </Badge>
               </div>
@@ -262,7 +262,7 @@ export function ContentBundleUploadPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div>
-              <Label className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <Label className="text-sm text-(--color-muted-foreground)">
                 Target chapter
               </Label>
               <p className="mt-1">
@@ -274,7 +274,7 @@ export function ContentBundleUploadPage() {
               </p>
             </div>
             <div>
-              <Label className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <Label className="text-sm text-(--color-muted-foreground)">
                 Would load
               </Label>
               <ul className="mt-1 grid gap-1 sm:grid-cols-2">

@@ -20,7 +20,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { TellMeMore } from "@/components/TellMeMore";
@@ -183,19 +182,11 @@ function MistakeCard({ entry }: { entry: LearnerMistakeEntry }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-muted-foreground)">
-          {entry.subject_name && <Badge variant="secondary">{entry.subject_name}</Badge>}
-          {entry.chapter_title && (
-            <span>
-              Ch {entry.chapter_number ?? "?"} · {entry.chapter_title}
-            </span>
-          )}
-          <span>·</span>
-          <span>{entry.question_type}</span>
-          <span>·</span>
-          <span>{entry.marks} marks</span>
-        </div>
-        <CardTitle className="mt-2 text-base font-normal leading-relaxed">
+        <p className="text-[0.95rem] text-(--color-muted-foreground)">
+          {entry.subject_name && <b className="font-semibold">{entry.subject_name}. </b>}
+          {entry.chapter_title && `Chapter ${entry.chapter_number ?? ""}, ${entry.chapter_title}`}
+        </p>
+        <CardTitle className="mt-1 text-xl leading-snug">
           <span className="inline-flex items-start gap-2">
             <span>{entry.question_text}</span>
             <ReadAloudButton text={entry.question_text} label="Read the question" />
@@ -205,7 +196,7 @@ function MistakeCard({ entry }: { entry: LearnerMistakeEntry }) {
           First missed {formatDateTime(entry.first_wrong_at)}
           {entry.consecutive_corrects > 0 && (
             <>
-              {" · "}
+              {". "}
               <span className="text-(--color-primary)">
                 {entry.consecutive_corrects} correct in a row — one more clears it
               </span>
@@ -226,7 +217,7 @@ function MistakeCard({ entry }: { entry: LearnerMistakeEntry }) {
                     disabled={isAnswered || retry.isPending}
                     onClick={() => setAnswer(choice)}
                     className={
-                      "w-full rounded-md border px-3 py-2 text-left text-sm transition " +
+                      "w-full rounded-xl border px-4 py-3 text-left transition " +
                       (selected
                         ? "border-(--color-primary) bg-(--color-primary)/10"
                         : "border-(--color-border) hover:bg-(--color-muted)")

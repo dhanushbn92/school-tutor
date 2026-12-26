@@ -30,7 +30,6 @@ import {
   Network,
   PlayCircle,
   Presentation,
-  Sparkles,
   TriangleAlert,
   Upload,
   User as UserIcon,
@@ -45,6 +44,7 @@ import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemedSection, ThemedTitleMark } from "@/components/themed";
+import { SubjectMark } from "@/components/SubjectCover";
 import { MindMapInteractive } from "@/components/MindMapInteractive";
 import { FlowDiagram } from "@/components/FlowDiagram";
 import type { FlowDiagramData } from "@/components/FlowDiagram";
@@ -53,6 +53,7 @@ import { humanError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
+import { QUESTION_ASK } from "@/lib/types";
 import {
   useChapterDetail,
   useChapterVideos,
@@ -63,11 +64,7 @@ import {
   useMySubmissions,
   type MySubmission,
 } from "@/lib/queries";
-import {
-  subjectTheme,
-  subjectVar,
-  subjectVarForeground,
-} from "@/lib/subjectTheme";
+import { subjectTheme, subjectVar } from "@/lib/subjectTheme";
 import type {
   Assessment,
   ChapterSummaryOutput,
@@ -382,7 +379,6 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
   const tabs: TabSpec[] = useMemo(() => {
     const chapterTheme = subjectTheme(ch.subject_name);
     const themeColor = subjectVar(chapterTheme);
-    const themeFg = subjectVarForeground(chapterTheme);
     const list: TabSpec[] = [];
     list.push({
       key: "topics",
@@ -397,7 +393,6 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
           startChat={startChat}
           createChatPending={createChatPending}
           themeColor={themeColor}
-          themeFg={themeFg}
         />
       ),
     });
@@ -651,7 +646,6 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
       ]
     : [];
   const isDone = (s: PathStep) => (s.tab ? visited.has(s.tab) : quizDone);
-  const doneCount = pathSteps.filter(isDone).length;
   const nextStep = pathSteps.find((s) => !isDone(s));
 
   // The tab strip shows the main sections; the rest live under "More".
@@ -695,12 +689,7 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
         role="tab"
         aria-selected={active}
         onClick={() => openTab(t.key)}
-        className={cn(
-          "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-          active
-            ? "bg-(--color-primary)/10 text-(--color-primary)"
-            : "text-(--color-muted-foreground) hover:bg-(--color-muted) hover:text-(--color-foreground)",
-        )}
+        className={cn(TAB_CLASS, active ? TAB_ACTIVE : TAB_REST)}
       >
         {t.label}
         {t.badge && (
@@ -712,52 +701,112 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
     );
   };
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Link
-            to={backTo}
-            className="inline-flex items-center gap-1.5 text-sm text-(--color-muted-foreground) hover:text-(--color-foreground)"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {backLabel}
-          </Link>
-          <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-            Chapter {ch.chapter_number} · {ch.title}
-          </h1>
-          <p className="mt-1 text-sm text-(--color-muted-foreground)">
-            {topics.length} {topics.length === 1 ? "topic" : "topics"}
-            {isLearner ? " ahead. Watch, read, then practise." : " in this chapter"}
-          </p>
-        </div>
-        {isLearner && (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg" className="rounded-xl">
-              <Link to={`/quick-quiz?chapter=${ch.id}`}>
-                <Sparkles className="h-4 w-4" /> Let's practise
-              </Link>
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="rounded-xl"
-              onClick={() => startChat("CHAPTER")}
-              disabled={createChatPending}
-              title={
-                aiChatEnabled
-                  ? "Start an AI tutor chat scoped to this whole chapter"
-                  : "AI tutor is a premium feature. Ask your admin to enable it"
-              }
-            >
-              {aiChatEnabled ? <Bot className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-              {aiChatEnabled ? "Ask the AI tutor" : "AI tutor (premium)"}
-            </Button>
-          </div>
-        )}
-      </div>
+  const color = subjectVar(subjectTheme(ch.subject_name));
 
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chapter sections">
+  return (
+    <div>
+      <Link
+        to={backTo}
+        className="inline-flex items-center gap-1.5 rounded font-semibold text-(--color-muted-foreground) hover:text-(--color-foreground)"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        {backLabel}
+      </Link>
+      <header
+        className="relative isolate mt-4 overflow-hidden rounded-3xl p-6 text-white sm:p-9"
+        style={{ background: color }}
+      >
+        {ch.subject_name && (
+          <SubjectMark
+            name={ch.subject_name}
+            className="absolute right-4 top-1/2 -z-10 -translate-y-1/2 text-[10rem] opacity-15 sm:right-12 sm:text-[13rem]"
+          />
+        )}
+        <p className="text-lg text-white/90">Chapter {ch.chapter_number}</p>
+        <h1 className="mt-1 max-w-3xl font-display text-[clamp(1.9rem,4vw,3rem)] font-extrabold leading-[1.18] [overflow-wrap:anywhere]">
+          {ch.title}
+        </h1>
+        {isLearner ? (
+          <>
+            <ol className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2">
+              {pathSteps.map((s, i) => {
+                const done = isDone(s);
+                const row = (
+                  <>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold",
+                        done || s === nextStep
+                          ? "bg-white text-(--color-foreground)"
+                          : "border-2 border-white/50",
+                      )}
+                    >
+                      {done ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                    </span>
+                    {s.label}
+                    {done && <span className="sr-only">, done</span>}
+                  </>
+                );
+                const rowClass = cn(
+                  "flex items-center gap-2.5 rounded py-1 text-left hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
+                  s === nextStep ? "font-bold" : "text-white/90",
+                );
+                return (
+                  <li key={s.id}>
+                    {s.tab ? (
+                      <button type="button" className={rowClass} onClick={() => openTab(s.tab as TabKey)}>
+                        {row}
+                      </button>
+                    ) : (
+                      <Link className={rowClass} to={`/quick-quiz?chapter=${ch.id}`}>
+                        {row}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {nextStep?.tab ? (
+                <Button size="xl" variant="aim" onClick={() => openTab(nextStep.tab as TabKey)}>
+                  {nextStep.label}
+                </Button>
+              ) : (
+                <Button asChild size="xl" variant="aim">
+                  <Link to={`/quick-quiz?chapter=${ch.id}`}>
+                    {nextStep ? nextStep.label : "Practise it again"}
+                  </Link>
+                </Button>
+              )}
+              <Button
+                size="xl"
+                variant="ghost"
+                className="-ml-2 px-2 text-white hover:bg-white/15 hover:text-white sm:ml-0 sm:px-5"
+                onClick={() => startChat("CHAPTER")}
+                disabled={createChatPending}
+                title={
+                  aiChatEnabled
+                    ? "Start an AI tutor chat about this whole chapter"
+                    : "AI tutor is a premium feature. Ask your admin to enable it"
+                }
+              >
+                {aiChatEnabled ? <Bot className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+                {aiChatEnabled ? "Ask the AI tutor" : "AI tutor (premium)"}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 text-lg text-white/90">
+            {topics.length} {topics.length === 1 ? "topic" : "topics"} in this chapter
+          </p>
+        )}
+      </header>
+
+      <div
+        className="mt-4 mb-7 flex flex-wrap items-center gap-x-2 border-b border-(--color-border)"
+        role="tablist" aria-label="Chapter sections"
+      >
         {primaryTabs.map(tabButton)}
         {moreTabs.length > 0 && (
           <div ref={moreRef} className="relative">
@@ -766,12 +815,7 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
               aria-expanded={moreOpen}
               aria-haspopup="true"
               onClick={() => setMoreOpen((v) => !v)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-                moreActive
-                  ? "bg-(--color-primary)/10 text-(--color-primary)"
-                  : "text-(--color-muted-foreground) hover:bg-(--color-muted) hover:text-(--color-foreground)",
-              )}
+              className={cn(TAB_CLASS, moreActive ? TAB_ACTIVE : TAB_REST)}
             >
               {moreActive ? moreActive.label : "More"}
               <ChevronDown className={cn("h-4 w-4 transition-transform", moreOpen && "rotate-180")} aria-hidden />
@@ -798,85 +842,6 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
         )}
       </div>
 
-      {pathSteps.length > 0 && (
-        <Card className="rounded-2xl px-5 py-3">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <div className="flex items-center gap-3">
-              <h2 className="font-display text-base font-bold">Your path</h2>
-              <span className="text-sm text-(--color-muted-foreground)">
-                {doneCount} of {pathSteps.length}
-              </span>
-              <div
-                className="h-2 w-24 overflow-hidden rounded-full bg-(--color-muted)"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={pathSteps.length}
-                aria-valuenow={doneCount}
-                aria-label="Chapter steps done"
-              >
-                <div
-                  className="h-full rounded-full bg-(--color-primary)"
-                  style={{ width: `${Math.round((doneCount / pathSteps.length) * 100)}%` }}
-                />
-              </div>
-            </div>
-            <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-              {pathSteps.map((s, i) => {
-                const done = isDone(s);
-                const current = s === nextStep;
-                const dot = (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold",
-                      done
-                        ? "bg-(--color-primary) text-(--color-primary-foreground)"
-                        : "bg-(--color-muted) text-(--color-muted-foreground)",
-                    )}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-                  </span>
-                );
-                const rowClass = cn(
-                  "flex items-center gap-2 py-1 text-left text-sm",
-                  current && "font-semibold",
-                );
-                return (
-                  <li key={s.id}>
-                    {s.tab ? (
-                      <button type="button" className={rowClass} onClick={() => openTab(s.tab as TabKey)}>
-                        {dot}
-                        {s.label}
-                      </button>
-                    ) : (
-                      <Link className={rowClass} to={`/quick-quiz?chapter=${ch.id}`}>
-                        {dot}
-                        {s.label}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            {nextStep ? (
-              nextStep.tab ? (
-                <Button className="rounded-xl" onClick={() => openTab(nextStep.tab as TabKey)}>
-                  Next: {nextStep.label.toLowerCase()}
-                </Button>
-              ) : (
-                <Button asChild className="rounded-xl">
-                  <Link to={`/quick-quiz?chapter=${ch.id}`}>Next: take the quiz</Link>
-                </Button>
-              )
-            ) : (
-              <span className="text-sm text-(--color-muted-foreground)">
-                All steps done. A fresh quiz keeps it sharp.
-              </span>
-            )}
-          </div>
-        </Card>
-      )}
-
       {/* Active tab content. The `key` forces React to remount on tab change
           so the entrance animation re-fires. */}
       <div key={activeKey} className="min-w-0 space-y-4 animate-in fade-in duration-300">
@@ -885,6 +850,12 @@ function ChapterTabbedLayout(props: ChapterTabbedLayoutProps) {
     </div>
   );
 }
+
+const TAB_CLASS =
+  "relative flex items-center gap-1.5 px-3 pb-3 pt-3.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--color-ring)";
+const TAB_ACTIVE =
+  "text-(--color-foreground) after:absolute after:inset-x-3 after:-bottom-px after:h-1 after:rounded-t-full after:bg-(--color-primary)";
+const TAB_REST = "text-(--color-muted-foreground) hover:text-(--color-foreground)";
 
 interface PathStep {
   id: string;
@@ -921,7 +892,6 @@ function TopicsTab({
   startChat,
   createChatPending,
   themeColor,
-  themeFg,
 }: {
   topics: ChapterTabbedLayoutProps["topics"];
   isLearner: boolean;
@@ -929,110 +899,62 @@ function TopicsTab({
   startChat: ChapterTabbedLayoutProps["startChat"];
   createChatPending: boolean;
   themeColor: string;
-  themeFg: string;
 }) {
   return (
-    <ThemedSection themeColor={themeColor}>
-      <CardHeader>
-        <CardTitle className="flex items-center text-xl md:text-2xl">
-          <ThemedTitleMark themeColor={themeColor} />
-          What you'll learn
-        </CardTitle>
-        <CardDescription className="text-base">
-          {isLearner
-            ? "Each topic is a small step — tap any one to start exploring or ask the AI tutor to walk you through it."
-            : "The main ideas covered in this chapter."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {topics.length === 0 ? (
-          <Empty
-            scene="spark"
-            accent={themeColor}
-            title="Topics will appear here soon"
-            description="Once your teacher publishes them, you'll see the chapter broken down into bite-sized topics here."
-            className="border-0 py-4"
-          />
-        ) : (
-          // Topic cards — each one's a friendly tile with a big
-          // numbered badge in the subject colour, the topic text,
-          // and a chevron that animates to the right on hover. The
-          // chevron is a soft cue that the row is interactive even
-          // though the explicit click target is the "Ask AI" button.
-          <ol className="space-y-3">
-            {topics.map((t, idx) => (
-              <li
-                key={t.id}
-                className="group flex items-stretch gap-4 rounded-2xl border-2 border-(--color-border) bg-(--color-card) p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.borderColor = themeColor)
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.borderColor = "")
-                }
+    <section>
+      <h2 className="text-2xl font-bold">What you'll learn</h2>
+      {topics.length === 0 ? (
+        <Empty
+          scene="spark"
+          accent={themeColor}
+          title="Topics will appear here soon"
+          description="Once your teacher publishes them, you'll see the chapter broken down into bite-sized topics here."
+          className="border-0 py-4"
+        />
+      ) : (
+        <ol className="mt-3">
+          {topics.map((t, idx) => (
+            <li
+              key={t.id}
+              className="flex flex-wrap items-start gap-x-5 gap-y-2 border-t border-(--color-border) py-5 sm:flex-nowrap"
+            >
+              <span
+                aria-hidden
+                className="w-8 shrink-0 font-display text-3xl font-extrabold leading-none tabular-nums"
+                style={{ color: themeColor }}
               >
-                {/* Big numbered tile — subject gradient, white text,
-                    drop shadow. h-14 w-14 (56px) makes the number
-                    pleasantly readable at a glance. */}
-                <div
-                  className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl text-lg font-bold shadow-md transition-transform group-hover:scale-105 group-hover:rotate-3"
-                  style={{
-                    background: `linear-gradient(135deg, ${themeColor}, color-mix(in oklab, ${themeColor} 70%, black))`,
-                    color: themeFg,
-                  }}
+                {idx + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xl font-bold leading-snug">{t.name}</h3>
+                {t.description && (
+                  <p className="mt-1 max-w-[68ch] text-(--color-muted-foreground)">{t.description}</p>
+                )}
+              </div>
+              {isLearner && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="ml-10 text-(--color-primary) sm:ml-0"
+                  onClick={() => startChat("TOPIC", t.id)}
+                  disabled={createChatPending}
+                  title={
+                    aiChatEnabled
+                      ? `Open AI tutor scoped to '${t.name}'`
+                      : "AI tutor is a premium feature — ask your admin to enable it"
+                  }
                 >
-                  {idx + 1}
-                </div>
-                <div className="min-w-0 flex-1 self-center">
-                  <div className="text-base font-semibold leading-snug md:text-lg">
-                    {t.name}
-                  </div>
-                  {t.description && (
-                    <p className="mt-1 text-sm leading-relaxed text-(--color-muted-foreground)">
-                      {t.description}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-shrink-0 items-center gap-2 self-center">
-                  {isLearner && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="rounded-full transition-transform hover:scale-105 active:scale-95"
-                      onClick={() => startChat("TOPIC", t.id)}
-                      disabled={createChatPending}
-                      title={
-                        aiChatEnabled
-                          ? `Open AI tutor scoped to '${t.name}'`
-                          : "AI tutor is a premium feature — ask your admin to enable it"
-                      }
-                    >
-                      {aiChatEnabled ? (
-                        <Bot className="h-3.5 w-3.5" />
-                      ) : (
-                        <Lock className="h-3.5 w-3.5" />
-                      )}
-                      Ask AI
-                    </Button>
-                  )}
-                  {/* Animated chevron — on rest it sits muted, on
-                      hover it slides right and adopts the subject
-                      colour. Reinforces that the row is a "go"
-                      affordance even when no Ask-AI button shows. */}
-                  <ArrowRight
-                    className="h-5 w-5 text-(--color-muted-foreground) transition-all duration-200 group-hover:translate-x-1"
-                    style={{}}
-                  />
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-    </ThemedSection>
+                  {aiChatEnabled ? <Bot className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                  Ask AI
+                </Button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
-
 
 
 /**
@@ -1264,7 +1186,7 @@ function VisualsTab({
                   {data.description}
                 </CardDescription>
               )}
-              <Badge variant="outline" className="mt-2 w-fit text-[10px]">
+              <Badge variant="outline" className="mt-2 w-fit text-xs">
                 Flow diagram
               </Badge>
             </CardHeader>
@@ -1293,7 +1215,7 @@ function VisualsTab({
                 A bird's-eye view of the chapter's main idea and how its
                 sub-topics connect.
               </CardDescription>
-              <Badge variant="outline" className="mt-2 w-fit text-[10px]">
+              <Badge variant="outline" className="mt-2 w-fit text-xs">
                 Concept map
               </Badge>
             </CardHeader>
@@ -1463,7 +1385,7 @@ function AssessmentsTab({
                   >
                     {a.title}
                   </Link>
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {a.type}
                   </Badge>
                   {isLearner && (
@@ -2001,7 +1923,7 @@ function SectionBlock({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ul className="space-y-2 text-sm leading-relaxed">
+        <ul className="max-w-[72ch] space-y-2.5 leading-relaxed">
           {section.bullets.map((b, i) => (
             <li key={i} className="flex gap-2">
               <span className="text-(--color-primary)">•</span>
@@ -2053,7 +1975,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <div>
-          <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+          <div className="text-sm text-(--color-muted-foreground)">
             Objectives
           </div>
           <ul className="mt-1 space-y-1">
@@ -2068,7 +1990,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
 
         {plan.materials && plan.materials.length > 0 && (
           <div>
-            <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+            <div className="text-sm text-(--color-muted-foreground)">
               Materials
             </div>
             <ul className="mt-1 list-disc pl-5">
@@ -2080,7 +2002,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
         )}
 
         <div>
-          <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+          <div className="text-sm text-(--color-muted-foreground)">
             Phases
           </div>
           <ol className="mt-1 space-y-3">
@@ -2098,7 +2020,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
                 <p className="mt-1 text-(--color-muted-foreground)">{a.description}</p>
                 {a.teacher_actions.length > 0 && (
                   <div className="mt-2">
-                    <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+                    <div className="text-sm text-(--color-muted-foreground)">
                       Teacher
                     </div>
                     <ul className="list-disc pl-5">
@@ -2110,7 +2032,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
                 )}
                 {a.student_actions && a.student_actions.length > 0 && (
                   <div className="mt-2">
-                    <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+                    <div className="text-sm text-(--color-muted-foreground)">
                       Students
                     </div>
                     <ul className="list-disc pl-5">
@@ -2127,7 +2049,7 @@ export function LessonPlanView({ plan }: { plan: LessonPlanOutput }) {
 
         {plan.homework && plan.homework.length > 0 && (
           <div>
-            <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+            <div className="text-sm text-(--color-muted-foreground)">
               Homework
             </div>
             <ul className="mt-1 list-disc pl-5">
@@ -2302,6 +2224,8 @@ function WorksheetQuestionCard({
 }) {
   const isMcq = question.type === "MCQ";
   const isTrueFalse = question.type === "TRUE_FALSE";
+  const { user } = useAuth();
+  const isStaff = user?.role !== "student" && user?.role !== "individual_learner";
   const isFillBlank = question.type === "FILL_BLANK";
   const isShortAnswer = question.type === "SHORT_ANSWER";
   const isLongAnswer = question.type === "LONG_ANSWER";
@@ -2328,15 +2252,16 @@ function WorksheetQuestionCard({
   const showAnswerPanel = checked || revealed;
 
   return (
-    <div className="rounded-md border border-(--color-border) bg-(--color-card) p-3 text-sm">
+    <div className="border-t border-(--color-border) py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-muted-foreground)">
-          <Badge variant="outline">{question.type.replace("_", " ")}</Badge>
-          <Badge variant="secondary">{question.difficulty}</Badge>
+        <div className="flex flex-wrap items-center gap-2 text-[0.95rem] text-(--color-muted-foreground)">
           <span>
-            {question.marks} {question.marks === 1 ? "mark" : "marks"}
+            Question {index}. {QUESTION_ASK[question.type]}, {question.marks}{" "}
+            {question.marks === 1 ? "mark" : "marks"}.
           </span>
-          {question.outcome_code && (
+          {/* Curation details, for the people who curate. */}
+          {isStaff && <Badge variant="secondary">{question.difficulty}</Badge>}
+          {isStaff && question.outcome_code && (
             <Badge variant="outline">{question.outcome_code}</Badge>
           )}
         </div>
@@ -2360,8 +2285,8 @@ function WorksheetQuestionCard({
           )}
         </div>
       </div>
-      <div className="mt-2 font-medium leading-snug">
-        Q{index}. {question.question}
+      <div className="mt-1.5 whitespace-pre-line text-lg font-semibold leading-snug">
+        {question.question}
       </div>
 
       {/* --- INPUT SECTION ----------------------------------------- */}
@@ -2380,7 +2305,7 @@ function WorksheetQuestionCard({
               <li key={j}>
                 <label
                   className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors",
+                    "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
                     showAsCorrect &&
                       "border-(--color-success) bg-[color-mix(in_oklab,var(--color-success)_10%,transparent)]",
                     showAsWrong &&
@@ -2399,8 +2324,8 @@ function WorksheetQuestionCard({
                     onChange={(e) => onAttemptChange(e.target.value)}
                     className="h-4 w-4 accent-(--color-primary)"
                   />
-                  <span className="font-mono text-xs text-(--color-muted-foreground)">
-                    {String.fromCharCode(65 + j)}.
+                  <span className="font-semibold text-(--color-muted-foreground)">
+                    {String.fromCharCode(65 + j)}
                   </span>
                   <span className="flex-1">{opt}</span>
                   {showAsCorrect && (
@@ -2481,7 +2406,7 @@ function WorksheetQuestionCard({
               only non-option types need a dedicated answer panel. */}
           {!hasOptions && (
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+              <div className="text-sm text-(--color-muted-foreground)">
                 {isObjective ? "Correct answer" : "Model answer"}
               </div>
               <div
@@ -2586,7 +2511,7 @@ export function PPTOutlineView({ deck }: { deck: PPTOutlineOutput }) {
             short-bullet and long-bullet slides doesn't jitter the layout. */}
         <div className="rounded-lg border border-(--color-border) bg-(--color-card) p-6 shadow-sm min-h-[320px] flex flex-col">
           <div className="mb-3 flex items-center justify-between">
-            <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
+            <Badge variant="outline" className="text-sm">
               {SLIDE_TYPE_LABEL[slide.slide_type]}
             </Badge>
             <span className="text-xs text-(--color-muted-foreground) tabular-nums">
@@ -2624,7 +2549,7 @@ export function PPTOutlineView({ deck }: { deck: PPTOutlineOutput }) {
                 )}
                 Speaker notes
               </span>
-              <span className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+              <span className="text-sm text-(--color-muted-foreground)">
                 {showNotes ? "Hide" : "Show"}
               </span>
             </button>
@@ -2723,7 +2648,7 @@ function ActivityCard({ activity, index }: { activity: ClassroomActivity; index:
       <p className="mt-1 text-(--color-muted-foreground)">{activity.objective}</p>
       {activity.materials && activity.materials.length > 0 && (
         <div className="mt-2">
-          <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+          <div className="text-sm text-(--color-muted-foreground)">
             Materials
           </div>
           <ul className="list-disc pl-5">
@@ -2734,7 +2659,7 @@ function ActivityCard({ activity, index }: { activity: ClassroomActivity; index:
         </div>
       )}
       <div className="mt-2">
-        <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+        <div className="text-sm text-(--color-muted-foreground)">
           Steps
         </div>
         <ol className="list-decimal space-y-1 pl-5">
@@ -2748,7 +2673,7 @@ function ActivityCard({ activity, index }: { activity: ClassroomActivity; index:
       </div>
       {activity.guiding_questions && activity.guiding_questions.length > 0 && (
         <div className="mt-2">
-          <div className="text-[11px] uppercase tracking-wide text-(--color-muted-foreground)">
+          <div className="text-sm text-(--color-muted-foreground)">
             Guiding questions
           </div>
           <ul className="list-disc pl-5">

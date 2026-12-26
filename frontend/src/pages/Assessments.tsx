@@ -1,19 +1,17 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   ClipboardList,
-  GraduationCap,
   Loader2,
   Plus,
   Send,
   Sparkles,
-  User as UserIcon,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemedPage } from "@/components/themed";
+import { LearnerQuizzes } from "@/components/LearnerQuizzes";
 import {
   Card,
   CardContent,
@@ -110,6 +108,8 @@ export function AssessmentsPage() {
     });
   }, [data, pickedSubjectId, pickedChapterId]);
 
+  const subjectNames = new Map((subjectsQ.data ?? []).map((s) => [s.id, s.name]));
+
   const hasActiveFilter = pickedSubjectId !== null || pickedChapterId !== null;
 
   function onSubjectChange(value: string) {
@@ -135,7 +135,7 @@ export function AssessmentsPage() {
         title={canTake ? "My quizzes" : "Assessments"}
         description={
           canTake
-            ? "Quizzes assigned to you (or that you've started). Click Take to attempt."
+            ? "The ones waiting for you, and how you did on the rest."
             : "Quizzes, worksheets, and tests you've built from the question bank."
         }
         actions={
@@ -146,12 +146,9 @@ export function AssessmentsPage() {
                 New quiz from bank
               </Link>
             </Button>
-          ) : isIndividual ? (
-            <Button asChild>
-              <Link to="/quick-quiz">
-                <Sparkles className="h-4 w-4" />
-                Start a quiz
-              </Link>
+          ) : canTake ? (
+            <Button asChild size="xl" variant="aim">
+              <Link to="/quick-quiz">Start a quiz</Link>
             </Button>
           ) : undefined
         }
@@ -182,15 +179,18 @@ export function AssessmentsPage() {
             ) : undefined
           }
         />
+      ) : canTake ? (
+        <LearnerQuizzes
+          quizzes={data}
+          submissionByAssessment={submissionByAssessment}
+          subjectNames={subjectNames}
+          userId={user?.id}
+        />
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>{canTake ? "My quizzes" : "All assessments"}</CardTitle>
-            <CardDescription>
-              {canTake
-                ? "Click Take to attempt one. Your score updates your mastery map."
-                : "Click into one to view questions and the gradebook."}
-            </CardDescription>
+            <CardTitle>All assessments</CardTitle>
+            <CardDescription>Click into one to view questions and the gradebook.</CardDescription>
           </CardHeader>
           {/* Filter row. Only shown when the user has more than a couple
               of assessments — a learner with three quizzes total doesn't
@@ -286,17 +286,10 @@ export function AssessmentsPage() {
               </div>
             ) : (
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <thead className="text-sm text-(--color-muted-foreground)">
                 <tr className="border-b border-(--color-border)">
                   <th className="py-2 text-left font-medium">Title</th>
                   <th className="py-2 text-left font-medium">Type</th>
-                  {/* Source column distinguishes self-started quizzes (e.g.,
-                      via /quick-quiz) from teacher-assigned ones. Only
-                      learners see it — for teachers / admins this would
-                      mostly read "Self-study" against their own work. */}
-                  {canTake && (
-                    <th className="py-2 text-left font-medium">Source</th>
-                  )}
                   <th className="py-2 text-left font-medium">Status</th>
                   <th className="py-2 text-right font-medium">Marks</th>
                   <th className="py-2 text-right font-medium">Questions</th>
@@ -305,11 +298,7 @@ export function AssessmentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((a) => {
-                  const mySub = submissionByAssessment.get(a.id);
-                  const isSelfStarted =
-                    user?.id !== undefined && a.created_by_id === user.id;
-                  return (
+                {filtered.map((a) => (
                     <tr
                       key={a.id}
                       // Subtle hover highlight makes scanning a long
@@ -327,31 +316,7 @@ export function AssessmentsPage() {
                         </Link>
                       </td>
                       <td className="py-2 text-(--color-muted-foreground)">{a.type}</td>
-                      {canTake && (
-                        <td className="py-2">
-                          {isSelfStarted ? (
-                            <Badge variant="secondary" className="gap-1">
-                              <UserIcon className="h-3 w-3" /> Self-study
-                            </Badge>
-                          ) : (
-                            <Badge variant="default" className="gap-1">
-                              <GraduationCap className="h-3 w-3" /> Assigned
-                            </Badge>
-                          )}
-                        </td>
-                      )}
                       <td className="py-2">
-                        {canTake && mySub ? (
-                          <Badge
-                            variant={
-                              mySub.status === "EVALUATED" ? "success" : "warning"
-                            }
-                          >
-                            {mySub.status === "EVALUATED"
-                              ? `Done · ${mySub.total_awarded ?? 0}/${mySub.max_marks}`
-                              : "Submitted"}
-                          </Badge>
-                        ) : (
                           <Badge
                             variant={
                               a.status === "PUBLISHED"
@@ -363,7 +328,6 @@ export function AssessmentsPage() {
                           >
                             {a.status}
                           </Badge>
-                        )}
                       </td>
                       <td className="py-2 text-right tabular-nums">{a.total_marks}</td>
                       <td className="py-2 text-right tabular-nums">
@@ -373,21 +337,7 @@ export function AssessmentsPage() {
                         {formatDateTime(a.published_at)}
                       </td>
                       <td className="py-2 text-right">
-                        {canTake && mySub ? (
-                          <Button asChild size="sm" variant="outline">
-                            <Link to={`/assessments/${a.id}`}>
-                              View results
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </Button>
-                        ) : canTake && a.status === "PUBLISHED" ? (
-                          <Button asChild size="sm">
-                            <Link to={`/assessments/${a.id}/take`}>
-                              Take
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </Button>
-                        ) : canBuild && a.status === "DRAFT" ? (
+                        {canBuild && a.status === "DRAFT" ? (
                           // One-click publish from the list. The disabled
                           // state intentionally guards only the row whose
                           // mutation is currently running, so a teacher can
@@ -415,8 +365,7 @@ export function AssessmentsPage() {
                         ) : null}
                       </td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
             )}

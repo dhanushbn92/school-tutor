@@ -352,7 +352,7 @@ function SectionsTab() {
         <CardContent>
           {sectionsQ.data && sectionsQ.data.length > 0 ? (
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <thead className="text-sm text-(--color-muted-foreground)">
                 <tr className="border-b border-(--color-border)">
                   <th className="py-2 text-left font-medium">Class</th>
                   <th className="py-2 text-left font-medium">Section</th>
@@ -622,7 +622,7 @@ function SubjectAssignmentEditor({
           if (items.length === 0) return null;
           return (
             <div key={c.id} className="space-y-1">
-              <div className="text-xs font-medium uppercase tracking-wide text-(--color-muted-foreground)">
+              <div className="text-sm font-medium text-(--color-muted-foreground)">
                 {c.display_name}
               </div>
               {items.map((s) => (
@@ -777,7 +777,7 @@ function StudentsTab() {
             </div>
 
             <div className="rounded-md border border-(--color-border) bg-(--color-muted)/40 p-3">
-              <p className="mb-2 text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <p className="mb-2 text-sm text-(--color-muted-foreground)">
                 Optional login (so the student can sign in)
               </p>
               <div className="space-y-2">
@@ -821,7 +821,7 @@ function StudentsTab() {
         <CardContent>
           {studentsQ.data && studentsQ.data.length > 0 ? (
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <thead className="text-sm text-(--color-muted-foreground)">
                 <tr className="border-b border-(--color-border)">
                   <th className="py-2 text-left font-medium">Roll</th>
                   <th className="py-2 text-left font-medium">Name</th>

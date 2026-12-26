@@ -37,7 +37,7 @@ export function BrandLogo({
       />
       {withText && (
         <span className="flex flex-col leading-tight">
-          <span className="font-display text-base font-semibold tracking-tight text-(--color-foreground)">
+          <span className="font-display text-base font-semibold text-(--color-foreground)">
             {BRAND_NAME}
           </span>
         </span>

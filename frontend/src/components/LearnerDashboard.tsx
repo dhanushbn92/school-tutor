@@ -18,9 +18,9 @@ import {
 } from "recharts";
 import { Disclosure } from "@/components/Disclosure";
 import { PracticeCard } from "@/components/PracticeCard";
-import { UpNextCard } from "@/components/home/UpNextCard";
-import { SubjectCards } from "@/components/home/SubjectCards";
-import { HomeAside } from "@/components/home/HomeAside";
+import { NextShot } from "@/components/home/NextShot";
+import { SubjectRows } from "@/components/home/SubjectRows";
+import { TodayLinks } from "@/components/home/TodayLinks";
 import { MascotReminder } from "@/components/home/MascotReminder";
 import { MascotToggleHint } from "@/components/MascotToggleHint";
 import { FamilyNotesCard } from "@/components/FamilyNotesCard";
@@ -51,12 +51,13 @@ import {
   useFeaturedVideos,
   useMyAssessments,
   useMySections,
+  useMySubmissions,
   useMyStudents,
   useStudentMastery,
   useStudentTrend,
   useSubjects,
 } from "@/lib/queries";
-import { pickBestPlace, pickStrongest, rollupChapters, rollupSubjects } from "@/lib/progress";
+import { pickBestPlace, rollupChapters, rollupSubjects } from "@/lib/progress";
 import { formatDateTime } from "@/lib/utils";
 
 export function LearnerDashboard() {
@@ -92,6 +93,7 @@ export function LearnerDashboard() {
     student_id: myStudent?.id,
   });
   const assessmentsQ = useMyAssessments();
+  const submissionsQ = useMySubmissions();
 
   const [view, setView] = useState<HeatmapView>("combined");
 
@@ -103,21 +105,22 @@ export function LearnerDashboard() {
     [rollups, subject?.name],
   );
   const upNext = useMemo(() => pickBestPlace(rollups), [rollups]);
-  const strongest = useMemo(() => pickStrongest(rollups), [rollups]);
   const videoChapterIds = useMemo(
     () => new Set((featuredQ.data?.chapters ?? []).map((c) => c.chapter_id)),
     [featuredQ.data],
   );
-  const videosBySubject = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const c of featuredQ.data?.chapters ?? []) {
-      m.set(c.subject_id, (m.get(c.subject_id) ?? 0) + c.video_count);
-    }
-    return m;
-  }, [featuredQ.data]);
 
   const recent = (assessmentsQ.data ?? []).slice(0, 5);
   const published = recent.filter((a) => a.status === "PUBLISHED");
+
+  // Published quizzes this learner has not handed in yet.
+  const quizzesWaiting = submissionsQ.data
+    ? (assessmentsQ.data ?? []).filter(
+        (a) =>
+          a.status === "PUBLISHED" &&
+          !submissionsQ.data.some((s) => s.assessment_id === a.id && s.status !== "DRAFT"),
+      ).length
+    : 0;
 
   if (sectionsQ.isLoading || studentsQ.isLoading) {
     return (
@@ -137,60 +140,31 @@ export function LearnerDashboard() {
   const firstName = (user?.full_name ?? "").split(/\s+/)[0];
   const quizHref = isIndividual ? "/quick-quiz" : "/assessments";
   const quizLabel = isIndividual ? "Start a quiz" : "My quizzes";
-  const hasStarted = rollups.some((r) => r.outcomes_attempted > 0);
-  const subline = upNext
-    ? hasStarted
-      ? `You are on chapter ${upNext.chapter_number}${upNext.subject_name ? ` of ${upNext.subject_name}` : ""}. Pick up where you left off.`
-      : `Ready when you are. Start with chapter ${upNext.chapter_number}${upNext.subject_name ? ` of ${upNext.subject_name}` : ""}.`
-    : "Take a quiz and your progress shows up here.";
 
   return (
     <div>
       {/* Lets the learning buddy nudge about waiting reviews once per session. */}
       <MascotReminder />
-      {/* On a phone the page is one column ordered by the `order-*` classes
-          (the wrappers use `contents`); from `lg` up it is the main column
-          plus a side column. */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-        <div className="contents lg:block lg:min-w-0 lg:flex-1 lg:space-y-6">
-          <div className="order-1 space-y-6">
-            <div>
-              <h1 className="font-display text-3xl font-extrabold tracking-tight">
-                {firstName ? `Hi, ${firstName}` : "Hi there"}
-              </h1>
-              <p className="mt-1.5 text-base text-(--color-muted-foreground)">
-                {subline}
-              </p>
-            </div>
-            {/* Notes from family: renders nothing without undismissed
-                parent encouragements. */}
-            <FamilyNotesCard />
-            <UpNextCard
-              loading={masteryQ.isLoading}
-              pick={upNext}
-              hasChapters={rollups.length > 0}
-              hasVideo={upNext ? videoChapterIds.has(upNext.chapter_id) : false}
-              quizHref={quizHref}
-              quizLabel={quizLabel}
-            />
-          </div>
-          <div className="order-3">
-            <SubjectCards subjects={subjects} videosBySubject={videosBySubject} />
-          </div>
-        </div>
-        <div className="contents lg:block lg:w-80 lg:shrink-0 lg:space-y-5 xl:w-[22rem]">
-          <HomeAside
-            strongest={strongest}
-            isIndividual={isIndividual}
+      <div className="space-y-10 md:space-y-12">
+        <div className="space-y-4">
+          <NextShot
+            firstName={firstName}
+            loading={masteryQ.isLoading}
+            pick={upNext}
+            hasChapters={rollups.length > 0}
+            hasVideo={upNext ? videoChapterIds.has(upNext.chapter_id) : false}
             quizHref={quizHref}
             quizLabel={quizLabel}
           />
+          <FamilyNotesCard />
         </div>
+        <TodayLinks quizzesWaiting={quizzesWaiting} />
+        <SubjectRows subjects={subjects} />
       </div>
 
       {/* Everything that used to crowd the top of this page now lives
           one tap away, so the home page stays about the next step. */}
-      <div className="mt-10 space-y-4">
+      <div className="mt-14">
         <Disclosure title="Your progress in detail">
           <div className="space-y-6">
             <PracticeCard />
@@ -224,7 +198,7 @@ export function LearnerDashboard() {
                               <Badge variant="outline">{outcomeShortCode(o.code)}</Badge>
                               <span className="truncate font-medium">{o.description}</span>
                             </div>
-                            <div className="mt-1 text-[11px] text-(--color-muted-foreground)">
+                            <div className="mt-1 text-xs text-(--color-muted-foreground)">
                               Ch {o.chapter_number}. {o.chapter_title} · {o.attempts} attempt
                               {o.attempts === 1 ? "" : "s"}
                             </div>
@@ -272,7 +246,7 @@ export function LearnerDashboard() {
                               <Badge variant="outline">{outcomeShortCode(o.code)}</Badge>
                               <span className="truncate font-medium">{o.description}</span>
                             </div>
-                            <div className="mt-1 text-[11px] text-(--color-muted-foreground)">
+                            <div className="mt-1 text-xs text-(--color-muted-foreground)">
                               Ch {o.chapter_number}. {o.chapter_title} · {o.attempts} attempt
                               {o.attempts === 1 ? "" : "s"}
                             </div>
@@ -388,7 +362,7 @@ export function LearnerDashboard() {
                           }))}
                           margin={{ top: 6, right: 12, bottom: 0, left: -12 }}
                         >
-                          <CartesianGrid stroke="oklch(90% 0.008 260)" strokeDasharray="3 3" />
+                          <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
                           <XAxis dataKey="index" tickLine={false} axisLine={false} fontSize={11} />
                           <YAxis
                             domain={[0, 100]}
@@ -400,7 +374,7 @@ export function LearnerDashboard() {
                           <Tooltip
                             contentStyle={{
                               borderRadius: 8,
-                              border: "1px solid oklch(90% 0.008 260)",
+                              border: "1px solid var(--color-border)",
                             }}
                             labelFormatter={(_, p) => p[0]?.payload?.name ?? ""}
                             formatter={(value) => [`${value}%`, "Score"] as [string, string]}
@@ -408,7 +382,7 @@ export function LearnerDashboard() {
                           <Line
                             type="monotone"
                             dataKey="percentage"
-                            stroke="oklch(56% 0.14 257)"
+                            stroke="var(--color-primary)"
                             strokeWidth={2.5}
                             dot={{ r: 4, strokeWidth: 2 }}
                             activeDot={{ r: 6 }}
@@ -446,7 +420,7 @@ export function LearnerDashboard() {
                           >
                             <div className="min-w-0">
                               <div className="truncate font-medium">{a.title}</div>
-                              <div className="text-[11px] text-(--color-muted-foreground)">
+                              <div className="text-xs text-(--color-muted-foreground)">
                                 <Badge variant="outline" className="mr-1">
                                   {a.type}
                                 </Badge>

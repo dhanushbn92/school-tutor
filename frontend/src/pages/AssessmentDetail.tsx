@@ -310,7 +310,7 @@ export function AssessmentDetailPage() {
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       {q.question_type && (
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           {q.question_type}
                         </Badge>
                       )}
@@ -342,7 +342,7 @@ export function AssessmentDetailPage() {
                 />
               ) : (
                 <table className="w-full text-sm">
-                  <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+                  <thead className="text-sm text-(--color-muted-foreground)">
                     <tr className="border-b border-(--color-border)">
                       <th className="py-2 text-left font-medium">Student</th>
                       <th className="py-2 text-left font-medium">Status</th>

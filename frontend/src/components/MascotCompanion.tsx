@@ -73,7 +73,7 @@ export function MascotCompanion() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none fixed right-3 bottom-20 z-30 flex flex-col items-end gap-2 md:right-6 md:bottom-3"
+      className="pointer-events-none fixed right-3 bottom-20 z-30 flex flex-col items-end gap-2 md:right-3 md:bottom-3 min-[1400px]:right-6"
     >
       <style>{MOTION_CSS}</style>
 
@@ -105,7 +105,7 @@ export function MascotCompanion() {
         <MascotFigure
           key={`${menuOpen ? "menu" : mood}`}
           pose={pose}
-          className={`relative block h-28 w-auto select-none md:h-36 mascot-${pose.motion}`}
+          className={`relative block h-16 w-auto select-none min-[1400px]:h-28 mascot-${pose.motion}`}
         />
       </button>
     </div>

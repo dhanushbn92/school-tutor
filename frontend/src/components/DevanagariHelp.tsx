@@ -33,7 +33,7 @@ function detectOs(): OsKey {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-b-2 border-(--color-border) bg-(--color-muted) px-1.5 py-0.5 font-mono text-[11px]">
+    <kbd className="rounded border border-b-2 border-(--color-border) bg-(--color-muted) px-1.5 py-0.5 font-mono text-xs">
       {children}
     </kbd>
   );

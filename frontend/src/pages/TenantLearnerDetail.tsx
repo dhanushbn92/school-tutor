@@ -271,7 +271,7 @@ export function TenantLearnerDetailPage() {
             />
           ) : (
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+              <thead className="text-sm text-(--color-muted-foreground)">
                 <tr className="border-b border-(--color-border)">
                   <th className="py-2 text-left font-medium">Quiz</th>
                   <th className="py-2 text-left font-medium">Chapter</th>

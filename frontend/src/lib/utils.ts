@@ -48,3 +48,8 @@ export function formatDateTime(iso: string | null | undefined): string {
     return iso;
   }
 }
+
+/** Self-started quizzes are named "Quiz · Ch 3 Title"; show that in plain words. */
+export function quizTitle(title: string): string {
+  return title.replace(/^(?:Voice )?Quiz\s*·\s*Ch\.?\s*(\d+)\s*[.:]?\s*/i, "Chapter $1: ");
+}

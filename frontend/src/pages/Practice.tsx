@@ -14,7 +14,6 @@ import {
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemedPage } from "@/components/themed";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,6 +25,7 @@ import {
 import { api, humanError } from "@/lib/api";
 import { useAudioPreferences, useSurpriseQuestion } from "@/lib/queries";
 import { BRAND_ARROW_COLORS } from "@/lib/brand";
+import { QUESTION_ASK } from "@/lib/types";
 import { useMascot } from "@/lib/mascotContext";
 import type { PracticeCardQuestion } from "@/lib/queries";
 import { ReadAloudButton } from "@/components/ReadAloudButton";
@@ -181,7 +181,7 @@ function ModeCard({
           </span>
           <div>
             <CardTitle className="font-display text-lg">{title}</CardTitle>
-            <CardDescription className="text-[11px] uppercase tracking-wide">
+            <CardDescription className="text-sm">
               {tagline}
             </CardDescription>
           </div>
@@ -299,11 +299,9 @@ function SurpriseSection() {
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-muted-foreground)">
-                <Badge variant="outline">{q.data.type}</Badge>
-                <Badge variant="outline">{q.data.difficulty}</Badge>
-                {q.data.outcome_code && (
-                  <Badge variant="secondary">{q.data.outcome_code}</Badge>
-                )}
+                <span className="text-[0.95rem] text-(--color-muted-foreground)">
+                  {QUESTION_ASK[q.data.type]}
+                </span>
               </div>
               <div className="flex items-start gap-2">
                 <p className="flex-1 text-base leading-relaxed">{q.data.text}</p>

@@ -35,12 +35,12 @@ export function BoardContextBar({
           "color-mix(in oklab, var(--color-primary) 6%, transparent)",
       }}
     >
-      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-(--color-muted-foreground)">
+      <span className="text-sm font-semibold text-(--color-muted-foreground)">
         Working on
       </span>
       {/* Board chip is the most prominent — uppercase, filled, the
           single most important piece of context to surface. */}
-      <Badge className="text-xs font-bold uppercase">{board}</Badge>
+      <Badge className="text-sm font-bold">{board}</Badge>
       {classLevel !== undefined && (
         <>
           <span className="text-(--color-muted-foreground)">·</span>

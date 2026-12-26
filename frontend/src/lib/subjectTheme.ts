@@ -1,11 +1,11 @@
 /**
- * Subject theming — maps a free-form CBSE subject name onto one of six
+ * Subject theming — maps a free-form CBSE subject name onto one of seven
  * colour families and a representative icon.
  *
  * Why grouping (not one colour per subject)?
  *   The NCERT catalogue exposes ~30 distinct subject names (Physics,
  *   Sangeet, Knowledge Traditions Practices of India, …). Giving each its
- *   own hue would be visually noisy and indistinguishable in a list. Six
+ *   own hue would be visually noisy and indistinguishable in a list. Seven
  *   families on a well-spaced OKLCH wheel reads cleanly at small sizes and
  *   makes Math look obviously different from English at a glance.
  *
@@ -32,6 +32,7 @@ type SubjectThemeKey =
   | "social"
   | "english"
   | "indian"
+  | "sanskrit"
   | "arts"
   | "default";
 
@@ -82,7 +83,8 @@ const SUBJECT_GROUPS: Record<Exclude<SubjectThemeKey, "default">, string[]> = {
     "creative writing & translation",
     "creative writing and translation",
   ],
-  indian: ["hindi", "sanskrit", "urdu"],
+  indian: ["hindi", "urdu"],
+  sanskrit: ["sanskrit"],
   arts: [
     "arts",
     "painting",
@@ -123,6 +125,7 @@ function subjectIcon(theme: SubjectThemeKey): LucideIcon {
     case "english":
       return BookText;
     case "indian":
+    case "sanskrit":
       return Languages;
     case "arts":
       return Palette;
@@ -143,6 +146,7 @@ export const SUBJECT_ICONS: Record<SubjectThemeKey, LucideIcon> = {
   social: subjectIcon("social"),
   english: subjectIcon("english"),
   indian: subjectIcon("indian"),
+  sanskrit: subjectIcon("sanskrit"),
   arts: subjectIcon("arts"),
   default: subjectIcon("default"),
 };
@@ -164,4 +168,24 @@ export function subjectVarForeground(theme: SubjectThemeKey): string {
 /** Very light tinted variant — for pale page backgrounds and soft chips. */
 export function subjectVarSoft(theme: SubjectThemeKey): string {
   return `var(--color-subject-${theme}-soft)`;
+}
+
+/** Subjects that are better recognised by a letter or sign than by an icon. */
+const SUBJECT_GLYPHS: Record<string, string> = {
+  english: "Aa",
+  hindi: "अ",
+  sanskrit: "ऋ",
+  urdu: "ا",
+  math: "π",
+  maths: "π",
+  mathematics: "π",
+  physics: "λ",
+  chemistry: "Fe",
+  "computer science": "{ }",
+  economics: "₹",
+};
+
+/** The sign on a subject's cover, or null when the icon should be used. */
+export function subjectGlyph(name: string | null | undefined): string | null {
+  return name ? (SUBJECT_GLYPHS[name.trim().toLowerCase()] ?? null) : null;
 }

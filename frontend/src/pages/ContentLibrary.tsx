@@ -359,7 +359,7 @@ export function ContentLibraryPage() {
                 </SelectContent>
               </Select>
               {noTopicsForChapter && (
-                <p className="mt-1 text-[11px] text-(--color-muted-foreground)">
+                <p className="mt-1 text-xs text-(--color-muted-foreground)">
                   Items in this chapter aren't yet tagged at the topic level.
                 </p>
               )}
@@ -513,7 +513,7 @@ export function ContentLibraryPage() {
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+      <Label className="text-sm text-(--color-muted-foreground)">
         {label}
       </Label>
       {children}

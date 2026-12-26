@@ -68,7 +68,7 @@ export function AiChatAdminPage() {
       <div className="mb-6 grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm uppercase tracking-wide text-(--color-muted-foreground)">
+            <CardTitle className="text-sm text-(--color-muted-foreground)">
               Total users
             </CardTitle>
           </CardHeader>
@@ -78,7 +78,7 @@ export function AiChatAdminPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm uppercase tracking-wide text-(--color-muted-foreground)">
+            <CardTitle className="text-sm text-(--color-muted-foreground)">
               Learners
             </CardTitle>
           </CardHeader>
@@ -91,7 +91,7 @@ export function AiChatAdminPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm uppercase tracking-wide text-(--color-muted-foreground)">
+            <CardTitle className="text-sm text-(--color-muted-foreground)">
               AI chat enabled
             </CardTitle>
           </CardHeader>
@@ -131,7 +131,7 @@ export function AiChatAdminPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+                <thead className="text-sm text-(--color-muted-foreground)">
                   <tr className="border-b border-(--color-border)">
                     <th className="py-2 text-left font-medium">User</th>
                     <th className="py-2 text-left font-medium">Email</th>

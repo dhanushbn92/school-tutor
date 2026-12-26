@@ -40,7 +40,7 @@ export function SectionLeaderboardCard({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div>
-        <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
+        <div className="text-sm text-(--color-muted-foreground) mb-2">
           Top performers
         </div>
         <ol className="space-y-1 text-sm">
@@ -64,7 +64,7 @@ export function SectionLeaderboardCard({
         </ol>
       </div>
       <div>
-        <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
+        <div className="text-sm text-(--color-muted-foreground) mb-2">
           Needs support
         </div>
         <ol className="space-y-1 text-sm">

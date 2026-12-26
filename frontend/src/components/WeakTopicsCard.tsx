@@ -140,7 +140,7 @@ function TopicRow({
           <div className={cn("text-2xl font-semibold", masteryColor(overallPct))}>
             {overallPct !== null ? `${overallPct}%` : "—"}
           </div>
-          <div className="text-[11px] text-(--color-muted-foreground)">
+          <div className="text-xs text-(--color-muted-foreground)">
             avg mastery
           </div>
         </div>
@@ -179,13 +179,13 @@ function BucketChip({
       title={hint}
       className="flex flex-col rounded-md border border-(--color-border) bg-(--color-muted)/30 px-2 py-1.5"
     >
-      <span className="text-[11px] font-medium uppercase tracking-wide text-(--color-muted-foreground)">
+      <span className="text-sm font-medium text-(--color-muted-foreground)">
         {label}
       </span>
       <span className={cn("text-base font-semibold leading-tight", masteryColor(pct))}>
         {pct !== null ? `${pct}%` : "—"}
       </span>
-      <span className="text-[10px] text-(--color-muted-foreground)">
+      <span className="text-xs text-(--color-muted-foreground)">
         {stats.students_attempted}{" "}
         {stats.students_attempted === 1 ? "student" : "students"}
       </span>

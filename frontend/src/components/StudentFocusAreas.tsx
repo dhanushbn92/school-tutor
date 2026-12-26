@@ -112,7 +112,7 @@ export function StudentFocusAreas({ chapters, limit = 5 }: Props) {
                     <span className="font-mono text-xs text-(--color-muted-foreground)">
                       {outcome.code}
                     </span>
-                    <Badge className={cn("text-[11px]", style.text)} variant="secondary">
+                    <Badge className={cn("text-xs", style.text)} variant="secondary">
                       {style.tag}
                     </Badge>
                     <span className="ml-auto font-mono text-xs tabular-nums text-(--color-muted-foreground)">

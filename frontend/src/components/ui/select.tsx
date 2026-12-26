@@ -20,7 +20,7 @@ export const SelectTrigger = forwardRef<
     className={cn(
       // `min-w-0` is essential — without it, a long selected value can push
       // the trigger wider than its parent grid cell.
-      "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-(--color-input) bg-transparent px-3 py-1 text-sm shadow-sm",
+      "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-(--color-input) bg-transparent px-3 py-1 text-base",
       "placeholder:text-(--color-muted-foreground)",
       "focus:outline-none focus:ring-2 focus:ring-(--color-ring)",
       "disabled:cursor-not-allowed disabled:opacity-50",
@@ -115,7 +115,7 @@ export const SelectItem = forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none",
+      "relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-8 pr-2 text-base outline-none",
       "focus:bg-(--color-accent) focus:text-(--color-accent-foreground)",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       // Long item labels truncate cleanly inside the popup.
@@ -144,7 +144,7 @@ export const SelectLabel = forwardRef<
   <SelectPrimitive.Label
     ref={ref}
     className={cn(
-      "px-2 py-1.5 mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-(--color-muted-foreground)",
+      "px-2 py-1.5 mt-1 text-sm font-semibold text-(--color-muted-foreground)",
       className,
     )}
     {...props}

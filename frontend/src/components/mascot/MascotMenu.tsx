@@ -79,7 +79,7 @@ export function MascotMenu({
                 <span className="block truncate text-xs text-(--color-muted-foreground)">{a.hint}</span>
               </span>
               {a.badge ? (
-                <span className="rounded-full bg-[#F7931E] px-2 py-0.5 text-xs font-bold text-[#2B1700]">
+                <span className="rounded-full bg-(--color-aim) px-2 py-0.5 text-xs font-bold text-(--color-aim-foreground)">
                   {a.badge}
                 </span>
               ) : null}

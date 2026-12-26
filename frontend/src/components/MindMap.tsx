@@ -116,7 +116,7 @@ function CentralPill({ x, y, text }: { x: number; y: number; text: string }) {
         height={44}
         rx={22}
         ry={22}
-        fill="oklch(56% 0.14 257)"
+        fill="var(--color-primary)"
       />
       <text
         x={x}

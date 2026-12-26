@@ -1,16 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ThemedPage } from "@/components/themed";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { TargetScene } from "@/components/TargetScene";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -38,17 +31,14 @@ const DEFAULT_COUNT_BY_KIND: Record<QuizKind, number> = {
   objective: 10,
 };
 
-const KIND_LABEL: Record<QuizKind, string> = {
-  mixed: "Mixed quiz",
-  subjective: "Subjective test",
-  objective: "Objective only",
-};
+const KINDS: { key: QuizKind; label: string; hint: string }[] = [
+  { key: "mixed", label: "A bit of everything", hint: "10 questions of every type" },
+  { key: "objective", label: "Quick answers", hint: "10 to pick or fill in, marked at once" },
+  { key: "subjective", label: "Written answers", hint: "5 to write out, then compare with the model answer" },
+];
 
-const KIND_DESCRIPTION: Record<QuizKind, string> = {
-  mixed: "10 questions of all types — MCQ, fill-in-the-blanks, short and long answer.",
-  subjective: "5 short and long-answer questions. You'll see the model answer after submitting.",
-  objective: "10 MCQ, true/false, and fill-in-the-blank questions. Auto-graded as soon as you submit.",
-};
+/** Minutes on offer; null is no timer. */
+const TIMES: (number | null)[] = [null, 10, 15, 30, 60];
 
 export function QuickQuizPage() {
   const navigate = useNavigate();
@@ -80,14 +70,9 @@ export function QuickQuizPage() {
   const [mode, setMode] = useState<"single" | "cumulative">("single");
   const [kind, setKind] = useState<QuizKind>("mixed");
   const [selectedChapters, setSelectedChapters] = useState<number[]>([]);
-  // Time-bound is ON by default. Earlier this was opt-in (off by
-  // default) on the theory that self-directed practice should be
-  // relaxed, but learners consistently expected to see a timer the
-  // moment they hit Start — flipping the default removes the
-  // "where's my timer?" confusion. Untick it explicitly for an
-  // open-book / untimed session.
-  const [timed, setTimed] = useState(true);
-  const [duration, setDuration] = useState(15);
+  // The timer is on by default: learners expect to see a clock the moment they
+  // press Start. "No timer" is one tap away.
+  const [minutes, setMinutes] = useState<number | null>(15);
 
   const quick = useQuickQuiz();
 
@@ -109,7 +94,7 @@ export function QuickQuizPage() {
         kind,
         // null when the learner left the quiz untimed; an integer
         // when they want the countdown + auto-submit.
-        duration_minutes: timed ? duration : null,
+        duration_minutes: minutes,
       });
       // Belt-and-braces: also stash the chosen duration in localStorage
       // keyed by the returned assessment id. The take-quiz page reads
@@ -120,10 +105,10 @@ export function QuickQuizPage() {
       // by NewQuiz / from-bank — don't need this; the take page
       // prefers the server value when it's present.
       try {
-        if (timed && duration > 0) {
+        if (minutes !== null) {
           window.localStorage.setItem(
             `dhananjaya:quiz-duration:${created.id}`,
-            String(duration),
+            String(minutes),
           );
         } else {
           // Explicit "untimed" — overwrite any leftover entry so a
@@ -135,246 +120,176 @@ export function QuickQuizPage() {
       } catch {
         /* private mode / disabled storage — non-fatal */
       }
-      toast.success("Quiz ready — get started!");
       navigate(`/assessments/${created.id}/take`);
     } catch (err) {
       toast.error(humanError(err));
     }
   }
 
+  const count = DEFAULT_COUNT_BY_KIND[kind];
+  // The board is only worth naming when the list holds more than one.
+  const mixedBoards = new Set(subjectsQ.data?.map((s) => s.board)).size > 1;
+
   return (
-    <ThemedPage>
-      <PageHeader
-        title="Start a quiz"
-        description="Pick a chapter and tap Start. We'll draw a fresh set of questions from the chapter bank — no two attempts look exactly the same."
-      />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick quiz</CardTitle>
-            <CardDescription>{KIND_DESCRIPTION[kind]}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label>Subject</Label>
-                  <Select
-                    value={subjectId !== undefined ? String(subjectId) : ""}
-                    onValueChange={(v) => {
-                      // Radix reports "" while its item list is still settling.
-                      if (!v) return;
-                      setPickedSubjectId(Number(v));
-                      // The old chapter belongs to the previous subject.
-                      setPickedChapterId(undefined);
-                      setSelectedChapters([]);
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subjectsQ.data?.map((s) => (
-                        <SelectItem key={s.id} value={String(s.id)}>
-                          {labelForSubject(s)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Mode</Label>
-                  <Select
-                    value={mode}
-                    onValueChange={(v) => setMode(v as "single" | "cumulative")}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="single">Single chapter</SelectItem>
-                      <SelectItem value="cumulative">
-                        Cumulative · multi-chapter
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
+      <div>
+        <PageHeader
+          title="Start a quiz"
+          description="Fresh questions every time, drawn from the chapter you choose."
+        />
+        <form onSubmit={handleSubmit} className="space-y-9">
+          <div>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="space-y-1.5">
-                <Label>Test type</Label>
+                <Label htmlFor="qq-subject">Subject</Label>
                 <Select
-                  value={kind}
-                  onValueChange={(v) => setKind(v as QuizKind)}
+                  value={subjectId !== undefined ? String(subjectId) : ""}
+                  onValueChange={(v) => {
+                    // Radix reports "" while its item list is still settling.
+                    if (!v) return;
+                    setPickedSubjectId(Number(v));
+                    // The old chapter belongs to the previous subject.
+                    setPickedChapterId(undefined);
+                    setSelectedChapters([]);
+                  }}
                 >
-                  <SelectTrigger>
-                    <SelectValue />
+                  <SelectTrigger id="qq-subject" className="h-12">
+                    <SelectValue placeholder="Subject" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mixed">{KIND_LABEL.mixed}</SelectItem>
-                    <SelectItem value="subjective">
-                      {KIND_LABEL.subjective}
-                    </SelectItem>
-                    <SelectItem value="objective">
-                      {KIND_LABEL.objective}
-                    </SelectItem>
+                    {subjectsQ.data?.map((s) => (
+                      <SelectItem key={s.id} value={String(s.id)}>
+                        {mixedBoards ? labelForSubject(s) : s.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-
-              {mode === "single" ? (
-                <div className="space-y-1.5">
-                  <Label>Chapter</Label>
+              {mode === "single" && (
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="qq-chapter">Chapter</Label>
                   <Select
                     value={chapterId !== undefined ? String(chapterId) : ""}
                     onValueChange={(v) => v && setPickedChapterId(Number(v))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="qq-chapter" className="h-12">
                       <SelectValue placeholder="Chapter" />
                     </SelectTrigger>
                     <SelectContent>
                       {chaptersQ.data?.map((c) => (
                         <SelectItem key={c.id} value={String(c.id)}>
-                          Ch {c.chapter_number}. {c.title}
+                          {c.chapter_number}. {c.title}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <Label>Chapters to include (pick 2 or more)</Label>
-                  <div className="rounded-md border border-(--color-border) p-3 max-h-56 overflow-y-auto space-y-1">
-                    {chaptersQ.data?.length ? (
-                      chaptersQ.data.map((c) => {
-                        const checked = selectedChapters.includes(c.id);
-                        return (
-                          <label
-                            key={c.id}
-                            className="flex items-center gap-2 text-sm cursor-pointer rounded-md px-2 py-1 hover:bg-(--color-muted)"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setSelectedChapters((prev) =>
-                                  prev.includes(c.id)
-                                    ? prev.filter((id) => id !== c.id)
-                                    : [...prev, c.id]
-                                )
-                              }
-                            />
-                            <span>
-                              <span className="text-(--color-muted-foreground) text-xs mr-1">
-                                Ch {c.chapter_number}
-                              </span>
-                              {c.title}
-                            </span>
-                          </label>
-                        );
-                      })
-                    ) : (
-                      <div className="text-xs text-(--color-muted-foreground)">
-                        No chapters available.
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-xs text-(--color-muted-foreground)">
-                    Selected {selectedChapters.length} of{" "}
-                    {chaptersQ.data?.length ?? 0}.
-                  </p>
-                </div>
               )}
+            </div>
+            {mode === "cumulative" && (
+              <fieldset className="mt-4">
+                <legend className="mb-1.5 text-sm font-medium">
+                  Chapters to mix, two or more ({selectedChapters.length} picked)
+                </legend>
+                <div className="max-h-72 overflow-y-auto rounded-xl border border-(--color-input) p-2">
+                  {chaptersQ.data?.map((c) => (
+                    <label
+                      key={c.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-(--color-muted)"
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-(--color-primary)"
+                        checked={selectedChapters.includes(c.id)}
+                        onChange={() =>
+                          setSelectedChapters((prev) =>
+                            prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id],
+                          )
+                        }
+                      />
+                      <span>
+                        {c.chapter_number}. {c.title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "single" ? "cumulative" : "single"))}
+              className="mt-3 rounded font-semibold text-(--color-primary) hover:underline focus-visible:outline-2 focus-visible:outline-(--color-ring)"
+            >
+              {mode === "single" ? "Mix several chapters instead" : "Use just one chapter instead"}
+            </button>
+          </div>
 
-              {/* Time-bound toggle. Off by default for self-directed
-                  practice (a learner should be able to pause and
-                  think); flipping it on enables the take-page
-                  countdown + auto-submit at zero. */}
-              <div className="space-y-1.5 rounded-md border border-(--color-border) p-3">
-                <Label className="flex cursor-pointer items-center gap-2 text-sm">
+          <fieldset>
+            <legend className="mb-3 text-xl font-bold">What kind?</legend>
+            <div className="divide-y divide-(--color-border) overflow-hidden rounded-2xl border border-(--color-border)">
+              {KINDS.map((k) => (
+                <label
+                  key={k.key}
+                  className="flex cursor-pointer items-center gap-4 px-5 py-4 hover:bg-(--color-muted) has-checked:bg-(--color-secondary) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--color-ring)"
+                >
                   <input
-                    type="checkbox"
-                    checked={timed}
-                    onChange={(e) => setTimed(e.target.checked)}
-                    className="h-4 w-4 rounded border-(--color-input) accent-(--color-primary)"
+                    type="radio"
+                    name="qq-kind"
+                    className="h-5 w-5 shrink-0 accent-(--color-primary)"
+                    checked={kind === k.key}
+                    onChange={() => setKind(k.key)}
                   />
-                  Time-bound — simulate exam conditions
-                </Label>
-                {timed ? (
-                  <div className="flex items-center gap-2 pl-6">
-                    <Label htmlFor="qq-duration" className="text-xs text-(--color-muted-foreground)">
-                      Minutes
-                    </Label>
-                    <input
-                      id="qq-duration"
-                      type="number"
-                      min={1}
-                      max={180}
-                      value={duration}
-                      onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-20 rounded-md border border-(--color-input) bg-transparent px-2 py-1 text-sm"
-                    />
-                    <span className="text-xs text-(--color-muted-foreground)">
-                      A countdown appears at the top; the quiz auto-submits at zero.
-                    </span>
-                  </div>
-                ) : (
-                  <p className="pl-6 text-xs text-(--color-muted-foreground)">
-                    Untimed — take as long as you like to think through each answer.
-                  </p>
-                )}
-              </div>
+                  <span>
+                    <span className="block font-semibold leading-snug">{k.label}</span>
+                    <span className="block text-[0.95rem] text-(--color-muted-foreground)">{k.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={quick.isPending}
-              >
-                {quick.isPending ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-5 w-5" />
-                )}
-                Start quiz
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+          <fieldset>
+            <legend className="mb-3 text-xl font-bold">Against the clock?</legend>
+            <div className="flex flex-wrap gap-2">
+              {TIMES.map((t) => (
+                <label
+                  key={t ?? "none"}
+                  className="cursor-pointer rounded-xl border border-(--color-input) px-4 pb-2 pt-2.5 font-semibold hover:bg-(--color-muted) has-checked:border-(--color-primary) has-checked:bg-(--color-primary) has-checked:text-(--color-primary-foreground) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-ring)"
+                >
+                  <input
+                    type="radio"
+                    name="qq-time"
+                    className="sr-only"
+                    checked={minutes === t}
+                    onChange={() => setMinutes(t)}
+                  />
+                  {t === null ? "No timer" : `${t} minutes`}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[0.95rem] text-(--color-muted-foreground)">
+              {minutes === null
+                ? "Take as long as you like."
+                : "Your answers are handed in when the time is up."}
+            </p>
+          </fieldset>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>How it works</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm leading-relaxed">
-            <p>
-              <strong>Mixed quiz</strong> — 10 random questions of all types,
-              great for daily revision.
-            </p>
-            <p>
-              <strong>Subjective test</strong> — 5 short and long answer
-              questions to practise writing. The model answer (with a detailed
-              walk-through where available) appears after you submit so you can
-              compare.
-            </p>
-            <p>
-              <strong>Objective only</strong> — 10 MCQ, true/false, and fill-in
-              questions, all auto-graded the moment you submit.
-            </p>
-            <p>
-              In <strong>Cumulative · multi-chapter</strong> mode, tick two or
-              more chapters and questions are mixed across all of them —
-              perfect for a before-the-exam revision.
-            </p>
-            <p className="rounded-md bg-(--color-muted) px-3 py-2 text-xs text-(--color-muted-foreground)">
-              Want a quiz tailored to specific difficulty or Bloom levels? That
-              is part of the teacher's view — your teacher can build a custom
-              quiz and assign it to your class.
-            </p>
-          </CardContent>
-        </Card>
+          <Button type="submit" size="xl" variant="aim" className="w-full sm:w-auto" disabled={quick.isPending}>
+            {quick.isPending && <Loader2 className="h-5 w-5 animate-spin" />}
+            Start {count} questions
+          </Button>
+        </form>
       </div>
-    </ThemedPage>
+
+      <aside className="sticky top-28 hidden h-[34rem] self-start overflow-hidden rounded-3xl bg-(--color-field) p-8 text-white lg:block">
+        <p className="font-display text-3xl font-extrabold leading-tight">
+          {count} questions, {count} arrows
+        </p>
+        <p className="mt-3 text-lg text-white/85">
+          Every right answer lands one in the centre of the target.
+        </p>
+        <TargetScene arrows={[]} className="absolute -bottom-20 -right-20 w-[25rem]" />
+      </aside>
+    </div>
   );
 }

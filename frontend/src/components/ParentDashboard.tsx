@@ -153,7 +153,7 @@ function ParentHero({
           <HeartHandshake className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl">
             Hello, {firstName}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-(--color-muted-foreground) sm:text-base">
@@ -332,7 +332,7 @@ function StatTile({
       <div className="mt-1 font-display text-lg font-semibold leading-none">
         {value}
       </div>
-      <div className="mt-1 text-[11px] text-(--color-muted-foreground)">{sub}</div>
+      <div className="mt-1 text-xs text-(--color-muted-foreground)">{sub}</div>
     </div>
   );
 }
@@ -439,12 +439,12 @@ function ChapterRollup({
               <div className="font-display text-xl font-semibold leading-none tabular-nums">
                 {t.count}
               </div>
-              <div className="text-[11px] text-(--color-muted-foreground)">
+              <div className="text-xs text-(--color-muted-foreground)">
                 {t.label}
               </div>
             </div>
           </div>
-          <div className="mt-1.5 text-[11px] text-(--color-muted-foreground)">
+          <div className="mt-1.5 text-xs text-(--color-muted-foreground)">
             {t.blurb}
           </div>
         </div>
@@ -485,14 +485,14 @@ function OutcomeList({
               <div className="flex items-center gap-2">
                 <Badge
                   variant={tone === "strength" ? "success" : "warning"}
-                  className="text-[10px]"
+                  className="text-xs"
                 >
                   {Math.round((o.mastery ?? 0) * 100)}%
                 </Badge>
                 <span className="truncate font-medium">{o.description}</span>
               </div>
               {o.chapter_title && (
-                <div className="ml-1 mt-0.5 text-[10px] text-(--color-muted-foreground)">
+                <div className="ml-1 mt-0.5 text-xs text-(--color-muted-foreground)">
                   Ch {o.chapter_number}. {o.chapter_title} ·{" "}
                   {o.attempts} attempt{o.attempts === 1 ? "" : "s"}
                 </div>
@@ -527,7 +527,7 @@ function ConsistencyStrip({
         <div className="flex items-center gap-2 text-xs font-medium text-(--color-muted-foreground)">
           <BookOpenCheck className="h-3.5 w-3.5" /> Last {weeks.length} weeks of practice
         </div>
-        <div className="text-[10px] text-(--color-muted-foreground)">
+        <div className="text-xs text-(--color-muted-foreground)">
           <span className="mr-2 inline-flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-(--color-muted)" /> quiet
           </span>
@@ -596,7 +596,7 @@ function StampsTally({
             <div className="font-display text-base font-semibold leading-none tabular-nums">
               {byKind[t.key] ?? 0}
             </div>
-            <div className="mt-0.5 text-[10px] text-(--color-muted-foreground)">
+            <div className="mt-0.5 text-xs text-(--color-muted-foreground)">
               {t.label}
             </div>
           </div>
@@ -665,7 +665,7 @@ function EncouragementComposer({
             key={p}
             size="sm"
             variant="outline"
-            className="text-[11px]"
+            className="text-xs"
             onClick={() => handleSend(p)}
             disabled={send.isPending}
           >
@@ -683,7 +683,7 @@ function EncouragementComposer({
           disabled={send.isPending}
           className="w-full rounded-md border border-(--color-border) bg-(--color-background) px-3 py-2 text-sm shadow-sm placeholder:text-(--color-muted-foreground) focus:outline-none focus:ring-2 focus:ring-(--color-primary)/40 disabled:opacity-60"
         />
-        <div className="flex items-center justify-between text-[11px] text-(--color-muted-foreground)">
+        <div className="flex items-center justify-between text-xs text-(--color-muted-foreground)">
           <span>{message.length}/280</span>
           <Button
             size="sm"

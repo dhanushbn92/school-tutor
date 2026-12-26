@@ -112,7 +112,7 @@ export function ParentInviteCard() {
               >
                 <div className="min-w-0">
                   <div className="truncate font-medium">{p.full_name}</div>
-                  <div className="truncate text-[11px] text-(--color-muted-foreground)">
+                  <div className="truncate text-xs text-(--color-muted-foreground)">
                     {p.email}
                   </div>
                 </div>
@@ -168,8 +168,8 @@ export function ParentInviteCard() {
                     <code className="rounded-md bg-(--color-muted) px-2 py-1 font-mono text-sm tracking-widest">
                       {c.code}
                     </code>
-                    <div className="flex items-center gap-2 text-[11px] text-(--color-muted-foreground)">
-                      <Badge variant="outline" className="text-[10px]">
+                    <div className="flex items-center gap-2 text-xs text-(--color-muted-foreground)">
+                      <Badge variant="outline" className="text-xs">
                         expires {new Date(c.expires_at).toLocaleDateString()}
                       </Badge>
                       <Button

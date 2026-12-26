@@ -233,7 +233,7 @@ export function StudentDetailPage() {
                         }))}
                         margin={{ top: 8, right: 12, bottom: 0, left: -12 }}
                       >
-                        <CartesianGrid stroke="oklch(90% 0.008 260)" strokeDasharray="3 3" />
+                        <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
                         <XAxis
                           dataKey="index"
                           tickLine={false}
@@ -248,7 +248,7 @@ export function StudentDetailPage() {
                           unit="%"
                         />
                         <Tooltip
-                          contentStyle={{ borderRadius: 8, border: "1px solid oklch(90% 0.008 260)" }}
+                          contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)" }}
                           labelFormatter={(_, p) =>
                             p[0]?.payload?.name ?? ""
                           }
@@ -257,7 +257,7 @@ export function StudentDetailPage() {
                         <Line
                           type="monotone"
                           dataKey="percentage"
-                          stroke="oklch(56% 0.14 257)"
+                          stroke="var(--color-primary)"
                           strokeWidth={2.5}
                           dot={{ r: 4, strokeWidth: 2 }}
                           activeDot={{ r: 6 }}

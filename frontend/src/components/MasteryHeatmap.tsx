@@ -59,7 +59,7 @@ export function MasteryHeatmap({
       <CardContent className="overflow-x-auto">
         <div className="min-w-[640px]">
           <div
-            className="mb-2 grid items-end gap-1 text-[11px] uppercase tracking-wide text-(--color-muted-foreground)"
+            className="mb-2 grid items-end gap-1 text-sm text-(--color-muted-foreground)"
             style={{ gridTemplateColumns: gridCols }}
           >
             <div>Chapter</div>
@@ -133,7 +133,7 @@ function Cell({
     >
       <span
         className={cn(
-          "block w-full truncate text-[10px] font-semibold uppercase tracking-wide",
+          "block w-full truncate text-sm font-semibold",
           isEmpty ? "opacity-70" : "opacity-90",
         )}
       >
@@ -185,7 +185,7 @@ function extractCodeSuffix(code: string): string {
 function Legend() {
   const stops = [0, 0.25, 0.5, 0.75, 1.0];
   return (
-    <div className="mt-4 flex items-center gap-3 text-[11px] text-(--color-muted-foreground)">
+    <div className="mt-4 flex items-center gap-3 text-xs text-(--color-muted-foreground)">
       <span>Low</span>
       <div className="flex h-3 flex-1 max-w-60 overflow-hidden rounded-full">
         {stops.slice(0, -1).map((from, idx) => (

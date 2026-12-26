@@ -1,26 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Check, Clock, Eye, Loader2, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatClock, useQuizTimer } from "@/lib/useQuizTimer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { ThemedPage } from "@/components/themed";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { TargetScene } from "@/components/TargetScene";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty } from "@/components/ui/empty";
@@ -40,12 +24,13 @@ import type {
   Submission,
   SubmissionAnswer,
 } from "@/lib/types";
-import { BLOOM_TO_BUCKET, BUCKET_LABEL } from "@/lib/types";
-import { cn, formatMarks } from "@/lib/utils";
+import { BLOOM_TO_BUCKET, BUCKET_LABEL, QUESTION_ASK } from "@/lib/types";
+import { cn, formatMarks, quizTitle } from "@/lib/utils";
 import { RichExplanationView } from "@/components/RichExplanation";
 import { DevanagariInput } from "@/components/DevanagariInput";
 import { TellMeMore } from "@/components/TellMeMore";
 import { ReadAloudButton } from "@/components/ReadAloudButton";
+import { scoreArrows } from "@/lib/arrows";
 import { useMascot } from "@/lib/mascotContext";
 
 const BUCKET_ORDER: CognitiveBucket[] = ["FACTUAL", "UNDERSTANDING", "APPLICATION"];
@@ -96,6 +81,7 @@ function TakeAssessment() {
   const questionsQ = useQuestionsByIds(questionIds);
 
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [step, setStep] = useState(0);
   const submitMut = useSubmitAssessment();
   const [submitted, setSubmission] = useState<Submission | null>(null);
   const mascot = useMascot();
@@ -184,15 +170,6 @@ function TakeAssessment() {
         answers: stringified,
       });
       setSubmission(sub);
-      // Backend always evaluates objective questions immediately;
-      // subjective ones are left for student self-review against the
-      // answer key. The toast surfaces only the auto-scored portion.
-      const hasSubjective = sub.answers.some((sa) => sa.marks_awarded === null);
-      toast.success(
-        hasSubjective
-          ? `Submitted — review your subjective answers below`
-          : `Submitted — ${sub.total_awarded}/${sub.max_marks}`,
-      );
       // Mascot reaction on submission, matched to how it went: celebrating for
       // a perfect score, happy for a good one, encouraging otherwise (a zero
       // should never be congratulated). Subjective-only quizzes have no score yet.
@@ -311,6 +288,7 @@ function TakeAssessment() {
   }
 
   const a = assessmentQ.data;
+  const title = quizTitle(a.title);
 
   // Results view (after submit)
   if (submission) {
@@ -331,63 +309,56 @@ function TakeAssessment() {
       (sum, sa) => sum + sa.max_marks,
       0,
     );
+    const right = objectiveAnswers.map(
+      (sa) => sa.marks_awarded !== null && sa.max_marks > 0 && sa.marks_awarded >= sa.max_marks,
+    );
+    const hits = right.filter(Boolean).length;
+    const chapterId = questionsQ.data[0]?.chapter_id;
     return (
-      <ThemedPage>
-        <PageHeader
-          title={a.title}
-          description="Your results."
-          actions={
-            <Button asChild variant="outline">
-              <Link to="/assessments">
-                <ArrowLeft className="h-4 w-4" /> All assessments
+      <div>
+        <section className="relative isolate overflow-hidden rounded-3xl bg-(--color-field) text-white">
+          <TargetScene
+            arrows={scoreArrows(right)}
+            label={`${hits} of ${right.length} arrows in the centre`}
+            className="mx-auto -mb-4 mt-6 w-64 sm:absolute sm:-right-10 sm:top-1/2 sm:m-0 sm:w-[23rem] sm:-translate-y-1/2 lg:right-8 lg:w-[25rem]"
+          />
+          <div className="flex min-h-[20rem] flex-col justify-center p-6 sm:max-w-[56%] sm:p-9 lg:min-h-[28rem] lg:p-11">
+            <p className="text-lg text-white/85">{title}</p>
+            <h1 className="mt-2 font-display text-[clamp(2.1rem,4.6vw,3.6rem)] font-extrabold leading-[1.12]">
+              {right.length > 0 ? `${hits} of ${right.length} on target` : "Handed in"}
+            </h1>
+            <p className="mt-3 max-w-md text-lg text-white/85">
+              {resultLine(hits, right.length, objectiveAwarded, objectiveMax)}
+              {subjectiveAnswers.length > 0 &&
+                ` ${subjectiveAnswers.length} written ${subjectiveAnswers.length === 1 ? "answer is" : "answers are"} yours to check against the model answer below.`}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Button asChild size="xl" variant="aim">
+                <Link to={chapterId ? `/quick-quiz?chapter=${chapterId}` : "/quick-quiz"}>Shoot again</Link>
+              </Button>
+              {hits < right.length && (
+                <Link to="/me/mistakes" className={FIELD_LINK}>
+                  Fix your mistakes
+                </Link>
+              )}
+              <Link to="/" className={FIELD_LINK}>
+                Home
               </Link>
-            </Button>
-          }
-        />
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>
-              {objectiveAnswers.length > 0 ? (
-                <>
-                  Auto-scored:{" "}
-                  <span className="tabular-nums">
-                    {objectiveAwarded}/{objectiveMax}
-                  </span>
-                </>
-              ) : (
-                <>Self-review</>
-              )}
-            </CardTitle>
-            <CardDescription>
-              {subjectiveAnswers.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-(--color-primary)" />
-                  {subjectiveAnswers.length} subjective{" "}
-                  {subjectiveAnswers.length === 1 ? "question" : "questions"}{" "}
-                  for self-review · AI grading coming soon
-                  <Badge variant="outline" className="ml-1">Beta</Badge>
-                </span>
-              ) : (
-                <>All questions auto-graded.</>
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BucketBreakdown answers={submission.answers} questionsById={questionsById} />
-          </CardContent>
-        </Card>
+            </div>
+          </div>
+        </section>
 
-        <div className="space-y-3">
-          {submission.answers
-            .map((a, i) => ({ ...a, __index: i + 1 }))
-            .map((sa) => {
-              const q = questionsById.get(sa.question_id);
-              return (
-                <ResultCard key={sa.id} q={q} sa={sa} />
-              );
-            })}
+        <div className="mt-10">
+          <BucketBreakdown answers={submission.answers} questionsById={questionsById} />
         </div>
-      </ThemedPage>
+
+        <h2 className="mt-12 text-2xl font-bold">Your answers</h2>
+        <ol className="mt-3">
+          {submission.answers.map((sa, i) => (
+            <ResultItem key={sa.id} index={i + 1} q={questionsById.get(sa.question_id)} sa={sa} />
+          ))}
+        </ol>
+      </div>
     );
   }
 
@@ -407,372 +378,345 @@ function TakeAssessment() {
           ? "warning"
           : "ok";
 
-  return (
-    <ThemedPage>
-      <PageHeader
-        title={a.title}
-        // PageHeader wraps `description` in a <p>, so we keep the
-        // children inline-only (spans, not Badges/<p>). React was
-        // logging DOM-nesting warnings (Badge → div inside p, then
-        // <p> inside <p>) — those don't break rendering but they
-        // were the real chatter in the console. Using spans with
-        // badge-ish styling sidesteps both warnings without losing
-        // the visual treatment.
-        description={
-          <>
-            <span className="mr-2 inline-flex items-center rounded-full border border-(--color-border) px-2.5 py-0.5 text-xs font-medium text-(--color-foreground)">
-              {a.type}
-            </span>
-            {a.instructions && (
-              <span className="text-sm text-(--color-muted-foreground)">
-                {a.instructions}
-              </span>
-            )}
-          </>
-        }
-        actions={
-          <Button asChild variant="outline">
-            <Link to="/assessments">
-              <ArrowLeft className="h-4 w-4" /> Cancel
-            </Link>
-          </Button>
-        }
-      />
+  const total = questionIds.length;
+  const current = Math.min(step, Math.max(0, total - 1));
+  const qid = questionIds[current];
+  const question = questionsById.get(qid);
+  const isAnswered = (id: number) => Boolean(answers[id]?.trim());
+  const unanswered = questionIds.filter((id) => !isAnswered(id)).length;
+  const isLast = current === total - 1;
 
-      {/* Live timer banner — always visible while the quiz is being
-          taken. Two modes:
-            - Timed (effectiveDuration set): shows a countdown.
-              Colour shifts ok → warning → critical as the deadline
-              approaches; critical state pulses.
-            - Untimed: shows elapsed time so the learner has a sense
-              of how long they've been at it. No colour shift, no
-              auto-submit.
-          Either way the banner is unmistakable at the top of the
-          page — no more "where's my timer?" confusion. */}
-      <div
-        className={cn(
-          "sticky top-14 z-10 mb-4 flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-sm shadow-sm backdrop-blur",
-          isTimed && timerIntent === "ok" &&
-            "border-(--color-border) bg-(--color-card)/95 text-(--color-foreground)",
-          isTimed && timerIntent === "warning" &&
-            "border-(--color-warning) bg-[color-mix(in_oklab,var(--color-warning)_14%,var(--color-card))] text-(--color-foreground)",
-          isTimed && timerIntent === "critical" &&
-            "border-(--color-destructive) bg-[color-mix(in_oklab,var(--color-destructive)_14%,var(--color-card))] text-(--color-foreground)",
-          isTimed && timerIntent === "critical" && "animate-pulse",
-          !isTimed &&
-            "border-(--color-border) bg-(--color-card)/95 text-(--color-foreground)",
-        )}
-        role="status"
-        aria-live="polite"
-      >
-        <span className="inline-flex items-center gap-2 font-medium">
-          <Clock className="h-4 w-4" />
-          {isTimed ? "Time remaining" : "Elapsed time"}
-        </span>
-        <span className="flex items-center gap-3">
-          <span className="text-lg font-semibold tabular-nums leading-none">
+  return (
+    // Covers the menu and the learning buddy, so there is only the question.
+    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-(--color-background)">
+      <header className="sticky top-0 z-10 bg-(--color-background)">
+        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 pt-4">
+          <Link
+            to="/assessments"
+            aria-label="Leave the quiz"
+            title="Leave the quiz"
+            className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-(--color-muted-foreground) hover:bg-(--color-muted) hover:text-(--color-foreground) focus-visible:outline-2 focus-visible:outline-(--color-ring)"
+          >
+            <X className="h-6 w-6" aria-hidden />
+          </Link>
+          <p className="min-w-0 flex-1 truncate font-semibold">{title}</p>
+          <span
+            role="timer"
+            aria-label={isTimed ? "Time left" : "Time taken"}
+            className={cn(
+              "flex shrink-0 items-center gap-2 rounded-lg px-3 pb-1.5 pt-2 font-semibold tabular-nums",
+              timerIntent === "ok" && "text-(--color-muted-foreground)",
+              timerIntent === "warning" && "bg-(--color-warning) text-white",
+              timerIntent === "critical" && "bg-(--color-destructive) text-white",
+            )}
+          >
+            <Clock className="h-4 w-4" aria-hidden />
             {isTimed ? formatClock(secondsLeft) : formatClock(elapsedSeconds)}
           </span>
-          <span className="hidden text-xs text-(--color-muted-foreground) sm:inline">
-            {isTimed
-              ? `of ${effectiveDuration} min total`
-              : "Untimed — take as long as you need"}
-          </span>
-        </span>
-      </div>
+        </div>
+        <nav aria-label="Questions" className="mx-auto flex max-w-3xl gap-1.5 px-4 pb-3 pt-3">
+          {questionIds.map((id, i) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setStep(i)}
+              aria-current={i === current ? "step" : undefined}
+              aria-label={`Question ${i + 1}${isAnswered(id) ? ", answered" : ""}`}
+              className="group flex h-6 flex-1 items-center rounded focus-visible:outline-2 focus-visible:outline-(--color-ring)"
+            >
+              <span
+                className={cn(
+                  "w-full rounded-full transition-all",
+                  i === current ? "h-3" : "h-2 group-hover:h-3",
+                  isAnswered(id)
+                    ? "bg-(--color-primary)"
+                    : i === current
+                      ? "bg-(--color-azure)"
+                      : "bg-(--color-border)",
+                )}
+              />
+            </button>
+          ))}
+        </nav>
+      </header>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        {questionIds.map((qid, idx) => {
-          const q = questionsById.get(qid);
-          if (!q) return null;
-          return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!isLast) setStep(current + 1);
+          else void handleSubmit();
+        }}
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4"
+      >
+        <div key={qid} className="flex-1 pb-10 pt-6 md:pt-12">
+          {question ? (
             <QuestionInput
-              key={qid}
-              index={idx + 1}
-              question={q}
+              index={current + 1}
+              total={total}
+              question={question}
               value={answers[qid] ?? ""}
               allowDevanagari={allowDevanagari}
               onChange={(v) => setAnswers((prev) => ({ ...prev, [qid]: v }))}
             />
-          );
-        })}
+          ) : (
+            <p className="text-(--color-muted-foreground)">
+              This question could not be loaded. Carry on with the next one.
+            </p>
+          )}
+        </div>
 
-        <div className="sticky bottom-4 flex justify-end gap-2">
+        <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-(--color-border) bg-(--color-background) py-4">
+          <Button
+            type="button"
+            size="lg"
+            variant="ghost"
+            onClick={() => setStep(current - 1)}
+            disabled={current === 0}
+          >
+            Back
+          </Button>
+          <p className="min-w-0 flex-1 text-right text-[0.95rem] text-(--color-muted-foreground)" aria-live="polite">
+            {isLast &&
+              (unanswered === 0
+                ? "All answered."
+                : `${unanswered} not answered yet.`)}
+          </p>
           <Button
             type="submit"
-            disabled={submitMut.isPending}
-            className="shadow-lg"
             size="lg"
+            variant={isLast ? "aim" : "default"}
+            disabled={submitMut.isPending}
+            className="min-w-32"
           >
-            {submitMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            Submit quiz
+            {submitMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isLast ? "Hand in" : "Next"}
           </Button>
-        </div>
+        </footer>
       </form>
-    </ThemedPage>
+    </div>
   );
+}
+
+const FIELD_LINK =
+  "rounded-md py-2 font-semibold text-white underline decoration-white/40 underline-offset-[6px] hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
+
+/** One honest line under the score. */
+function resultLine(hits: number, shots: number, awarded: number, max: number): string {
+  if (shots === 0) return "";
+  const marks = `That is ${awarded} of ${max} marks.`;
+  if (hits === shots) return `Every arrow in the centre. ${marks}`;
+  if (hits / shots >= 0.6) return `Good shooting. ${marks}`;
+  return `${marks} Read the answers below, then take another shot.`;
 }
 
 function QuestionInput({
   index,
+  total,
   question,
   value,
   allowDevanagari,
   onChange,
 }: {
   index: number;
+  total: number;
   question: Question;
   value: string;
   allowDevanagari: boolean;
   onChange: (v: string) => void;
 }) {
   const choices = question.options?.choices ?? [];
+  const pickable = (question.type === "MCQ" || question.type === "TRUE_FALSE") && choices.length > 0;
+  const long = question.type === "LONG_ANSWER" || question.type === "CASE_BASED";
+  const fieldId = `q-${question.id}`;
+
+  // A to D or 1 to 4 picks an option without reaching for the mouse.
+  useEffect(() => {
+    if (!pickable) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const i = /^[1-9]$/.test(e.key)
+        ? Number(e.key) - 1
+        : e.key.length === 1
+          ? e.key.toLowerCase().charCodeAt(0) - 97
+          : -1;
+      if (i >= 0 && i < choices.length) onChange(choices[i]);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-muted-foreground)">
-          <Badge variant="outline">{question.type}</Badge>
-          <Badge variant="secondary">{question.difficulty}</Badge>
-          <span>{question.marks} marks</span>
-          {question.outcome_code && <Badge variant="outline">{question.outcome_code}</Badge>}
-        </div>
-        <CardTitle className="mt-2 text-base font-medium leading-snug">
-          Q{index}. {question.text}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {(question.type === "MCQ" || question.type === "TRUE_FALSE") && choices.length > 0 ? (
-          <div className="space-y-2">
-            {choices.map((choice) => (
+    <div>
+      <p className="text-(--color-muted-foreground)">
+        Question {index} of {total}. {QUESTION_ASK[question.type]}, {question.marks}{" "}
+        {question.marks === 1 ? "mark" : "marks"}.
+      </p>
+      <h1
+        id={`${fieldId}-text`}
+        className={cn(
+          "mt-3 whitespace-pre-line font-display font-bold [text-wrap:pretty]",
+          question.text.length > 220 ? "text-lg leading-relaxed" : "text-2xl leading-snug md:text-[1.75rem]",
+        )}
+      >
+        {question.text}
+      </h1>
+
+      <div className="mt-8">
+        {pickable ? (
+          <div role="radiogroup" aria-labelledby={`${fieldId}-text`} className="grid gap-3">
+            {choices.map((choice, i) => (
               <label
                 key={choice}
-                className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-md border border-(--color-border) px-3 py-2 text-sm transition-colors",
-                  value === choice
-                    ? "border-(--color-primary) bg-[color-mix(in_oklab,var(--color-primary)_10%,transparent)]"
-                    : "hover:bg-(--color-muted)",
-                )}
+                className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 border-(--color-border) px-4 py-3 text-lg leading-snug transition-colors hover:border-(--color-input) hover:bg-(--color-muted) has-checked:border-(--color-primary) has-checked:bg-(--color-secondary) has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-ring)"
               >
                 <input
                   type="radio"
-                  name={`q-${question.id}`}
+                  name={fieldId}
                   value={choice}
                   checked={value === choice}
                   onChange={(e) => onChange(e.target.value)}
+                  className="peer sr-only"
                 />
+                <span
+                  aria-hidden
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-(--color-input) pt-0.5 text-base font-bold text-(--color-muted-foreground) peer-checked:border-(--color-primary) peer-checked:bg-(--color-primary) peer-checked:text-white"
+                >
+                  {String.fromCharCode(65 + i)}
+                </span>
                 {choice}
               </label>
             ))}
           </div>
-        ) : question.type === "FILL_BLANK" ? (
-          <div className="space-y-1.5">
-            <Label htmlFor={`q-${question.id}`} className="sr-only">
+        ) : (
+          <>
+            <Label htmlFor={fieldId} className="sr-only">
               Your answer
             </Label>
-            {allowDevanagari ? (
+            {question.type === "FILL_BLANK" ? (
+              allowDevanagari ? (
+                <DevanagariInput id={fieldId} value={value} onChange={onChange} placeholder="Type your answer" />
+              ) : (
+                <Input
+                  id={fieldId}
+                  value={value}
+                  onChange={(e) => onChange(e.target.value)}
+                  placeholder="Type your answer"
+                  autoComplete="off"
+                  className="h-14 rounded-2xl border-2 px-5 pt-2 text-lg shadow-none"
+                />
+              )
+            ) : allowDevanagari ? (
               <DevanagariInput
-                id={`q-${question.id}`}
+                as="textarea"
                 value={value}
                 onChange={onChange}
-                placeholder="Fill in the blank…"
+                rows={long ? 9 : 5}
+                placeholder="Type your answer"
               />
             ) : (
-              <Input
-                id={`q-${question.id}`}
+              <textarea
+                id={fieldId}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder="Fill in the blank…"
+                rows={long ? 9 : 5}
+                placeholder="Type your answer"
+                className="block w-full rounded-2xl border-2 border-(--color-input) bg-transparent px-5 py-4 text-lg leading-relaxed placeholder:text-(--color-muted-foreground) focus-visible:border-(--color-primary) focus-visible:outline-none"
               />
             )}
-          </div>
-        ) : allowDevanagari ? (
-          <DevanagariInput
-            as="textarea"
-            value={value}
-            onChange={onChange}
-            rows={question.type === "LONG_ANSWER" ? 6 : 3}
-            placeholder="Your answer…"
-          />
-        ) : (
-          <textarea
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            rows={question.type === "LONG_ANSWER" ? 6 : 3}
-            placeholder="Your answer…"
-            className="flex w-full rounded-md border border-(--color-input) bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-(--color-muted-foreground) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-ring)"
-          />
+          </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
-function ResultCard({ q, sa }: { q: Question | undefined; sa: SubmissionAnswer & { __index: number } }) {
+function ResultItem({ index, q, sa }: { index: number; q: Question | undefined; sa: SubmissionAnswer }) {
   const subjective = isSubjectiveType(q?.type);
-  // Auto-graded objective verdicts. For subjective questions the platform
-  // doesn't compute correctness — the student self-evaluates below.
-  const correct =
-    !subjective && q && sa.marks_awarded !== null && sa.marks_awarded === sa.max_marks;
-  const wrong =
-    !subjective && sa.marks_awarded !== null && sa.marks_awarded === 0;
-  const partial =
-    !subjective &&
-    sa.marks_awarded !== null &&
-    sa.marks_awarded > 0 &&
-    sa.marks_awarded < sa.max_marks;
-
-  const choices = q?.options?.choices ?? [];
+  // Written answers are not marked by the platform, so they carry no verdict:
+  // the learner compares theirs with the model answer.
+  const marks = subjective ? null : sa.marks_awarded;
+  const verdict =
+    marks === null ? "check" : marks >= sa.max_marks ? "right" : marks > 0 ? "part" : "notyet";
+  const V = VERDICTS[verdict];
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-(--color-muted-foreground)">
-            {q && <Badge variant="outline">{q.type}</Badge>}
-            {q && <Badge variant="secondary">{q.difficulty}</Badge>}
-            {q?.outcome_code && <Badge variant="outline">{q.outcome_code}</Badge>}
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            {subjective ? (
-              <Badge variant="outline" className="gap-1">
-                <Sparkles className="h-3 w-3" /> Self-review
-              </Badge>
-            ) : correct ? (
-              <Badge variant="success" className="gap-1">
-                <CheckCircle2 className="h-3 w-3" /> Correct
-              </Badge>
-            ) : wrong ? (
-              // Stage 9 — softened to "Not yet" (warning amber, not
-              // destructive red). Kids see this label often; we
-              // want it to read as "keep going", not "you failed".
-              <Badge variant="warning" className="gap-1">
-                <Sparkles className="h-3 w-3" /> Not yet
-              </Badge>
-            ) : partial ? (
-              <Badge variant="warning">Partial</Badge>
-            ) : null}
-            {!subjective && (
-              <span className="text-sm tabular-nums">
-                {formatMarks(sa.marks_awarded, sa.max_marks)}
-              </span>
-            )}
-            {subjective && (
-              <span className="text-xs text-(--color-muted-foreground) tabular-nums">
-                worth {sa.max_marks} {sa.max_marks === 1 ? "mark" : "marks"}
-              </span>
-            )}
-          </div>
-        </div>
-        <CardTitle className="mt-2 text-base font-medium leading-snug">
-          <span className="inline-flex items-start gap-2">
-            <span>Q{sa.__index}. {q?.text ?? `Question #${sa.question_id}`}</span>
-            {q?.text && (
-              <ReadAloudButton text={q.text} label="Read the question" />
-            )}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        <div>
-          <span className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
-            Your answer
-          </span>
-          {/* Colour the learner's answer box based on the verdict so
-              right vs. not-yet vs. partial reads at a glance:
-              - correct  → green-tinted, matches the "Correct answer" box
-              - wrong    → amber-tinted (Stage 9: friendlier than red)
-              - partial  → amber-tinted; the score badge above clarifies
-              - subjective / blank / unscored → neutral gray (no
-                automatic verdict to colour from). */}
-          <div
-            className={
-              "mt-1 rounded-md border p-3 whitespace-pre-wrap " +
-              (correct
-                ? "border-(--color-success) bg-[color-mix(in_oklab,var(--color-success)_8%,transparent)]"
-                : wrong
-                  ? "border-(--color-warning) bg-[color-mix(in_oklab,var(--color-warning)_10%,transparent)]"
-                  : partial
-                    ? "border-(--color-warning) bg-[color-mix(in_oklab,var(--color-warning)_8%,transparent)]"
-                    : "border-(--color-border) bg-(--color-muted)")
-            }
-          >
-            {sa.answer_text || <span className="italic text-(--color-muted-foreground)">(blank)</span>}
-          </div>
-        </div>
-        {q && (
+    <li className="border-t border-(--color-border) py-7">
+      <div className="flex items-start gap-4">
+        <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", V.badge)}>
+          <V.icon className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1 space-y-5">
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
-                {subjective ? "Answer key" : "Correct answer"}
-              </span>
-              <ReadAloudButton
-                text={
-                  q.correct_answer + (q.explanation ? `. ${q.explanation}` : "")
-                }
-                label="Read the answer"
-              />
-            </div>
-            <div className="mt-1 rounded-md border border-(--color-success) bg-[color-mix(in_oklab,var(--color-success)_8%,transparent)] p-3 whitespace-pre-wrap">
-              {q.correct_answer}
-            </div>
-          </div>
-        )}
-        {subjective && (
-          // We deliberately don't try to score subjective answers right now —
-          // the previous keyword-rubric grader was unreliable. Comparing
-          // their answer with the key trains the student's self-assessment;
-          // AI grading will replace this stub later.
-          <div className="rounded-md border border-(--color-primary)/40 bg-[color-mix(in_oklab,var(--color-primary)_6%,transparent)] p-3 text-xs">
-            <div className="flex items-center gap-1.5 font-medium text-(--color-foreground)">
-              <Sparkles className="h-3.5 w-3.5 text-(--color-primary)" />
-              Compare your answer with the key above
-              <Badge variant="outline" className="ml-1">Beta</Badge>
-            </div>
-            <p className="mt-1 text-(--color-muted-foreground)">
-              Subjective answers aren't auto-scored yet. AI-based evaluation
-              is coming soon — for now, use the answer key to self-assess
-              what you got right and where to revise.
+            <p className="text-[0.95rem] text-(--color-muted-foreground)">
+              Question {index}. <b className={cn("font-semibold", V.text)}>{V.label}</b>
+              {marks !== null
+                ? `, ${formatMarks(marks, sa.max_marks)}`
+                : `, worth ${sa.max_marks} ${sa.max_marks === 1 ? "mark" : "marks"}`}
             </p>
+            <h3 className="mt-1 whitespace-pre-line text-xl font-bold leading-snug [text-wrap:pretty]">
+              {q?.text ?? `Question #${sa.question_id}`}
+              {q?.text && (
+                <span className="ml-2 inline-flex align-middle">
+                  <ReadAloudButton text={q.text} label="Read the question" />
+                </span>
+              )}
+            </h3>
           </div>
-        )}
-        {q?.explanation && (
-          <div className="rounded-md border border-(--color-border) bg-(--color-muted)/40 p-3 text-xs text-(--color-muted-foreground)">
-            <span className="font-medium">Explanation: </span>
-            {q.explanation}
-          </div>
-        )}
-        {q?.explanation_rich && (
-          <div className="rounded-md border border-(--color-border) bg-(--color-card) p-3">
-            <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
-              Detailed walk-through
+
+          <dl className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-[0.95rem] text-(--color-muted-foreground)">Your answer</dt>
+              <dd className={cn("mt-0.5 whitespace-pre-wrap text-lg font-semibold leading-snug", V.text)}>
+                {sa.answer_text || "Left blank"}
+              </dd>
             </div>
-            <RichExplanationView data={q.explanation_rich} />
-          </div>
-        )}
-        {/* Stage 3 — "Tell me more" chain. Shown on every results card
-            so the learner can dig deeper into any question they just
-            saw the answer for, win or lose. */}
-        {q && <TellMeMore questionId={q.id} />}
-        {sa.teacher_remark && (
-          <div className="rounded-md border border-(--color-warning) bg-[color-mix(in_oklab,var(--color-warning)_10%,transparent)] p-3 text-sm">
-            <span className="font-medium">Teacher remark: </span>
-            {sa.teacher_remark}
-          </div>
-        )}
-        {choices.length > 0 && q?.type === "MCQ" && (
-          <div className="text-xs text-(--color-muted-foreground)">
-            Options were: {choices.join(" · ")}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+            {q && verdict !== "right" && (
+              <div>
+                <dt className="flex items-center gap-2 text-[0.95rem] text-(--color-muted-foreground)">
+                  {subjective ? "Model answer" : "Right answer"}
+                  <ReadAloudButton
+                    text={q.correct_answer + (q.explanation ? `. ${q.explanation}` : "")}
+                    label="Read the answer"
+                  />
+                </dt>
+                <dd
+                  className={cn(
+                    "mt-0.5 whitespace-pre-wrap leading-snug",
+                    subjective ? "leading-relaxed" : "text-lg font-semibold text-(--color-success)",
+                  )}
+                >
+                  {q.correct_answer}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {q?.explanation && (
+            <p className="max-w-[68ch] rounded-2xl bg-(--color-muted) px-5 py-4 leading-relaxed">
+              {q.explanation}
+            </p>
+          )}
+          {q?.explanation_rich && <RichExplanationView data={q.explanation_rich} />}
+          {q && <TellMeMore questionId={q.id} />}
+          {sa.teacher_remark && (
+            <p className="rounded-2xl border-2 border-(--color-warning) px-5 py-4">
+              <b className="font-semibold">Your teacher says: </b>
+              {sa.teacher_remark}
+            </p>
+          )}
+        </div>
+      </div>
+    </li>
   );
 }
+
+const VERDICTS = {
+  right: { label: "Right", icon: Check, badge: "bg-(--color-success) text-white", text: "text-(--color-success)" },
+  part: { label: "Partly right", icon: Check, badge: "bg-(--color-warning) text-white", text: "text-(--color-warning)" },
+  // Worded and coloured to say "keep going", not "you failed".
+  notyet: { label: "Not yet", icon: RotateCcw, badge: "bg-(--color-warning) text-white", text: "text-(--color-warning)" },
+  check: { label: "Check it yourself", icon: Eye, badge: "bg-(--color-secondary) text-(--color-secondary-foreground)", text: "" },
+} as const;
 
 function BucketBreakdown({
   answers,
@@ -809,53 +753,31 @@ function BucketBreakdown({
   const anyData = BUCKET_ORDER.some((b) => buckets[b].count > 0);
   if (!anyData) return null;
   return (
-    <div>
-      <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
-        Score by cognitive level
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {BUCKET_ORDER.map((b) => {
+    <section>
+      <h2 className="text-2xl font-bold">How you think</h2>
+      <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-3">
+        {BUCKET_ORDER.filter((b) => buckets[b].count > 0).map((b) => {
           const stats = buckets[b];
-          if (stats.count === 0) {
-            return (
-              <div
-                key={b}
-                className="rounded-md border border-dashed border-(--color-border) px-3 py-2 text-xs text-(--color-muted-foreground)"
-              >
-                <div className="font-medium">{BUCKET_LABEL[b]}</div>
-                <div>No questions</div>
-              </div>
-            );
-          }
-          const pct = stats.max > 0 ? Math.round((stats.awarded / stats.max) * 100) : 0;
-          // All questions in this bucket are subjective — show a self-review
-          // tile instead of a 0/0 score.
-          const allSelfReview = stats.max === 0 && stats.selfReview > 0;
+          const share = stats.max > 0 ? stats.awarded / stats.max : 0;
           return (
-            <div
-              key={b}
-              className="rounded-md border border-(--color-border) bg-(--color-muted) px-3 py-2"
-            >
-              <div className="text-xs text-(--color-muted-foreground)">{BUCKET_LABEL[b]}</div>
-              {allSelfReview ? (
-                <div className="text-lg font-medium">
-                  Self-review
-                </div>
-              ) : (
-                <div className="text-lg font-medium">
-                  {stats.awarded}
-                  <span className="text-(--color-muted-foreground)">/{stats.max}</span>
-                  <span className="ml-2 text-sm text-(--color-muted-foreground)">{pct}%</span>
-                </div>
-              )}
-              <div className="text-[11px] text-(--color-muted-foreground)">
-                {stats.count} {stats.count === 1 ? "question" : "questions"}
-                {stats.selfReview > 0 && ` · ${stats.selfReview} self-review`}
-              </div>
+            <div key={b}>
+              <dt className="font-semibold">{BUCKET_LABEL[b]}</dt>
+              <dd>
+                <span className="mt-2 block h-3 overflow-hidden rounded-full bg-(--color-muted)">
+                  <span
+                    className="block h-full rounded-full bg-(--color-primary)"
+                    style={{ width: `${Math.round(share * 100)}%` }}
+                  />
+                </span>
+                <span className="mt-1.5 block text-[0.95rem] text-(--color-muted-foreground)">
+                  {stats.max > 0 ? `${stats.awarded} of ${stats.max} marks` : "Yours to check"}
+                  {stats.max > 0 && stats.selfReview > 0 && `, ${stats.selfReview} to check yourself`}
+                </span>
+              </dd>
             </div>
           );
         })}
-      </div>
-    </div>
+      </dl>
+    </section>
   );
 }

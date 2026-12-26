@@ -784,7 +784,7 @@ export function useUpdateAudioPreferences() {
 export interface PracticeCardQuestion {
   id: number;
   chapter_id: number | null;
-  type: QuestionType | string;
+  type: QuestionType;
   difficulty: QuestionDifficulty | string;
   cognitive_level: BloomLevel | string;
   text: string;

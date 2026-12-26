@@ -124,7 +124,7 @@ export function MindMapInteractive({
         role="img"
         aria-label={data.title ?? data.central_term}
       />
-      <div className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-(--color-card)/85 px-2 py-1 text-[10px] text-(--color-muted-foreground) shadow-sm backdrop-blur-sm">
+      <div className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-(--color-card)/85 px-2 py-1 text-xs text-(--color-muted-foreground) shadow-sm backdrop-blur-sm">
         Drag to pan · scroll to zoom · click any node to expand
       </div>
     </div>

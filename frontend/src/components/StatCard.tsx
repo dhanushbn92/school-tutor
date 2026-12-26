@@ -31,7 +31,7 @@ export function StatCard({
         </div>
       )}
       <div className="flex-1">
-        <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+        <div className="text-sm text-(--color-muted-foreground)">
           {label}
         </div>
         <div className="mt-1 text-2xl font-semibold leading-none">{value}</div>

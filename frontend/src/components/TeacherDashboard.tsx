@@ -91,7 +91,7 @@ export function TeacherDashboard({ sections }: { sections: Section[] }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight">{className}</h1>
+          <h1 className="font-display text-3xl font-extrabold">{className}</h1>
           <p className="mt-1.5 text-base text-(--color-muted-foreground)">
             {studentsQ.data ? `${studentsQ.data.length} students` : "Students"}
             {subject ? ` · ${subject.name}` : ""} · {published} published quizzes

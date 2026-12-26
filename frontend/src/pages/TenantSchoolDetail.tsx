@@ -268,7 +268,7 @@ function SectionsList({ school }: { school: Overview }) {
       </CardHeader>
       <CardContent>
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+          <thead className="text-sm text-(--color-muted-foreground)">
             <tr className="border-b border-(--color-border)">
               <th className="py-2 text-left font-medium">Section</th>
               <th className="py-2 text-left font-medium">Class</th>
@@ -315,7 +315,7 @@ function TeachersList({ school }: { school: Overview }) {
       </CardHeader>
       <CardContent>
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+          <thead className="text-sm text-(--color-muted-foreground)">
             <tr className="border-b border-(--color-border)">
               <th className="py-2 text-left font-medium">Name</th>
               <th className="py-2 text-left font-medium">Email</th>
@@ -359,7 +359,7 @@ function StudentsList({ school }: { school: Overview }) {
       </CardHeader>
       <CardContent>
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+          <thead className="text-sm text-(--color-muted-foreground)">
             <tr className="border-b border-(--color-border)">
               <th className="py-2 text-left font-medium">Name</th>
               <th className="py-2 text-left font-medium">Roll</th>

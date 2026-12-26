@@ -1,17 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
-import { BRAND_NAME } from "@/lib/brand";
+import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, humanError, saveToken } from "@/lib/api";
@@ -81,22 +72,12 @@ export function SignupParentPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-(--color-muted) p-6">
-      <div className="mb-6 flex items-center gap-2.5 text-(--color-foreground)">
-        <BrandLogo size={36} />
-        <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-      </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Create a parent account</CardTitle>
-          <CardDescription>
-            Stay connected to your child's practice with a gentle, encouraging
-            view — no marks, no grading reports. You'll need a short invite
-            code from your child to get started.
-          </CardDescription>
-        </CardHeader>
+    <AuthLayout
+      title="Create a parent account"
+      description="Stay connected to your child's practice with a gentle, encouraging view — no marks, no grading reports. You'll need a short invite code from your child to get started."
+    >
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+          <div className="space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="invite_code">Invite code from your child</Label>
               <Input
@@ -114,9 +95,9 @@ export function SignupParentPage() {
                   })
                 }
                 placeholder="ABCD1234"
-                className="font-mono tracking-widest uppercase"
+                className="font-monost"
               />
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 Ask your child to generate one from their dashboard.
               </p>
             </div>
@@ -152,7 +133,7 @@ export function SignupParentPage() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 Minimum 8 characters.
               </p>
             </div>
@@ -162,21 +143,20 @@ export function SignupParentPage() {
                 {error}
               </div>
             )}
-          </CardContent>
-          <CardFooter className="flex-col items-stretch gap-3 pt-2">
-            <Button type="submit" disabled={submitting} className="w-full">
+          </div>
+          <div className="mt-7 flex flex-col gap-5">
+            <Button type="submit" disabled={submitting} size="xl" className="w-full">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? "Creating account…" : "Create parent account"}
             </Button>
-            <p className="text-center text-xs text-(--color-muted-foreground)">
+            <p className="text-[0.95rem] text-(--color-muted-foreground)">
               Already a member?{" "}
-              <Link to="/login" className="text-(--color-primary) underline-offset-4 hover:underline">
+              <Link to="/login" className="font-semibold text-(--color-primary) underline-offset-4 hover:underline">
                 Sign in
               </Link>
             </p>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
-    </div>
+    </AuthLayout>
   );
 }

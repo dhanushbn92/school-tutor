@@ -123,7 +123,7 @@ export function AudioSettingsCard() {
               <SelectItem value="__default__">Browser default</SelectItem>
               {grouped.map(([lang, vs]) => (
                 <div key={lang}>
-                  <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-(--color-muted-foreground)">
+                  <div className="px-2 py-1 text-sm text-(--color-muted-foreground)">
                     {lang}
                   </div>
                   {vs.map((v) => (
@@ -187,7 +187,7 @@ export function AudioSettingsCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-[11px]"
+                className="text-xs"
                 onClick={playCorrectChime}
                 disabled={!soundsEnabled}
               >
@@ -196,7 +196,7 @@ export function AudioSettingsCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-[11px]"
+                className="text-xs"
                 onClick={playNotYetChime}
                 disabled={!soundsEnabled}
               >

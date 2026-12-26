@@ -782,7 +782,7 @@ function UploadExtraForm() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-(--color-muted-foreground)">
+            <p className="text-xs text-(--color-muted-foreground)">
               When set, the file appears under "Extra reading" on that chapter's page.
             </p>
           </div>
@@ -818,12 +818,12 @@ function UploadExtraForm() {
               required
             />
             {file && (
-              <p className="flex items-center gap-2 text-[11px] text-(--color-muted-foreground)">
+              <p className="flex items-center gap-2 text-xs text-(--color-muted-foreground)">
                 <FileText className="h-3.5 w-3.5" />
                 {file.name} · {(file.size / 1024).toFixed(1)} KB
               </p>
             )}
-            <p className="text-[11px] text-(--color-muted-foreground)">
+            <p className="text-xs text-(--color-muted-foreground)">
               Tip: PDFs render inline. Word documents are accepted but show
               a "view-only — please re-upload as PDF" notice because browsers
               can't preview them.
@@ -1028,7 +1028,7 @@ function UploadStructuredForm() {
               </SelectContent>
             </Select>
             {hint && (
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 {hint}
               </p>
             )}
@@ -1130,7 +1130,7 @@ function UploadStructuredForm() {
               accept=".json,application/json"
               onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
             />
-            <p className="text-[11px] text-(--color-muted-foreground)">
+            <p className="text-xs text-(--color-muted-foreground)">
               Picking a file pre-fills the JSON box below — review, edit if
               needed, then submit.
             </p>
@@ -1151,7 +1151,7 @@ function UploadStructuredForm() {
               spellCheck={false}
             />
             {parseError && (
-              <p className="text-[11px] text-(--color-destructive)">
+              <p className="text-xs text-(--color-destructive)">
                 {parseError}
               </p>
             )}
@@ -1324,7 +1324,7 @@ function QuickBootstrapCard({
           )}
           Generate everything for this chapter
         </Button>
-        <p className="text-[11px] text-(--color-muted-foreground)">
+        <p className="text-xs text-(--color-muted-foreground)">
           Idempotent: clicking again won't duplicate existing content;
           cached rows are preserved. Use the AI tab's "force regenerate"
           option per content type if you want to overwrite a specific
@@ -1872,7 +1872,7 @@ function CreateChapterCard({ onCreated }: { onCreated: (id: number) => void }) {
               // first" as a dead-end. Surfaces the auto-create
               // behaviour up-front rather than hiding it inside the
               // submit handler.
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 This subject has no books yet. We'll create a default
                 book named{" "}
                 <strong>
@@ -1925,7 +1925,7 @@ function CreateChapterCard({ onCreated }: { onCreated: (id: number) => void }) {
               onChange={(e) => handlePdfPick(e.target.files?.[0] ?? null)}
               disabled={extractPdf.isPending}
             />
-            <p className="text-[11px] text-(--color-muted-foreground)">
+            <p className="text-xs text-(--color-muted-foreground)">
               Picking a PDF auto-fills the text box below — review and edit
               before creating. {extractPdf.isPending && "Extracting…"}
             </p>
@@ -1942,7 +1942,7 @@ function CreateChapterCard({ onCreated }: { onCreated: (id: number) => void }) {
               required
             />
             {pageCount !== null && (
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 Page count from PDF: {pageCount}
               </p>
             )}

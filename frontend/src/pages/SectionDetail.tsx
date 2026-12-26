@@ -216,7 +216,7 @@ export function SectionDetailPage() {
           ) : perfQ.data ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs uppercase tracking-wide text-(--color-muted-foreground)">
+                <thead className="text-sm text-(--color-muted-foreground)">
                   <tr className="border-b border-(--color-border)">
                     <th className="py-2 text-left font-medium">Roll</th>
                     <th className="py-2 text-left font-medium">Student</th>
@@ -356,7 +356,7 @@ export function SectionDetailPage() {
               ) : leaderboardQ.data && leaderboardQ.data.students.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
+                    <div className="text-sm text-(--color-muted-foreground) mb-2">
                       Top performers
                     </div>
                     <ol className="space-y-1 text-sm">
@@ -387,7 +387,7 @@ export function SectionDetailPage() {
                     </ol>
                   </div>
                   <div>
-                    <div className="text-xs uppercase tracking-wide text-(--color-muted-foreground) mb-2">
+                    <div className="text-sm text-(--color-muted-foreground) mb-2">
                       Needs support
                     </div>
                     <ol className="space-y-1 text-sm">

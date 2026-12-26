@@ -143,10 +143,10 @@ export function FlashcardsPage() {
               Card {index + 1} of {total}
             </span>
             <span className="flex items-center gap-2">
-              <Badge variant="success" className="text-[10px]">
+              <Badge variant="success" className="text-xs">
                 Got it: {tally.got}
               </Badge>
-              <Badge variant="warning" className="text-[10px]">
+              <Badge variant="warning" className="text-xs">
                 Tricky: {tally.tricky}
               </Badge>
             </span>
@@ -240,7 +240,7 @@ function Flashcard({
             </span>
             <div className="flex items-center gap-2">
               {outcomeCode && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {outcomeCode}
                 </Badge>
               )}

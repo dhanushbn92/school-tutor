@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { BRAND_NAME } from "@/lib/brand";
+import { TargetScene } from "@/components/TargetScene";
 
 /**
  * The "why this platform exists" panel for the dashboard.
@@ -78,44 +76,16 @@ const ROLE_CONTENT: Record<RoleKey, RoleContent> = {
 export function DashboardPurposePanel({ role }: { role: RoleKey }) {
   const content = ROLE_CONTENT[role];
   return (
-    <Card
-      // Brand-accented panel: a four-colour stripe down the left
-      // edge picks up the logo palette and signals "this is the
-      // brand voice, not an operational widget". The stripe is
-      // built from a stack of inset shadows so it scales with the
-      // card and never needs absolute positioning.
-      className="relative mb-6 overflow-hidden"
-      style={{
-        boxShadow: `inset 6px 0 0 0 #0E2A4D, inset 12px 0 0 0 #3AB54A, inset 18px 0 0 0 #F36C21, inset 24px 0 0 0 #A04CC9`,
-      }}
-    >
-      <CardContent className="pl-10 pr-6 py-6 md:pl-12 md:py-7">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
-          <div className="space-y-2">
-            {/* Tiny eyebrow keeps the brand visible without
-                shouting. */}
-            <p className="font-display text-[10px] uppercase tracking-[0.22em] text-(--color-primary)">
-              {BRAND_NAME} &middot; Practice. Master. Conquer.
-            </p>
-            <h2 className="font-display text-xl font-semibold tracking-tight text-(--color-foreground) md:text-2xl">
-              {content.headline}
-            </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-(--color-muted-foreground)">
-              {content.lead}
-            </p>
-          </div>
-          <Button asChild size="lg" className="self-start md:self-center">
-            <Link to={content.ctaHref}>
-              {role === "learner" ? (
-                <Sparkles className="h-4 w-4" />
-              ) : (
-                <ArrowRight className="h-4 w-4" />
-              )}
-              {content.ctaLabel}
-            </Link>
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <section className="relative isolate mb-8 overflow-hidden rounded-3xl bg-(--color-field) p-6 text-white sm:p-8">
+      <TargetScene
+        arrows={[]}
+        className="absolute -right-16 top-1/2 -z-10 w-72 -translate-y-1/2 opacity-30 md:opacity-100"
+      />
+      <h2 className="font-display text-2xl font-extrabold leading-tight md:max-w-[62%] md:text-3xl">{content.headline}</h2>
+      <p className="mt-2 max-w-xl leading-relaxed text-white/85 md:max-w-[62%]">{content.lead}</p>
+      <Button asChild size="lg" variant="aim" className="mt-5">
+        <Link to={content.ctaHref}>{content.ctaLabel}</Link>
+      </Button>
+    </section>
   );
 }

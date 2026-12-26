@@ -1,84 +1,57 @@
-import { HeartHandshake, Loader2, X } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { HeartHandshake, X } from "lucide-react";
 import { useDismissEncouragement, useMyEncouragements } from "@/lib/queries";
-import { formatDateTime } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
 /**
- * "Notes from family" card — Stage 6 of the child-centric roadmap.
- *
- * Shows undismissed parent encouragements on the learner's dashboard.
- * Each note has a small × to dismiss it off the dashboard (the row
- * stays in the DB so the parent's audit view still shows it — the
- * dismiss is purely a "remove from view" action).
- *
- * Renders nothing when there are no undismissed notes — no empty
- * box on the dashboard for learners whose parent hasn't sent
- * anything yet. The ParentInviteCard above is the discovery
- * affordance for "your parent could be sending these"; we don't
- * also need an empty state here.
+ * Notes a parent has sent, on the learner home page. The newest one shows as a
+ * single quiet line; older ones open underneath. Dismissing a note only takes
+ * it off this page, the parent still sees it in their own list. Renders
+ * nothing when there are no notes.
  */
 export function FamilyNotesCard() {
   const notesQ = useMyEncouragements();
   const dismiss = useDismissEncouragement();
+  const [showAll, setShowAll] = useState(false);
 
-  if (notesQ.isLoading) return null;
   const notes = notesQ.data ?? [];
   if (notes.length === 0) return null;
+  const shown = showAll ? notes : notes.slice(0, 1);
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <HeartHandshake className="h-4 w-4 text-(--color-primary)" />
-          <CardTitle className="text-base">Notes from family</CardTitle>
-        </div>
-        <CardDescription>
-          {notes.length === 1
-            ? "A note from someone cheering you on."
-            : `${notes.length} notes from people cheering you on.`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-2">
-          {notes.map((n) => (
-            <li
-              key={n.id}
-              className="flex items-start gap-3 rounded-md border border-(--color-border) bg-(--color-muted)/40 px-3 py-2"
+    <section aria-label="Notes from family" className="rounded-2xl bg-(--color-muted) px-5 py-4">
+      <ul className="space-y-3">
+        {shown.map((n) => (
+          <li key={n.id} className="flex items-start gap-3">
+            <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-(--color-primary)" aria-hidden />
+            <p className="min-w-0 flex-1 whitespace-pre-line leading-snug">
+              {n.message}{" "}
+              <span className="text-sm text-(--color-muted-foreground)">
+                From your family, {formatDate(n.sent_at)}
+              </span>
+            </p>
+            <button
+              type="button"
+              aria-label="Dismiss this note"
+              onClick={() => dismiss.mutate(n.id)}
+              disabled={dismiss.isPending}
+              className="-m-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-(--color-muted-foreground) hover:bg-(--color-border) hover:text-(--color-foreground) focus-visible:outline-2 focus-visible:outline-(--color-ring)"
             >
-              <div className="min-w-0 flex-1">
-                <p className="whitespace-pre-line text-sm leading-relaxed text-(--color-foreground)">
-                  {n.message}
-                </p>
-                <div className="mt-1 text-[11px] text-(--color-muted-foreground)">
-                  {formatDateTime(n.sent_at)}
-                </div>
-              </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="Dismiss this note"
-                title="Dismiss"
-                onClick={() => dismiss.mutate(n.id)}
-                disabled={dismiss.isPending}
-                className="h-7 w-7"
-              >
-                {dismiss.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <X className="h-3.5 w-3.5" />
-                )}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {notes.length > 1 && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="ml-8 mt-1 rounded text-sm font-semibold text-(--color-primary) hover:underline focus-visible:outline-2 focus-visible:outline-(--color-ring)"
+        >
+          {showAll ? "Show the newest only" : `Show ${notes.length - 1} more`}
+        </button>
+      )}
+    </section>
   );
 }

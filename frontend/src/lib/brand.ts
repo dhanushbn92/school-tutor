@@ -21,19 +21,12 @@ export const BRAND_NAME = "Dhananjaya";
  * lead arrow at the top-right, with the others scattered around it.
  */
 export const BRAND_ARROW_COLORS = {
-  navy: "#0E2A4D",       // the lead arrow; matches the primary navy tone
-  green: "#3AB54A",      // bright green
-  orange: "#F36C21",     // warm orange
-  purple: "#A04CC9",     // soft violet
-  teal: "#7FA9A4",       // dusty teal
-  yellow: "#F7DD2A",     // bright yellow
-  magenta: "#E1338F",    // hot pink
-  gray: "#6E7A82",       // neutral slate
+  navy: "#0A3FA8",       // the lead arrow; the royal blue of the field
+  green: "#1C7C4C",      // deep green
+  orange: "#C2640A",     // burnt orange
+  purple: "#6D45B0",     // violet
+  teal: "#0E7377",       // teal
+  yellow: "#FA9B1B",     // the bullseye
+  magenta: "#A5306E",    // magenta
+  gray: "#5B6780",       // neutral slate
 } as const;
-
-/**
- * Colours of the logo, for surfaces that sit beside it (the navy purpose
- * card and its orange call to action on the learner home page).
- */
-export const BRAND_NAVY = "#0E2A4D";
-export const BRAND_ORANGE = "#F7931E";

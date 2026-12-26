@@ -6,7 +6,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     <div
       ref={ref}
       className={cn(
-        "rounded-lg border border-(--color-border) bg-(--color-card) text-(--color-card-foreground) shadow-sm",
+        "rounded-2xl border border-(--color-border) bg-(--color-card) text-(--color-card-foreground)",
         className,
       )}
       {...props}
@@ -26,7 +26,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn("text-base font-semibold leading-none tracking-tight", className)}
+      className={cn("text-lg font-bold leading-snug", className)}
       {...props}
     />
   ),
@@ -39,7 +39,7 @@ export const CardDescription = forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-(--color-muted-foreground)", className)}
+    className={cn("text-[0.95rem] leading-snug text-(--color-muted-foreground)", className)}
     {...props}
   />
 ));

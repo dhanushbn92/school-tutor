@@ -189,7 +189,7 @@ export function CurriculumPage() {
             ) : (
               <div className="space-y-6">
                 <div>
-                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-(--color-muted-foreground)">
+                  <h3 className="mb-2 text-sm font-semibold text-(--color-muted-foreground)">
                     Learning outcomes
                   </h3>
                   <ul className="space-y-2">
@@ -208,7 +208,7 @@ export function CurriculumPage() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-(--color-muted-foreground)">
+                  <h3 className="mb-2 text-sm font-semibold text-(--color-muted-foreground)">
                     Chapter preview
                   </h3>
                   <div className="max-h-96 overflow-y-auto rounded-md border border-(--color-border) bg-(--color-muted)/40 p-4 text-sm leading-relaxed">

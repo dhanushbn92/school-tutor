@@ -17,7 +17,7 @@ export function Disclosure({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex min-h-12 w-full items-center justify-between rounded-2xl border border-(--color-border) bg-(--color-card) px-5 py-3 text-left font-display text-base font-bold shadow-sm hover:bg-(--color-muted)"
+        className="flex min-h-14 w-full items-center justify-between border-t border-(--color-border) py-3 text-left font-display text-lg font-bold hover:text-(--color-primary) focus-visible:outline-2 focus-visible:outline-(--color-ring)"
       >
         {title}
         <ChevronDown

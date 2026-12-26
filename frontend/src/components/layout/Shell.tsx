@@ -223,10 +223,10 @@ interface Tab {
 
 const tabLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+    "relative flex items-center px-3 py-5 text-[0.95rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--color-ring)",
     isActive
-      ? "bg-(--color-primary)/10 font-semibold text-(--color-primary)"
-      : "text-(--color-muted-foreground) hover:bg-(--color-primary)/8 hover:text-(--color-foreground)",
+      ? "text-(--color-foreground) after:absolute after:inset-x-3 after:bottom-0 after:h-1 after:rounded-t-full after:bg-(--color-primary)"
+      : "text-(--color-muted-foreground) hover:text-(--color-foreground)",
   );
 
 /**
@@ -293,7 +293,7 @@ function TopNavLayout({
   const more = items.filter((i) => !tabPaths.has(i.to));
 
   return (
-    <div className="flex min-h-screen flex-col bg-[color-mix(in_oklab,var(--color-primary)_6%,var(--color-background))]">
+    <div className="flex min-h-screen flex-col bg-(--color-background)">
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
@@ -315,7 +315,7 @@ function TopNavLayout({
       )}
 
       <header className="sticky top-0 z-30 border-b border-(--color-border) bg-(--color-card)">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:gap-6 md:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:gap-8 md:px-8 md:py-0">
           <Button
             size="icon"
             variant="ghost"
@@ -327,10 +327,10 @@ function TopNavLayout({
           </Button>
           <NavLink to="/" className="flex items-center gap-2.5">
             <BrandLogo size={36} />
-            <span className="font-display text-lg font-bold tracking-tight">{BRAND_NAME}</span>
+            <span className="font-display text-xl font-bold">{BRAND_NAME}</span>
           </NavLink>
 
-          <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
+          <nav aria-label="Main" className="hidden flex-1 items-center gap-2 md:flex">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={tabLink}>
                 {t.label}
@@ -343,7 +343,7 @@ function TopNavLayout({
                   aria-expanded={moreOpen}
                   aria-haspopup="true"
                   onClick={() => setMoreOpen((v) => !v)}
-                  className="flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-(--color-muted-foreground) transition-colors hover:bg-(--color-primary)/8 hover:text-(--color-foreground)"
+                  className="flex items-center gap-1 px-3 py-5 text-[0.95rem] font-semibold text-(--color-muted-foreground) transition-colors hover:text-(--color-foreground) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--color-ring)"
                 >
                   More
                   <ChevronDown
@@ -352,7 +352,7 @@ function TopNavLayout({
                   />
                 </button>
                 {moreOpen && (
-                  <div className="absolute left-0 top-full z-40 mt-2 w-56 rounded-2xl border border-(--color-border) bg-(--color-card) p-1.5 shadow-lg">
+                  <div className="absolute left-0 top-full z-40 -mt-1 w-60 rounded-2xl border border-(--color-border) bg-(--color-card) p-1.5 shadow-lg">
                     {more.map((item) => (
                       <NavLink
                         key={item.to}
@@ -378,7 +378,7 @@ function TopNavLayout({
           <div className="ml-auto flex items-center gap-1.5">
             <div
               title={`${user.full_name} (${user.email})`}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-(--color-primary) text-sm font-semibold text-(--color-primary-foreground)"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-(--color-secondary) text-sm font-bold text-(--color-secondary-foreground)"
             >
               {initials(user.full_name)}
             </div>
@@ -389,7 +389,7 @@ function TopNavLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 overflow-x-clip p-4 pb-24 md:p-8 md:pb-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 overflow-x-clip p-4 pb-40 md:p-8 md:pb-32">
         <MascotProvider>
           <Outlet />
           <MascotCompanion />
@@ -408,7 +408,7 @@ function TopNavLayout({
             end={t.end}
             className={({ isActive }) =>
               cn(
-                "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs",
+                "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.8rem]",
                 isActive ? "font-semibold text-(--color-primary)" : "text-(--color-muted-foreground)",
               )
             }
@@ -441,7 +441,7 @@ function SidebarContent({
         <BrandLogo size={32} />
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-semibold tracking-tight">{tenantName}</span>
-          <span className="text-[11px] text-(--color-muted-foreground)">
+          <span className="text-xs text-(--color-muted-foreground)">
             {tenantSubtitle} &middot; on {BRAND_NAME}
           </span>
         </div>
@@ -455,9 +455,9 @@ function SidebarContent({
             onClick={() => onNavigate?.()}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-2 rounded-md px-3 py-2 text-sm text-(--color-foreground) transition-colors",
+                "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[0.95rem] text-(--color-foreground) transition-colors",
                 "hover:bg-(--color-muted)",
-                isActive && "bg-(--color-muted) font-medium text-(--color-primary)",
+                isActive && "bg-(--color-secondary) font-semibold text-(--color-secondary-foreground) hover:bg-(--color-secondary)",
               )
             }
           >

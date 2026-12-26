@@ -1,17 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
-import { BRAND_NAME } from "@/lib/brand";
+import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -71,21 +62,12 @@ export function SignupIndividualPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-(--color-muted) p-6">
-      <div className="mb-6 flex items-center gap-2.5 text-(--color-foreground)">
-        <BrandLogo size={36} />
-        <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-      </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Create your learning account</CardTitle>
-          <CardDescription>
-            For students learning on their own. You'll get a personal mastery dashboard
-            and instant practice quizzes from the curated question bank.
-          </CardDescription>
-        </CardHeader>
+    <AuthLayout
+      title="Create your learning account"
+      description="For students learning on their own. You'll get a personal mastery dashboard and instant practice quizzes from the curated question bank."
+    >
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+          <div className="space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="full_name">Your name</Label>
               <Input
@@ -118,7 +100,7 @@ export function SignupIndividualPage() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 Minimum 8 characters.
               </p>
             </div>
@@ -139,7 +121,7 @@ export function SignupIndividualPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-(--color-muted-foreground)">
+              <p className="text-xs text-(--color-muted-foreground)">
                 Class 6–10 supported in MVP. You can change this later.
               </p>
             </div>
@@ -149,26 +131,25 @@ export function SignupIndividualPage() {
                 {error}
               </div>
             )}
-          </CardContent>
-          <CardFooter className="flex-col items-stretch gap-3 pt-2">
-            <Button type="submit" disabled={submitting} className="w-full">
+          </div>
+          <div className="mt-7 flex flex-col gap-5">
+            <Button type="submit" disabled={submitting} size="xl" className="w-full">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? "Creating account…" : "Create account"}
             </Button>
-            <p className="text-center text-xs text-(--color-muted-foreground)">
+            <p className="text-[0.95rem] text-(--color-muted-foreground)">
               Already a member?{" "}
-              <Link to="/login" className="text-(--color-primary) underline-offset-4 hover:underline">
+              <Link to="/login" className="font-semibold text-(--color-primary) underline-offset-4 hover:underline">
                 Sign in
               </Link>
               {" · "}
               Onboarding a school?{" "}
-              <Link to="/signup-school" className="text-(--color-primary) underline-offset-4 hover:underline">
+              <Link to="/signup-school" className="font-semibold text-(--color-primary) underline-offset-4 hover:underline">
                 Use the school signup
               </Link>
             </p>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
-    </div>
+    </AuthLayout>
   );
 }

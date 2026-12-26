@@ -1031,3 +1031,13 @@ export interface MistakeRetryResult {
    *  the bigger "you stuck with it" celebration. */
   was_struggling: boolean;
 }
+
+/** What to do, in words a learner would use. */
+export const QUESTION_ASK: Record<QuestionType, string> = {
+  MCQ: "Pick one",
+  TRUE_FALSE: "True or false",
+  FILL_BLANK: "Fill in the blank",
+  SHORT_ANSWER: "Write a short answer",
+  LONG_ANSWER: "Write a full answer",
+  CASE_BASED: "Read it through, then answer",
+};

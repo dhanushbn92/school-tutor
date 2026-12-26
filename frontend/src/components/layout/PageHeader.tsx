@@ -25,15 +25,15 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-3 md:mb-8 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <div className="mb-1.5 text-xs font-semibold text-(--color-muted-foreground)">
+          <div className="mb-1.5 text-sm font-semibold text-(--color-muted-foreground)">
             {eyebrow}
           </div>
         )}
-        <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight md:text-3xl">
+        <h1 className="font-display text-3xl font-bold leading-tight md:text-4xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm text-(--color-muted-foreground) md:text-base">
+          <p className="mt-2 max-w-2xl text-(--color-muted-foreground) md:text-lg md:leading-snug">
             {description}
           </p>
         )}

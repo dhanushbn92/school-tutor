@@ -71,7 +71,7 @@ export function PracticeCard() {
     <Card className="mb-6 overflow-hidden">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="font-display text-lg tracking-tight">
+          <CardTitle className="font-display text-lg">
             Your practice
           </CardTitle>
           {data.weekly_goal_met && (
@@ -328,7 +328,7 @@ function PracticeRing({ count, target }: { count: number; target: number }) {
         <span className="font-display text-2xl font-semibold tabular-nums">
           {count}
         </span>
-        <span className="text-[10px] text-(--color-muted-foreground)">
+        <span className="text-xs text-(--color-muted-foreground)">
           of {target}
         </span>
       </div>
@@ -478,7 +478,7 @@ function StampsStrip({ stamps }: { stamps: LearnerStamp[] }) {
           <StampChip key={s.id} stamp={s} />
         ))}
         {overflow > 0 && (
-          <span className="text-[11px] text-(--color-muted-foreground)">
+          <span className="text-xs text-(--color-muted-foreground)">
             +{overflow}
           </span>
         )}
@@ -506,7 +506,7 @@ function StampChip({ stamp }: { stamp: LearnerStamp }) {
   const meta = STAMP_PRESENTATION[stamp.kind as StampKind];
   if (!meta) {
     return (
-      <Badge variant="outline" className="text-[10px]">
+      <Badge variant="outline" className="text-xs">
         Stamp
       </Badge>
     );

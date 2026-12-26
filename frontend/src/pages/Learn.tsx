@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BookOpen, Loader2 } from "lucide-react";
-import { SubjectCard } from "@/components/SubjectCard";
+import { SubjectCover } from "@/components/SubjectCover";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Empty } from "@/components/ui/empty";
 import { BoardContextBar } from "@/components/BoardContextBar";
 import { labelForSubject } from "@/lib/boards";
@@ -20,7 +21,7 @@ import {
   useMyStudents,
   useStudentMastery,
 } from "@/lib/queries";
-import { rollupChapters, rollupSubjects } from "@/lib/progress";
+import { goalShares, rollupChapters, rollupSubjects } from "@/lib/progress";
 import { useAvailableClasses, useAvailableSubjects } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +123,7 @@ export function LearnPage() {
   if (user?.role === "teacher" && available.classes.length === 0) {
     return (
       <div>
-        <PageTitle title="Learn" subtitle="Subjects you've been assigned to teach." />
+        <PageHeader title="Learn" description="Subjects you've been assigned to teach." />
         <Empty
           icon={<BookOpen className="h-6 w-6" />}
           title="No subjects assigned to you yet"
@@ -142,36 +143,36 @@ export function LearnPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <PageTitle
-          title="Learn"
-          subtitle={
-            classLevel
-              ? `Class ${classLevel}${board ? ` · ${board}` : ""}. Pick a subject to ${isMultiClass ? "browse chapters and practice material" : "continue"}.`
-              : "Subjects for your class."
-          }
-        />
-        {showFilters && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter subjects">
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setFilter(f.key)}
-                aria-pressed={filter === f.key}
-                className={cn(
-                  "rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
-                  filter === f.key
-                    ? "border-(--color-foreground) bg-(--color-foreground) text-(--color-background)"
-                    : "border-(--color-border) bg-(--color-card) text-(--color-muted-foreground) hover:text-(--color-foreground)",
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title="Learn"
+        description={
+          classLevel
+            ? `Class ${classLevel}${board ? `, ${board}` : ""}. Pick a subject to ${isMultiClass ? "browse chapters and practice material" : "carry on"}.`
+            : "Subjects for your class."
+        }
+        actions={
+          showFilters && (
+            <div className="flex rounded-xl bg-(--color-muted) p-1" role="group" aria-label="Filter subjects">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  aria-pressed={filter === f.key}
+                  className={cn(
+                    "rounded-lg px-3.5 pb-1.5 pt-2 text-[0.95rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-(--color-ring)",
+                    filter === f.key
+                      ? "bg-(--color-card) text-(--color-foreground) shadow-sm"
+                      : "text-(--color-muted-foreground) hover:text-(--color-foreground)",
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )
+        }
+      />
 
       {isMultiClass && (
         <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-(--color-border) bg-(--color-card) p-3">
@@ -253,35 +254,29 @@ export function LearnPage() {
           description="Try All subjects to see everything in your class."
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] sm:gap-x-6 sm:gap-y-10">
           {visibleSubjects.map((sub) => {
             const prog = progressBySubject.get(sub.id);
-            const started = !isMultiClass && hasStarted(prog);
-            const chapters = prog?.chapters.length;
-            const where = isMultiClass
-              ? `Class ${classLevel ?? ""}`
-              : prog?.current
-                ? `Chapter ${prog.current.chapter_number} of ${chapters}`
-                : chapters
-                  ? `${chapters} chapters`
-                  : "Not started";
+            const videos = videosBySubject.get(sub.id) ?? 0;
+            const chapters = prog?.chapters.length ?? 0;
+            const extras = [
+              chapters > 0 && `${chapters} ${chapters === 1 ? "chapter" : "chapters"}`,
+              videos > 0 && `${videos} ${videos === 1 ? "video" : "videos"}`,
+            ].filter(Boolean);
             return (
-              <SubjectCard
+              <SubjectCover
                 key={sub.id}
-                size="large"
                 name={sub.name}
-                board={sub.board}
-                percent={isMultiClass ? null : (prog?.percent ?? 0)}
-                where={where}
-                chapterCount={chapters}
-                videos={videosBySubject.get(sub.id) ?? 0}
-                highlight={started}
-                cta={isMultiClass ? "Open" : started ? "Continue" : "Start"}
-                to={
-                  started && prog?.current
-                    ? `/learn/chapters/${prog.current.chapter_id}`
-                    : `/learn/subjects/${sub.id}`
+                to={`/learn/subjects/${sub.id}`}
+                progress={isMultiClass ? undefined : goalShares(prog?.chapters ?? [])}
+                where={
+                  isMultiClass
+                    ? `${sub.board}, class ${classLevel ?? ""}`
+                    : hasStarted(prog) && prog?.current
+                      ? `You are on chapter ${prog.current.chapter_number}`
+                      : "Not started yet"
                 }
+                detail={extras.join(", ") || undefined}
               />
             );
           })}
@@ -294,14 +289,4 @@ export function LearnPage() {
 /** True once the learner has attempted anything in the subject. */
 function hasStarted(p: { chapters: { outcomes_attempted: number }[] } | undefined): boolean {
   return p?.chapters.some((c) => c.outcomes_attempted > 0) ?? false;
-}
-
-/** The flat page heading used on the learner-facing pages. */
-function PageTitle({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <div>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">{title}</h1>
-      <p className="mt-1.5 text-base text-(--color-muted-foreground)">{subtitle}</p>
-    </div>
-  );
 }

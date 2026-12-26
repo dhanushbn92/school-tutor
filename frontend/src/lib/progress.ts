@@ -209,9 +209,10 @@ export function pickBestPlace(rollups: ChapterRollup[]): OutcomePick | null {
   }
   // 3. first outcome of the lowest-numbered TO_EXPLORE chapter.
   const fresh = rollups
-    .filter((c) => c.status === "TO_EXPLORE")
+    // A chapter without learning goals yet has nothing to point at.
+    .filter((c) => c.status === "TO_EXPLORE" && c.outcomes.length > 0)
     .sort((a, b) => a.chapter_number - b.chapter_number)[0];
-  if (fresh && fresh.outcomes.length > 0) {
+  if (fresh) {
     const o = fresh.outcomes[0];
     return {
       chapter_id: fresh.chapter_id,
@@ -225,6 +226,18 @@ export function pickBestPlace(rollups: ChapterRollup[]): OutcomePick | null {
     };
   }
   return null;
+}
+
+/** Shares of learning goals (0..1) that drive the target meter. */
+export function goalShares(
+  chapters: Pick<ChapterRollup, "outcomes_total" | "outcomes_attempted" | "outcomes_mastered">[],
+): { mastered: number; tried: number } {
+  const total = chapters.reduce((n, c) => n + c.outcomes_total, 0);
+  if (total === 0) return { mastered: 0, tried: 0 };
+  return {
+    mastered: chapters.reduce((n, c) => n + c.outcomes_mastered, 0) / total,
+    tried: chapters.reduce((n, c) => n + c.outcomes_attempted, 0) / total,
+  };
 }
 
 export interface SubjectRollup {
