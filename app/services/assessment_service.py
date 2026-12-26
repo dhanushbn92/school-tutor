@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import Select, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.assessment import (
     Assessment,
@@ -133,7 +133,9 @@ def list_assessments_for_user(
 ) -> list[Assessment]:
     stmt: Select[tuple[Assessment]] = (
         select(Assessment)
-        .options(joinedload(Assessment.questions))
+        # The read schema includes each question's text and marks, so load the
+        # questions too; otherwise every row costs a query of its own.
+        .options(selectinload(Assessment.questions).selectinload(AssessmentQuestion.question))
         .order_by(Assessment.id.desc())
     )
     if section_id is not None:
@@ -178,7 +180,7 @@ def list_assessments_for_user(
     else:
         # Unknown / platform_admin: nothing to see in any school's assessments.
         return []
-    return list(db.scalars(stmt).unique())
+    return list(db.scalars(stmt))
 
 
 def _user_can_manage_section(db: Session, user: User, section: Section) -> bool:
