@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Corn Laws chain reaction</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .bx{fill:var(--card);stroke:var(--line);stroke-width:2}
+  .fl{stroke-width:5;fill:none}
+  .fl.g{stroke:#b7791f}.fl.l{stroke:var(--accent)}.fl.c{stroke:var(--ok)}.fl.m{stroke:var(--muted);stroke-dasharray:6 5}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .cap{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:7.5em}
+  .cap .hd{font-weight:700;margin:2px 0}
+  .cap .tx{font-size:.88rem}
+  .cap .dt{font-weight:700;color:var(--accent)}
+  .tech{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .tech button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  #tinfo{font-size:.85rem;margin-top:6px;min-height:2.4em}
+  .legend{font-size:.8rem;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">The Corn Laws chain reaction</h1>
+  <p class="goal" id="goal">See how one policy change in Britain set off flows of trade, labour and capital across the world, and how new technology joined them together.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <svg class="stage" id="svg" viewBox="0 0 760 340" role="img" aria-label="Diagram with three boxes: Britain's farms, Britain's cities and new farmlands overseas, with arrows for grain, labour and capital that appear step by step"></svg>
+    <p class="legend">Arrow colours: brown = trade in grain, blue = labour (people), green = capital (money). The dashed line shows the import ban in force.</p>
+    <div class="ctl">
+      <button id="back">Back</button>
+      <button class="primary" id="step">Step</button>
+      <button id="play">Play</button>
+      <button id="reset">Reset</button>
+      <span class="readout" id="pos" style="align-self:center"></span>
+    </div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <h2 style="margin-top:14px">Technology and colonisation: what did each do?</h2>
+    <div class="tech" id="tech" role="group" aria-label="Technologies"></div>
+    <div id="tinfo" aria-live="polite">Press a button to see its job in the chain.</div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The dashed bar on the grain route disappears at step 2: that is the abolition of the Corn Laws in 1846.</li>
+      <li>Grain (brown) moves one way, towards Britain, while people (blue) and money (green) move the other way, from Europe to the new farmlands.</li>
+      <li>The status chips under each box show food prices, British farmers and overseas land changing in order.</li>
+      <li>The technology buttons show why distant farms could now supply Britain cheaply.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var NS="http://www.w3.org/2000/svg";
+var S=[
+ {h:"The Corn Laws are in force",x:"Britain's population grew fast and cities expanded, so the demand for food grain rose. Under pressure from landed groups the government restricted the import of corn through the Corn Laws. Food prices went up.",chips:["High","Protected","Small"],f:{ban:1}},
+ {h:"Industrialists and city people complain",x:"Industrialists and urban dwellers wanted cheaper food. Under their pressure the Corn Laws were abolished in 1846.",chips:["Under pressure","Protected","Small"],f:{ban:1,press:1}},
+ {h:"Cheap grain flows in",x:"After 1846 food could be imported more cheaply than it could be produced within the country. Grain came from the Americas, Eastern Europe and Australia.",chips:["Falling","Protected","Growing"],f:{grain:1}},
+ {h:"British farmers cannot compete",x:"British farmers could not compete with the imports. Large areas of farmland went out of cultivation, and many people moved to cities or overseas.",chips:["Low","Losing income","Growing"],f:{grain:1,move:1}},
+ {h:"New lands are cleared; labour and capital move",x:"In the Americas, Eastern Europe and Australia new lands were brought under cultivation and forests were cleared. These lands needed workers and capital, so labour and capital moved from Europe to these regions.",chips:["Low","Fewer farms","Expanding"],f:{grain:1,move:1,lab:1,cap:1}},
+ {h:"Technology joins the pieces",x:"Railways carried grain from farms to ports, steamships brought it across oceans at lower cost, refrigerated ships later carried meat and perishables, and the telegraph carried news and orders. The result is a link between the food production of distant regions and British consumers.",chips:["Low, stable","Smaller role","Linked"],f:{grain:1,move:1,lab:1,cap:1,tech:1}}
+];
+var TECH=[
+ {t:"Railways",x:"Carried grain from the farms to the ports."},
+ {t:"Steamships",x:"Faster ships brought grain across the oceans at lower costs."},
+ {t:"Refrigerated ships",x:"Allowed meat and other perishable foods to travel long distances (they came later)."},
+ {t:"Telegraph",x:"Let traders send news and orders quickly."},
+ {t:"Colonisation (Berlin, 1885)",x:"European powers met in Berlin in 1885 to settle among themselves how Africa would be divided, mostly without involving Africans. Colonies were seen as sources of raw materials, minerals and markets for manufactured goods."},
+ {t:"Rinderpest (1890s)",x:"This fast-spreading cattle disease reached Africa in the 1890s and killed a very large share of the cattle. People lost the base of their livelihood and many had to work for wages in European mines and plantations, which helped colonial rulers tighten control over labour."}
+];
+var i=-1, timer=null;
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function arrow(s,x1,y1,x2,y2,cls,label){
+  s.appendChild(el("line",{x1:x1,y1:y1,x2:x2,y2:y2,"class":"fl "+cls}));
+  var dx=x2-x1, dy=y2-y1, L=Math.sqrt(dx*dx+dy*dy)||1, ux=dx/L, uy=dy/L;
+  var px=-uy, py=ux, hx=x2-ux*16, hy=y2-uy*16;
+  s.appendChild(el("polygon",{points:x2+","+y2+" "+(hx+px*9)+","+(hy+py*9)+" "+(hx-px*9)+","+(hy-py*9),"class":"fl "+cls,style:"fill:currentColor;stroke:none"}));
+  var poly=s.lastChild; poly.setAttribute("style","stroke:none;fill:"+(cls==="g"?"#b7791f":cls==="l"?"var(--accent)":"var(--ok)"));
+  if(label) s.appendChild(el("text",{x:(x1+x2)/2,y:(y1+y2)/2-8,"text-anchor":"middle","font-size":17,"font-weight":700},label));
+}
+function draw(){
+  var s=$("svg"); s.innerHTML="";
+  var st= i>=0? S[i] : null, f= st? st.f : {};
+  var B=[{x:10,y:120,w:230,h:100,t:"New farmlands overseas",u:"(Americas, E. Europe, Australia)",k:2},
+         {x:510,y:10,w:240,h:90,t:"Britain: farms",u:"",k:1},
+         {x:510,y:200,w:240,h:90,t:"Britain: cities",u:"",k:0}];
+  B.forEach(function(b){
+    s.appendChild(el("rect",{x:b.x,y:b.y,width:b.w,height:b.h,rx:12,"class":"bx"}));
+    s.appendChild(el("text",{x:b.x+b.w/2,y:b.y+30,"text-anchor":"middle","font-size":18,"font-weight":700},b.t));
+    if(b.u) s.appendChild(el("text",{x:b.x+b.w/2,y:b.y+50,"text-anchor":"middle","font-size":14,style:"fill:var(--muted)"},b.u));
+    if(st){ s.appendChild(el("text",{x:b.x+b.w/2,y:b.y+b.h-14,"text-anchor":"middle","font-size":16},
+       (b.k===0?"Food price: ":b.k===1?"Farmers: ":"Land: ")+st.chips[b.k])); }
+  });
+  /* grain: overseas -> cities */
+  if(f.grain) arrow(s,245,185,505,235,"g","Grain");
+  if(f.ban){ s.appendChild(el("line",{x1:245,y1:185,x2:505,y2:235,"class":"fl m"})); s.appendChild(el("text",{x:375,y:190,"text-anchor":"middle","font-size":16},"Imports restricted")); }
+  if(f.press) s.appendChild(el("text",{x:375,y:290,"text-anchor":"middle","font-size":17,"font-weight":700},"1846: Corn Laws abolished"));
+  if(f.move) arrow(s,630,105,630,195,"l","");
+  if(f.lab) arrow(s,505,60,245,135,"l","Labour");
+  if(f.cap) arrow(s,505,245,245,170,"c","Capital");
+  if(f.tech) s.appendChild(el("text",{x:375,y:325,"text-anchor":"middle","font-size":16,"font-weight":700},"Railways, ships and telegraph lower costs"));
+  var cap=$("cap");
+  if(!st){ cap.innerHTML="<div class='hd'>Press Step or Play</div><div class='tx'>Start with the Corn Laws and follow what each change sets off.</div>"; }
+  else{
+    cap.innerHTML="";
+    var a=document.createElement("div"); a.className="dt"; a.textContent="Step "+(i+1)+" of "+S.length; cap.appendChild(a);
+    var h=document.createElement("div"); h.className="hd"; h.textContent=st.h; cap.appendChild(h);
+    var t=document.createElement("div"); t.className="tx"; t.textContent=st.x; cap.appendChild(t);
+  }
+  $("pos").textContent="Step "+Math.max(0,i+1)+" of "+S.length;
+  $("back").disabled=(i<0); $("step").disabled=(i>=S.length-1);
+}
+function stop(){ if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play"; }
+$("step").onclick=function(){ if(i<S.length-1){i++;draw();} if(i>=S.length-1)stop(); };
+$("back").onclick=function(){ if(i>=0){i--;draw();} };
+$("reset").onclick=function(){ stop(); i=-1; draw(); };
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(i>=S.length-1) i=-1;
+  $("play").textContent="Pause"; i++; draw();
+  timer=setInterval(function(){ if(i<S.length-1){i++;draw();} if(i>=S.length-1)stop(); },3500);
+};
+TECH.forEach(function(t,k){
+  var b=document.createElement("button"); b.textContent=t.t; b.setAttribute("aria-pressed","false");
+  b.onclick=function(){
+    var all=$("tech").children; for(var j=0;j<all.length;j++) all[j].setAttribute("aria-pressed","false");
+    b.setAttribute("aria-pressed","true"); $("tinfo").textContent=t.t+": "+t.x;
+  };
+  $("tech").appendChild(b);
+});
+draw();
+quiz([
+  {q:"Why were the Corn Laws abolished in 1846?", opts:["Britain had too much grain","Industrialists and city people wanted cheaper food","Farmers asked for more imports","The telegraph was invented"], ans:1, why:"The Laws kept food prices high, so industrialists and urban dwellers pressed for their abolition."},
+  {q:"What happened to British farmers after the abolition?", opts:["They grew richer","They could not compete with cheaper imports and many left the land","They moved to the telegraph offices","Nothing changed"], ans:1, why:"Food could be imported more cheaply than produced at home, so farmland went out of cultivation."},
+  {q:"How did rinderpest help colonial rulers in Africa in the 1890s?", opts:["It made cattle more valuable","By killing many cattle it made people lose their independence and work for wages in European mines and plantations","It stopped the Berlin meeting","It built railways"], ans:1, why:"Cattle were the base of many livelihoods, so losing them pushed people into wage work and tightened colonial control over labour."}
+]);
+</script>
+</body>
+</html>

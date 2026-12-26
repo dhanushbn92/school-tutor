@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step through the lens ray rules</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.92rem;min-height:4.2em;margin:6px 0}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  .stp{font-size:.85rem;color:var(--muted);margin:4px 0}
+  table.nat{border-collapse:collapse;width:100%;font-size:.9rem}
+  table.nat td,table.nat th{border:1px solid var(--line);padding:5px 8px;text-align:left}
+  table.nat th{width:42%;background:var(--bg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Step through the lens ray rules</h1>
+  <p class="goal" id="goal">Draw the three standard rays one at a time for a convex or concave lens, then see where they meet and what kind of image they make.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Lens type">
+      <button id="tc" aria-pressed="true">Convex lens</button><button id="tv" aria-pressed="false">Concave lens</button>
+    </div>
+    <div class="grid2">
+      <div><label for="fs">Focal length |f|: <span class="readout" id="fv">12</span> cm</label><input id="fs" type="range" min="8" max="20" step="1" value="12" aria-label="Magnitude of focal length in centimetres"></div>
+      <div><label for="us">Object distance |u|: <span class="readout" id="uv">40</span> cm</label><input id="us" type="range" min="4" max="85" step="1" value="40" aria-label="Object distance in centimetres"></div>
+    </div>
+    <div class="row" id="presets" style="margin-bottom:6px"></div>
+    <div class="row" style="margin:6px 0">
+      <button class="primary" id="step">Step</button><button id="play">Play</button><button id="all">Show all</button><button id="reset">Reset</button>
+      <span class="stp" id="stp" aria-live="polite">Step 0 of 4</span>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 900 360" role="img" aria-label="A lens on the principal axis, an object arrow and refracted rays drawn step by step to locate the image."></svg>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <table class="nat" id="nat" aria-label="Image details"></table>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Ray 1 parallel to the axis, ray 2 through (or directed towards) the focus and ray 3 through the optical centre are enough to find the image. The third one never bends.</li><li>For the convex lens, move the object from far away towards F1: the real, inverted image moves out from F2 to far beyond 2F2 and grows. Inside F1 the rays diverge and a virtual, erect, enlarged image appears (a magnifying glass).</li><li>For the concave lens, whatever u is, the image is virtual, erect, diminished and lies between O and F1 on the object side.</li><li>Solid lines are rays that really exist; dashed lines show where the diverging rays only appear to come from.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var O=450,AX=180,S=5,HO=8,type="convex",step=0,timer=null;
+function F(){return (type==="convex"?1:-1)*(+$("fs").value);}
+function U(){return +$("us").value;}
+function L(x1,y1,x2,y2,col,dash,w){return '<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="'+(w||2.5)+'"'+(dash?' stroke-dasharray="7 5"':'')+'/>';}
+function ext(x0,y0,dx,dy,xend){var t=(xend-x0)/dx;return [xend,y0+dy*t];}
+function img(){var f=F(),u=-U(),d=1/f+1/u;if(Math.abs(d)<1e-9)return {inf:true};var v=1/d;return {inf:false,v:v,m:v/u};}
+var COL=["#dc2626","#2563eb","#7c3aed"];
+function draw(){
+  var f=F(),Fa=Math.abs(f),u=-U(),im=img(),xo=O+S*u,Ty=AX-S*HO,h='';
+  $("fv").textContent=Fa;$("uv").textContent=U();
+  h+=L(20,AX,880,AX,"#5b6b7d",false,1.5);
+  h+=(type==="convex"?'<path d="M450 50 Q486 180 450 310 Q414 180 450 50Z" fill="rgba(56,189,248,0.25)" stroke="#0369a1" stroke-width="2"/>':'<path d="M434 50 Q458 180 434 310 L466 310 Q442 180 466 50Z" fill="rgba(56,189,248,0.25)" stroke="#0369a1" stroke-width="2"/>');
+  var marks=[["O",O],["F1",O-S*Fa],["F2",O+S*Fa]];if(type==="convex"){marks.push(["2F1",O-2*S*Fa],["2F2",O+2*S*Fa]);}
+  marks.forEach(function(m){h+='<circle cx="'+m[1]+'" cy="'+AX+'" r="4" fill="currentColor"/><text x="'+m[1]+'" y="'+(AX+22)+'" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">'+m[0]+'</text>';});
+  /* object */
+  h+=L(xo,AX,xo,Ty,"#d97706",false,4)+'<path d="M'+xo+' '+Ty+' l-7 12 h14z" fill="#d97706"/><text x="'+xo+'" y="'+(AX+40)+'" text-anchor="middle" font-size="14" fill="#d97706">object</text>';
+  var virt=(!im.inf&&im.v<0),Ix,Iy;if(!im.inf){Ix=O+S*im.v;Iy=AX-S*im.m*HO;}
+  /* ray a */
+  if(step>=1){
+    h+=L(xo,Ty,O,Ty,COL[0]);
+    var Fx=O+S*f,wx=Fx-O,wy=AX-Ty,dx=wx,dy=wy;if(type==="concave"){dx=-wx;dy=-wy;}
+    var e=ext(O,Ty,dx,dy,880);h+=L(O,Ty,e[0],e[1],COL[0]);
+    if(type==="concave")h+=L(O,Ty,Fx,AX,COL[0],true,1.5);
+  }
+  /* ray b */
+  if(step>=2){
+    var Fbx=O-S*f;
+    if(Math.abs(Fbx-xo)>2){var sl=(AX-Ty)/(Fbx-xo),y2=Ty+sl*(O-xo);
+      h+=L(xo,Ty,O,y2,COL[1])+L(O,y2,880,y2,COL[1]);
+      if(virt)h+=L(O,y2,Ix,Iy,COL[1],true,1.5);
+      else if(type==="concave")h+=L(O,y2,O+S*Fa,AX,COL[1],true,1.5);}
+    else h+='<text x="'+(xo+10)+'" y="40" font-size="13" fill="'+COL[1]+'">Object at F1: the ray through F1 runs along the object (no separate ray).</text>';
+  }
+  /* ray c */
+  if(step>=3){
+    var cdx=O-xo,cdy=AX-Ty,e2=ext(O,AX,cdx,cdy,880);
+    h+=L(xo,Ty,O,AX,COL[2])+L(O,AX,e2[0],e2[1],COL[2]);
+    if(virt)h+=L(O,AX,Ix,Iy,COL[2],true,1.5);
+  }
+  /* image */
+  if(step>=4&&!im.inf){
+    h+=L(Ix,AX,Ix,Iy,"#16803c",virt,4);
+    var dir=Iy<AX?1:-1;h+='<path d="M'+Ix+' '+Iy+' l-7 '+(dir*12)+' h14z" fill="#16803c"/><text x="'+Ix+'" y="'+(AX+(Iy<AX?40:-24))+'" text-anchor="middle" font-size="14" font-weight="700" fill="#16803c">image</text>';
+  }
+  $("stage").innerHTML=h;
+  $("stp").textContent="Step "+step+" of 4";
+  caption(im);
+}
+function zone(){var Fa=Math.abs(F()),u=U();
+  if(Math.abs(u-2*Fa)<0.5)return "at 2F1";if(Math.abs(u-Fa)<0.5)return "at F1";if(u>2*Fa)return "beyond 2F1";if(u>Fa)return "between F1 and 2F1";return "between F1 and O";}
+function caption(im){
+  var cv=type==="convex",t="";
+  if(step===0)t="Object placed "+U()+" cm from the lens ("+(cv?"object "+zone()+"; ":"")+"|f| = "+Math.abs(F())+" cm). Press Step to draw the first ray.";
+  else if(step===1)t=cv?"Ray 1: a ray parallel to the principal axis bends at the lens and passes through the principal focus F2.":"Ray 1: a ray parallel to the principal axis bends away and appears to diverge from the principal focus F1 on the object side (dashed line).";
+  else if(step===2)t=cv?"Ray 2: a ray passing through the principal focus F1 emerges parallel to the principal axis.":"Ray 2: a ray directed towards the principal focus F2 on the other side emerges parallel to the principal axis.";
+  else if(step===3)t="Ray 3: a ray through the optical centre O passes without any deviation.";
+  else t=im.inf?"The refracted rays are parallel, so the image forms at infinity (object at F1 of a convex lens).":(im.v>0?"The three refracted rays really meet: a real image forms on the other side of the lens.":"The refracted rays diverge, so they only appear to meet at a point on the object side: a virtual image.");
+  $("msg").textContent=t;
+  if(step>=4){
+    var rows=[];
+    if(im.inf)rows=[["Image","at infinity, highly enlarged, real and inverted"]];
+    else{var v=im.v,m=im.m,am=Math.abs(m),real=v>0,size=am>1.02?"enlarged":am<0.98?"diminished":"same size";
+      var pos=real?(Math.abs(v-2*Math.abs(F()))<0.5?"at 2F2":(v>2*Math.abs(F())?"beyond 2F2":"between F2 and 2F2")):(cv?"on the object side, farther than the object":"between O and F1 (object side)");
+      rows=[["u, f","u = "+(-U())+" cm, f = "+(F()>0?"+":"")+F()+" cm"],["v (from 1/v - 1/u = 1/f)",(v>0?"+":"")+v.toFixed(1)+" cm"],["m = v/u",(m>0?"+":"")+m.toFixed(2)],["Position",pos],["Nature",(real?"real":"virtual")+", "+(m<0?"inverted":"erect")+", "+size]];}
+    $("nat").innerHTML=rows.map(function(r){return "<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>";}).join("");
+  } else $("nat").innerHTML="";
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+function next(){if(step<4){step++;draw();}else stop();}
+$("step").onclick=function(){stop();next();};
+$("play").onclick=function(){if(timer){stop();return;}if(step>=4)step=0;$("play").textContent="Pause";draw();timer=setInterval(next,1600);};
+$("all").onclick=function(){stop();step=4;draw();};
+$("reset").onclick=function(){stop();step=0;draw();};
+function setType(t){type=t;$("tc").setAttribute("aria-pressed",t==="convex"?"true":"false");$("tv").setAttribute("aria-pressed",t==="concave"?"true":"false");stop();step=0;draw();}
+$("tc").onclick=function(){setType("convex");};$("tv").onclick=function(){setType("concave");};
+function chg(){stop();step=0;draw();}
+$("fs").addEventListener("input",chg);$("us").addEventListener("input",chg);
+[["Beyond 2F1",3],["At 2F1",2],["Between F1 and 2F1",1.5],["At F1",1],["Between F1 and O",0.5]].forEach(function(p){var b=document.createElement("button");b.textContent=p[0];b.onclick=function(){$("us").value=Math.max(4,Math.min(85,Math.round(p[1]*(+$("fs").value))));chg();};$("presets").appendChild(b);});
+draw();
+quiz([
+ {q:"Which ray passes through a lens without any deviation?", opts:["A ray parallel to the principal axis","A ray through the optical centre","A ray through F2 only","No ray"], ans:1, why:"A ray through the optical centre O emerges in the same direction because the lens is thin there."},
+ {q:"A convex lens forms a real, inverted image the same size as the object. Where is the object?", opts:["At F1","At 2F1","Between F1 and O","Beyond 2F1"], ans:1, why:"At 2F1 the image forms at 2F2, real, inverted and the same size."},
+ {q:"For an object at any distance from a concave lens, the image is:", opts:["Real and inverted","Virtual, erect and diminished, between O and F1","Virtual, erect and enlarged","Real and enlarged"], ans:1, why:"A concave lens only diverges light, so the image is always virtual, erect and diminished, between the optical centre and F1."}
+]);
+</script>
+</body>
+</html>

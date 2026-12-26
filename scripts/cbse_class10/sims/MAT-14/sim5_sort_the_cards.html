@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the favourable cards</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .deck{display:grid;grid-template-columns:34px repeat(13,minmax(0,1fr));gap:3px}
+  .deck button,.deck div{min-height:40px;padding:0;font-size:.78rem;font-weight:600;border-radius:6px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+  .deck .hd{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .deck button.red{color:#b42318}.deck button.pick{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .deck button.miss{outline:3px solid var(--warn)} .deck button.extra{background:var(--badbg);border-color:var(--bad)} .deck button.hit{background:var(--okbg);border-color:var(--ok)}
+  .deck button.gone{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+  .seg button{margin:0 6px 6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the favourable cards</h1>
+  <p class="goal" id="goal">For each event, tap the cards that make it happen, then check your count against the real pack and read off the probability, also after cards are removed.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="story" style="font-weight:600" id="task"></p>
+    <p class="note">Tap a card to mark it favourable. Tap a suit label (left) or a rank label (top) to mark a whole row or column. Mark = blue.</p>
+    <div class="deck" id="deck" aria-label="The pack of cards"></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="chk">Check</button><button id="clr">Clear marks</button><button id="nx">Next event</button><button id="rst">Restart</button></div>
+    <div class="box" id="res" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Suit rows: spades and clubs are black, hearts and diamonds are red (marked with the symbol, not only colour).</li>
+      <li>"A spade or a king" has 16 cards, not 17: the king of spades belongs to both groups and is counted once.</li>
+      <li>In the last events two cards are removed, the pack has 50 cards, so n changes and every probability must be recomputed with the new total.</li>
+      <li>Cards outlined in orange are favourable cards you missed; red cards are marks that do not satisfy the event.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var SU=["♠","♥","♦","♣"], SN=["spades","hearts","diamonds","clubs"], RK=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+var TASKS=[
+ {t:"One card is drawn from a full pack of 52. Mark every ACE.",f:function(c){return c.r===0;}},
+ {t:"Full pack. Mark every FACE CARD (king, queen, jack).",f:function(c){return c.r>=10;}},
+ {t:"Full pack. Mark every RED card that is NOT a face card.",f:function(c){return (c.s===1||c.s===2)&&c.r<10;}},
+ {t:"Full pack. Mark every card that is a SPADE or a KING.",f:function(c){return c.s===0||c.r===12;}},
+ {t:"Full pack. Mark every card that is NEITHER a king NOR a heart.",f:function(c){return c.r!==12&&c.s!==1;}},
+ {t:"The two BLACK KINGS are removed (crossed out), leaving 50 cards. Mark every KING that is left.",rem:true,f:function(c){return c.r===12;}},
+ {t:"The two black kings are removed (50 cards). Mark every RED card.",rem:true,f:function(c){return c.s===1||c.s===2;}}];
+var ti=0, mark={}, gone={}, checked=false;
+function id(s,r){return s*13+r;}
+function load(){
+  mark={};gone={};checked=false; var T=TASKS[ti];
+  if(T.rem){gone[id(0,12)]=true;gone[id(3,12)]=true;}
+  $("task").textContent="Event "+(ti+1)+" of "+TASKS.length+": "+T.t;
+  $("res").textContent="Mark the cards, then press Check."; $("nx").disabled=(ti>=TASKS.length-1);
+  draw();
+}
+function draw(ev){
+  var T=TASKS[ti],h='<div class="hd"></div>';
+  RK.forEach(function(r,i){h+='<button class="hd" data-c="'+i+'" aria-label="Toggle every '+r+'">'+r+'</button>';});
+  for(var s=0;s<4;s++){
+    h+='<button class="hd" data-r="'+s+'" aria-label="Toggle all '+SN[s]+'">'+SU[s]+'</button>';
+    for(var r=0;r<13;r++){var k=id(s,r),cls=((s===1||s===2)?"red ":"")+(gone[k]?"gone ":"");
+      if(checked&&!gone[k]){var tr=T.f({s:s,r:r}),mk=!!mark[k];if(tr&&mk)cls+="hit ";else if(tr&&!mk)cls+="miss ";else if(!tr&&mk)cls+="extra ";}
+      else if(mark[k]&&!gone[k])cls+="pick ";
+      h+='<button class="'+cls+'" data-k="'+k+'" '+(gone[k]?'disabled aria-label="'+RK[r]+' of '+SN[s]+' removed"':'aria-label="'+RK[r]+' of '+SN[s]+'" aria-pressed="'+(!!mark[k])+'"')+'>'+RK[r]+'</button>';}
+  }
+  $("deck").innerHTML=h;
+  Array.prototype.forEach.call($("deck").querySelectorAll("button"),function(b){
+    b.onclick=function(){
+      checked=false;
+      if(b.hasAttribute("data-k")){var k=+b.getAttribute("data-k");mark[k]=!mark[k];}
+      else if(b.hasAttribute("data-r")){var s=+b.getAttribute("data-r");var all=true;for(var r=0;r<13;r++)if(!gone[id(s,r)]&&!mark[id(s,r)])all=false;for(r=0;r<13;r++)if(!gone[id(s,r)])mark[id(s,r)]=!all;}
+      else{var c=+b.getAttribute("data-c");var al=true;for(var q=0;q<4;q++)if(!gone[id(q,c)]&&!mark[id(q,c)])al=false;for(q=0;q<4;q++)if(!gone[id(q,c)])mark[id(q,c)]=!al;}
+      draw(); var m=0;for(var z in mark)if(mark[z])m++; $("res").textContent="You have marked "+m+" card"+(m===1?"":"s")+".";
+    };
+  });
+}
+function check(){
+  var T=TASKS[ti],m=0,n=0,miss=0,extra=0,tru=0;
+  for(var s=0;s<4;s++)for(var r=0;r<13;r++){var k=id(s,r);if(gone[k])continue;n++;var t=T.f({s:s,r:r}),mk=!!mark[k];if(t)tru++;if(mk)m++;if(t&&!mk)miss++;if(!t&&mk)extra++;}
+  checked=true; draw();
+  var out;
+  if(!miss&&!extra)out='<span class="ok">Correct.</span> There are <b>'+tru+'</b> favourable cards out of <b>'+n+'</b>, so P = '+tru+'/'+n+' = <b>'+frac(tru,n)+'</b>.'+(ti===3?' (13 spades + 4 kings - 1 king of spades counted twice = 16.)':'')+(ti===5||ti===6?' The total is now '+n+', not 52.':'');
+  else out='<span class="no">Not yet.</span> '+(miss?miss+' favourable card(s) missed (orange outline). ':'')+(extra?extra+' marked card(s) do not satisfy the event (red). ':'')+'The probability from your marks would be '+m+'/'+n+' = '+frac(m,n)+', but the true one is '+tru+'/'+n+' = '+frac(tru,n)+'.';
+  $("res").innerHTML=out;
+}
+$("chk").onclick=check; $("clr").onclick=function(){mark={};checked=false;draw();$("res").textContent="Marks cleared.";};
+$("nx").onclick=function(){if(ti<TASKS.length-1){ti++;load();}}; $("rst").onclick=function(){ti=0;load();};
+load();
+quiz([
+ {q:"One card from a full pack. P(a face card) is:",opts:["4/52","12/52 = 3/13","16/52","13/52"],ans:1,why:"Kings, queens and jacks of 4 suits: 3 x 4 = 12 face cards out of 52."},
+ {q:"How many cards are 'a spade or a king'?",opts:["17","16","13","4"],ans:1,why:"13 spades + 4 kings = 17, but the king of spades is counted twice, so 16 cards."},
+ {q:"The two black kings are removed and a card is drawn from the rest. P(a king) is:",opts:["4/52","2/52","2/50 = 1/25","4/50"],ans:2,why:"Two kings remain and the pack now has 50 cards, so the total must be recomputed."}
+]);
+
+</script>
+</body>
+</html>

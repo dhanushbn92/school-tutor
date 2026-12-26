@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From ore to metal: extraction steps</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  select,input[type=number]{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .cap{font-size:.95rem;margin:8px 0 2px;min-height:3.4em}
+  .eq{font-weight:700;margin:2px 0;word-break:break-word;min-height:1.4em}
+  .why{font-size:.85rem;color:var(--muted);margin:2px 0 6px}
+  .sub{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .calc{font-size:.9rem;margin:6px 0}
+  .flame{animation:fl .5s ease-in-out infinite alternate;transform-origin:50% 100%}
+  @keyframes fl{from{transform:scaleY(.9)}to{transform:scaleY(1.1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">From ore to metal: extraction steps</h1>
+  <p class="goal" id="goal">Pick a metal, step through its extraction from ore to pure metal, see why its position in the reactivity series decides the method, and work out how much metal an ore can give.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="route">Metal and ore:</label>
+      <select id="route" aria-label="Choose a metal and its extraction route"></select>
+    </div>
+    <svg id="series" class="stage" viewBox="0 0 860 120" role="img" aria-label="Reactivity series with the chosen metal outlined and three groups marked" style="margin-top:8px"></svg>
+    <svg id="flow" class="stage" viewBox="0 0 640 140" role="img" aria-label="The steps of the extraction as a row of boxes with the current step highlighted"></svg>
+    <svg id="pic" class="stage" viewBox="200 0 460 210" role="img" aria-label="Picture of the current extraction step"></svg>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <p class="eq" id="eq"></p>
+    <p class="why" id="why"></p>
+    <div class="row">
+      <button type="button" id="play" class="primary">Play</button>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="step">Step</button>
+      <button type="button" id="reset">Reset</button>
+      <span class="readout" id="stepno" aria-live="polite"></span>
+    </div>
+    <div class="sub">
+      <h2>How much metal can an ore give?</h2>
+      <div class="row">
+        <label for="ore">Pure mineral:</label>
+        <select id="ore" aria-label="Choose the mineral"></select>
+        <label for="tons">Mass of mineral (tonnes): <span class="readout" id="tv">10</span></label>
+      </div>
+      <input id="tons" type="range" min="1" max="100" step="1" value="10" aria-label="Mass of pure mineral in tonnes">
+      <p class="calc" id="calc" aria-live="polite"></p>
+      <p class="why">Atomic masses used: H = 1, O = 16, Al = 27, S = 32, Fe = 56, Zn = 65, Hg = 200, Pb = 207. The figure is the greatest possible yield from the pure mineral; a real ore also holds gangue.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The outlined metal and its group show the method: metals near the bottom (Hg, Cu) just need heating, middle metals (Zn, Fe, Pb) need carbon, and the top metals (Na, Al) need electrolysis.</li>
+      <li>Sulphide ores are roasted in excess air; carbonate ores are calcined in limited air; both become the oxide first, because oxides are easier to reduce.</li>
+      <li>In electrolysis the metal ion goes to the cathode (negative) and gains electrons; at the anode (positive) the other ion loses them.</li>
+      <li>The yield is a ratio of masses: for Fe2O3 the iron part is 112 out of 160, which is 70 per cent.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var SER=["K","Na","Ca","Mg","Al","Zn","Fe","Pb","H","Cu","Hg","Ag","Au"];
+var R=[
+ {id:"hg",name:"Mercury from cinnabar (HgS)",m:"Hg",steps:[
+  {h:"Enrichment",ch:"ore + gangue → HgS",k:"ore",t:"Cinnabar, HgS, is separated from the gangue (soil and sand) by a physical or chemical process such as froth flotation.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Roasting",ch:"HgS → HgO",k:"heat",gas:"SO2",t:"The sulphide ore is heated strongly in excess air. This roasting turns it to mercuric oxide and sulphur dioxide.",eq:"2HgS + 3O2 -> 2HgO + 2SO2",w:"Roasting: sulphide + excess air gives the oxide."},
+  {h:"Heating",ch:"HgO → Hg",k:"heat",gas:"O2",t:"Mercury is low in the reactivity series, so further heating of the oxide is enough to give the metal. No carbon is needed.",eq:"2HgO -> 2Hg + O2",w:"Group A: oxides of the least reactive metals decompose on heating."}]},
+ {id:"cu",name:"Copper from copper glance (Cu2S)",m:"Cu",steps:[
+  {h:"Enrichment",ch:"ore + gangue → Cu2S",k:"ore",t:"Copper glance, Cu2S, is concentrated and the gangue removed.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Roasting",ch:"Cu2S → Cu2O",k:"heat",gas:"SO2",t:"Heated in air, part of the sulphide changes to copper(I) oxide and sulphur dioxide.",eq:"2Cu2S + 3O2 -> 2Cu2O + 2SO2",w:"Roasting: sulphide + excess air gives the oxide."},
+  {h:"Reduction",ch:"Cu2O + Cu2S → Cu",k:"heat",gas:"SO2",t:"The oxide reacts with the remaining sulphide and gives copper metal. No carbon is needed because copper is a low-reactivity metal.",eq:"2Cu2O + Cu2S -> 6Cu + SO2",w:"Group A: heating is enough."}]},
+ {id:"zns",name:"Zinc from zinc blende (ZnS)",m:"Zn",steps:[
+  {h:"Enrichment",ch:"ore + gangue → ZnS",k:"ore",t:"Zinc blende, ZnS, is concentrated by froth flotation or another method that removes the gangue.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Roasting",ch:"ZnS → ZnO",k:"heat",gas:"SO2",t:"The sulphide ore is heated strongly in excess air to convert it to the oxide.",eq:"2ZnS + 3O2 -> 2ZnO + 2SO2",w:"A metal is easier to get from its oxide than from its sulphide."},
+  {h:"Reduction",ch:"ZnO → Zn",k:"heat",gas:"CO",t:"The oxide is reduced to the metal by heating with carbon (coke). Carbon takes the oxygen away.",eq:"ZnO + C -> Zn + CO",w:"Group B: zinc is in the middle, so carbon can reduce its oxide."},
+  {h:"Refining",ch:"impure Zn → pure Zn",k:"cell",cat:"Zn2+ + 2e- gives pure Zn",an:"impure Zn dissolves as Zn2+",t:"Electrolytic refining: the impure zinc is the anode, a thin strip of pure zinc is the cathode, and a zinc salt solution is the electrolyte. The metal moves from anode to cathode.",eq:"Zn -> Zn2+ + 2e-   |   Zn2+ + 2e- -> Zn",w:"Metals obtained by reduction are not pure, so they are refined."}]},
+ {id:"znc",name:"Zinc from calamine (ZnCO3)",m:"Zn",steps:[
+  {h:"Enrichment",ch:"ore + gangue → ZnCO3",k:"ore",t:"Calamine, ZnCO3, is separated from the gangue.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Calcination",ch:"ZnCO3 → ZnO",k:"heat",gas:"CO2",t:"The carbonate ore is heated strongly in limited air (or no air). It breaks down to the oxide and carbon dioxide.",eq:"ZnCO3 -> ZnO + CO2",w:"Calcination is for carbonates; roasting is for sulphides."},
+  {h:"Reduction",ch:"ZnO → Zn",k:"heat",gas:"CO",t:"The oxide is heated with carbon to give zinc.",eq:"ZnO + C -> Zn + CO",w:"Group B: carbon reduction."},
+  {h:"Refining",ch:"impure Zn → pure Zn",k:"cell",cat:"Zn2+ + 2e- gives pure Zn",an:"impure Zn dissolves as Zn2+",t:"Electrolytic refining gives pure zinc on the cathode.",eq:"Zn -> Zn2+ + 2e-   |   Zn2+ + 2e- -> Zn",w:"Zinc is one of the metals refined by electrolysis."}]},
+ {id:"fe",name:"Iron from haematite (Fe2O3)",m:"Fe",steps:[
+  {h:"Enrichment",ch:"ore + gangue → Fe2O3",k:"ore",t:"Haematite, Fe2O3, is separated from the gangue by methods such as magnetic separation or hydraulic washing.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Reduction",ch:"Fe2O3 → Fe",k:"heat",gas:"CO2",t:"In the blast furnace carbon monoxide reduces the iron oxide to iron and is itself changed to carbon dioxide.",eq:"Fe2O3 + 3CO -> 2Fe + 3CO2",w:"Group B: iron is in the middle of the series, so carbon (as CO) is enough."}]},
+ {id:"thermite",name:"Iron by the thermite reaction",m:"Fe",steps:[
+  {h:"Mix",ch:"Fe2O3 + Al",k:"ore",t:"Iron(III) oxide is mixed with aluminium powder. Aluminium is more reactive than iron.",eq:"",w:"A more reactive metal can take the oxygen from a less reactive one."},
+  {h:"Ignite",ch:"Fe2O3 + 2Al → 2Fe + Al2O3",k:"heat",gas:"heat",t:"Aluminium displaces iron from its oxide in a highly exothermic reaction, giving molten iron.",eq:"Fe2O3 + 2Al -> 2Fe + Al2O3 + heat",w:"This is the thermite reaction."},
+  {h:"Pour",ch:"molten Fe → joined rail",k:"pour",t:"The molten iron is poured on the crack. It sets and joins railway tracks or repairs machine parts.",eq:"",w:"Use: welding rails and repairing cracked parts."}]},
+ {id:"na",name:"Sodium from molten NaCl",m:"Na",steps:[
+  {h:"Melt",ch:"NaCl → Na+ and Cl-",k:"cell",cat:"(waiting) Na+ moves here",an:"(waiting) Cl- moves here",t:"Sodium is near the top of the series, so carbon cannot reduce its compounds. Sodium chloride is melted so that its ions can move.",eq:"",w:"Group C: electrolytic reduction of the molten chloride."},
+  {h:"Cathode",ch:"Na+ → Na",k:"cell",cat:"Na+ + e- gives Na",an:"(waiting) Cl- moves here",t:"At the cathode (negative electrode) sodium ions gain an electron to form sodium metal.",eq:"Na+ + e- -> Na",w:"Metal ions are reduced at the cathode."},
+  {h:"Anode",ch:"2Cl- → Cl2",k:"cell",cat:"Na+ + e- gives Na",an:"2Cl- gives Cl2 + 2e-",t:"At the anode (positive electrode) chloride ions give up electrons and chlorine gas is released.",eq:"2Cl- -> Cl2 + 2e-",w:"Negative ions lose electrons at the anode."},
+  {h:"Collect",ch:"Na and Cl2",k:"cell",cat:"sodium collects here",an:"chlorine gas collects here",t:"Sodium collects at the cathode and chlorine gas at the anode.",eq:"Na+ + e- -> Na   |   2Cl- -> Cl2 + 2e-",w:"Both products are obtained from one electrolysis."}]},
+ {id:"al",name:"Aluminium from bauxite (Al2O3.2H2O)",m:"Al",steps:[
+  {h:"Enrichment",ch:"bauxite → Al2O3",k:"ore",t:"Bauxite, Al2O3.2H2O, is purified to remove the gangue and give aluminium oxide.",eq:"",w:"Enrichment removes the gangue first."},
+  {h:"Melt",ch:"molten Al2O3",k:"cell",cat:"(waiting) Al3+ moves here",an:"(waiting) O2- moves here",t:"Aluminium is too reactive to be reduced by carbon. Its oxide is melted so that the ions can move.",eq:"",w:"Group C: electrolytic reduction of the molten oxide."},
+  {h:"Cathode",ch:"Al3+ → Al",k:"cell",cat:"Al3+ + 3e- gives Al",an:"oxygen is given off here",t:"Aluminium ions gain three electrons at the cathode and aluminium metal collects.",eq:"Al3+ + 3e- -> Al",w:"Electrolysis of molten aluminium oxide."}]},
+ {id:"curef",name:"Refining copper electrolytically",m:"Cu",gt:"impure metals from reduction are refined electrolytically",steps:[
+  {h:"Set up",ch:"impure Cu / pure Cu",k:"cell",cat:"thin strip of pure copper",an:"block of impure copper",t:"The impure metal is the anode, a thin strip of pure copper is the cathode, and acidified copper sulphate solution is the electrolyte.",eq:"",w:"Metals from reduction contain impurities."},
+  {h:"Anode",ch:"Cu → Cu2+",k:"cell",cat:"thin strip of pure copper",an:"Cu gives Cu2+ + 2e-",t:"On passing current, copper from the anode dissolves into the solution as Cu2+ ions.",eq:"Cu -> Cu2+ + 2e-",w:"Soluble impurities also go into solution."},
+  {h:"Cathode",ch:"Cu2+ → Cu",k:"cell",cat:"Cu2+ + 2e- gives Cu",an:"Cu gives Cu2+ + 2e-",t:"The same amount of pure copper deposits on the cathode.",eq:"Cu2+ + 2e- -> Cu",w:"Pure metal is built up on the cathode."},
+  {h:"Anode mud",ch:"impurities settle",k:"cell",cat:"pure copper has grown",an:"mud below: Ag, Au, Pt",t:"Insoluble impurities do not dissolve. They settle under the anode as anode mud and can hold silver, gold and platinum.",eq:"",w:"Anode mud is a valuable by-product."}]}
+];
+var cur=0, idx=0, timer=null;
+var sel=$("route"); R.forEach(function(r,i){var o=document.createElement("option"); o.value=i; o.textContent=r.name; sel.appendChild(o);});
+function group(m){var i=SER.indexOf(m); if(i<=4) return "Group C (top): electrolytic reduction"; if(i<=7) return "Group B (middle): roast or calcine, then reduce with carbon"; return "Group A (bottom): heating the oxide";}
+function drawSeries(m,gt){
+  var s="", w=860/13;
+  SER.forEach(function(e,i){
+    var g=(i<=4?"#fde2e4":i<=7?"#fff2cc":i===8?"#eeeeee":i<=10?"#d8f3dc":"#e5e5e5");
+    s+='<rect x="'+(i*w+2)+'" y="6" width="'+(w-4)+'" height="46" rx="6" fill="'+g+'" stroke="'+(e===m?"#e8590c":"#888")+'" stroke-width="'+(e===m?5:1)+'"/>';
+    s+='<text x="'+(i*w+w/2)+'" y="37" text-anchor="middle" font-size="22" font-weight="700" fill="#14202e">'+(e==="H"?"[H]":e)+'</text>';
+  });
+  s+='<text x="'+(w*2.5)+'" y="76" text-anchor="middle" font-size="16" fill="currentColor">Group C: electrolysis</text>';
+  s+='<text x="'+(w*6)+'" y="76" text-anchor="middle" font-size="16" fill="currentColor">Group B: carbon</text>';
+  s+='<text x="'+(w*9.5)+'" y="76" text-anchor="middle" font-size="16" fill="currentColor">Group A: heat</text>';
+  s+='<text x="'+(w*11.5)+'" y="76" text-anchor="middle" font-size="16" fill="currentColor">found free</text>';
+  s+='<text x="430" y="108" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">'+m+': '+(gt||group(m))+'</text>';
+  $("series").innerHTML=s;
+}
+function wrap(t,n){
+  var w=t.split(" "), lines=[], cur="";
+  w.forEach(function(x){ if(cur && (cur+" "+x).length>n){lines.push(cur); cur=x;} else cur=cur?cur+" "+x:x; });
+  if(cur) lines.push(cur); return lines;
+}
+function drawFlow(){
+  var st=R[cur].steps, n=st.length, w=640/n, s="";
+  st.forEach(function(p,i){
+    var on=(i===idx), done=(i<idx), cx=i*w+w/2;
+    s+='<rect x="'+(i*w+5)+'" y="8" width="'+(w-14)+'" height="124" rx="10" fill="'+(on?"#2563eb":"none")+'" fill-opacity="'+(on?0.18:0)+'" stroke="'+(on?"#2563eb":"#8a97a6")+'" stroke-width="'+(on?4:1.5)+'"/>';
+    s+='<text x="'+cx+'" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">'+(done?"✓ ":"")+(i+1)+". "+p.h+'</text>';
+    wrap(p.ch,n>3?15:24).slice(0,4).forEach(function(l,k){ s+='<text x="'+cx+'" y="'+(64+k*20)+'" text-anchor="middle" font-size="15" fill="currentColor">'+l+'</text>'; });
+    if(i<n-1) s+='<text x="'+((i+1)*w-3)+'" y="76" text-anchor="middle" font-size="18" fill="currentColor">▶</text>';
+  });
+  $("flow").innerHTML=s;
+}
+function drawPic(){
+  var p=R[cur].steps[idx], s="";
+  if(p.k==="ore"){
+    s+='<path d="M300 170 L340 90 L420 70 L520 90 L560 170 Z" fill="#8f7f6a" stroke="currentColor" stroke-width="2"/>';
+    [[380,120],[430,110],[480,130],[410,150],[470,160],[520,140]].forEach(function(c,i){s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+(7+i%3*2)+'" fill="#d9c7a1" stroke="#555"/>';});
+    s+='<text x="430" y="40" text-anchor="middle" font-size="19" fill="currentColor">ore = mineral + gangue (soil, sand)</text>';
+  } else if(p.k==="heat"){
+    s+='<path d="M360 140 L500 140 L480 100 L380 100 Z" fill="#9aa4ae" stroke="currentColor" stroke-width="2"/>';
+    s+='<path class="flame" d="M430 190 C470 170 470 160 450 150 L410 150 C390 160 392 172 430 190 Z" fill="#ffa94d"/>';
+    s+='<rect x="400" y="86" width="60" height="14" fill="#e8590c" opacity=".7"/>';
+    var gas=p.gas||"";
+    if(gas&&gas!=="heat"){ s+='<path d="M430 82 L430 60 M422 70 L430 58 L438 70" stroke="currentColor" stroke-width="3" fill="none"/><text x="445" y="72" font-size="18" fill="currentColor">gas given off: '+gas.replace(/(\d)/g,function(d){return "₀₁₂₃₄₅₆₇₈₉"[+d];})+'</text>'; }
+    if(gas==="heat") s+='<text x="430" y="52" text-anchor="middle" font-size="18" fill="currentColor">very hot: molten iron forms</text>';
+    s+='<text x="430" y="24" text-anchor="middle" font-size="20" fill="currentColor">strong heating</text>';
+  } else if(p.k==="pour"){
+    s+='<rect x="210" y="150" width="190" height="22" fill="#6c757d"/><rect x="460" y="150" width="190" height="22" fill="#6c757d"/>';
+    s+='<path d="M380 40 L480 40 L450 90 L410 90 Z" fill="#9aa4ae" stroke="currentColor" stroke-width="2"/>';
+    s+='<rect x="425" y="90" width="10" height="60" fill="#ff922b"/><rect x="400" y="148" width="60" height="12" fill="#ff922b"/>';
+    s+='<text x="430" y="30" text-anchor="middle" font-size="19" fill="currentColor">molten iron poured into the rail gap</text>';
+  } else {
+    s+='<path d="M250 50 L250 170 Q250 190 270 190 L590 190 Q610 190 610 170 L610 50" fill="none" stroke="currentColor" stroke-width="3"/>';
+    s+='<rect x="253" y="85" width="354" height="102" fill="#cfe6fb" opacity=".7"/>';
+    s+='<rect x="320" y="40" width="26" height="140" fill="#9aa4ae" stroke="currentColor"/><rect x="514" y="40" width="26" height="140" fill="#b0865a" stroke="currentColor"/>';
+    s+='<text x="333" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">Anode (+)</text><text x="527" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">Cathode (−)</text>';
+    s+='<text x="333" y="206" text-anchor="middle" font-size="14" fill="currentColor">'+p.an.replace(" gives "," → ")+'</text><text x="527" y="206" text-anchor="middle" font-size="14" fill="currentColor">'+p.cat.replace(" gives "," → ")+'</text>';
+    for(var i=0;i<4;i++){ s+='<circle cx="'+(380+i*30)+'" cy="'+(110+(i%2)*30)+'" r="7" fill="#9ec5fe" stroke="currentColor"/><path d="M'+(392+i*30)+' '+(112+(i%2)*30)+' l14 0 m-5 -4 l5 4 l-5 4" stroke="currentColor" fill="none"/>'; }
+    s+='<text x="430" y="76" text-anchor="middle" font-size="16" fill="currentColor">positive ions move</text>';
+  }
+  $("pic").innerHTML=s;
+}
+function pretty(s){
+  return s.replace(/->/g,"→").replace(/([A-Za-z\)])(\d+)(?![+\-]|\d)/g,function(m,a,d){return a+d.split("").map(function(x){return "₀₁₂₃₄₅₆₇₈₉"[+x];}).join("");}).replace(/(\d?)([+\-])(?=\s|$|,)/g,function(m,d,c){return m;}).replace(/ gives /g," → ");
+}
+function render(){
+  var r=R[cur], p=r.steps[idx];
+  drawSeries(r.m,r.gt); drawFlow(); drawPic();
+  $("cap").textContent="Step "+(idx+1)+" of "+r.steps.length+" - "+p.h+": "+p.t;
+  $("eq").textContent=p.eq?pretty(p.eq):"";
+  $("why").textContent="Why: "+p.w;
+  $("stepno").textContent="Step "+(idx+1)+"/"+r.steps.length;
+}
+function next(){ var n=R[cur].steps.length; if(idx<n-1){idx++; render(); return true;} return false; }
+function stop(){ if(timer){clearInterval(timer); timer=null;} $("play").textContent="Play"; }
+$("play").onclick=function(){
+  if(timer) return;
+  if(idx>=R[cur].steps.length-1){idx=0; render();}
+  $("play").textContent="Playing...";
+  timer=setInterval(function(){ if(!next()) stop(); },2600);
+};
+$("pause").onclick=stop;
+$("step").onclick=function(){ stop(); if(!next()){idx=0; render();} };
+$("reset").onclick=function(){ stop(); idx=0; render(); };
+sel.onchange=function(){ stop(); cur=+sel.value; idx=0; render(); };
+render();
+
+/* ---- yield calculator ---- */
+var AM={H:1,O:16,Al:27,S:32,Fe:56,Zn:65,Hg:200,Pb:207};
+var ORES=[
+ {n:"Haematite, Fe2O3",parts:[["Fe",2],["O",3]],m:"Fe"},
+ {n:"Bauxite, Al2O3.2H2O",parts:[["Al",2],["O",3],["H",4],["O",2]],m:"Al"},
+ {n:"Zinc blende, ZnS",parts:[["Zn",1],["S",1]],m:"Zn"},
+ {n:"Galena, PbS",parts:[["Pb",1],["S",1]],m:"Pb"},
+ {n:"Cinnabar, HgS",parts:[["Hg",1],["S",1]],m:"Hg"}
+];
+var os=$("ore"); ORES.forEach(function(o,i){var e=document.createElement("option"); e.value=i; e.textContent=o.n; os.appendChild(e);});
+function calc(){
+  var o=ORES[+os.value], t=+$("tons").value; $("tv").textContent=t;
+  var tot=0, met=0, terms=[];
+  o.parts.forEach(function(p){var mm=p[1]*AM[p[0]]; tot+=mm; if(p[0]===o.m) met+=mm; terms.push(p[1]+" × "+AM[p[0]]);});
+  var pc=tot?met/tot*100:0, y=t*pc/100;
+  $("calc").textContent="Formula mass = "+terms.join(" + ")+" = "+tot+".  "+o.m+" part = "+met+".  Percentage of "+o.m+" = "+met+"/"+tot+" × 100 = "+pc.toFixed(1)+" %.  "+t+" tonne"+(t>1?"s":"")+" of pure mineral give at most "+y.toFixed(1)+" tonnes of "+o.m+".";
+}
+$("ore").onchange=calc; $("tons").addEventListener("input",calc); calc();
+quiz([
+ {q:"Why is zinc blende (ZnS) roasted before reduction with carbon?", opts:["To make zinc oxide, because a metal is easier to get from its oxide","To remove the oxygen from it","To make zinc more reactive","To dissolve the gangue"], ans:0, why:"Roasting in excess air changes the sulphide to the oxide (and SO2), and the oxide is then reduced with carbon."},
+ {q:"Sodium is extracted by the electrolysis of molten sodium chloride and not by heating with carbon because:", opts:["Sodium is very unreactive","Sodium is at the top of the series and its compounds cannot be reduced by carbon","NaCl is a gas","Carbon is more reactive than sodium"], ans:1, why:"Highly reactive metals have a greater affinity for oxygen than carbon has, so they are obtained by electrolytic reduction."},
+ {q:"How many tonnes of iron can at most be got from 10 tonnes of pure haematite, Fe2O3 (Fe = 56, O = 16)?", opts:["5.6","7.0","10.0","16.0"], ans:1, why:"Iron is 112 out of 160, which is 70 per cent, so 10 tonnes give 7.0 tonnes."}
+]);
+</script>
+</body>
+</html>

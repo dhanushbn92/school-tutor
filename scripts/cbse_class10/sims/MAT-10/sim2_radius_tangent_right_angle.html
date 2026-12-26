@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tangent meets radius at 90 degrees</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg.stage{touch-action:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 16px;margin:8px 0}
+  .pt{cursor:grab}.pt:focus{outline:none}.pt:focus circle{stroke:var(--accent);stroke-width:4}
+  .tbl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px;font-size:.88rem}
+  .tbl div{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px;overflow-wrap:anywhere}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Tangent meets radius at 90 degrees</h1>
+  <p class="goal" id="goal">Drag the point of contact around the circle, tilt the line, and measure when the angle between radius and line is exactly 90 degrees.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.9rem;color:var(--muted)">The circle has radius r = 5 cm (1 grid step = 1 cm). Drag point P around the circle, or focus it and press the left and right arrow keys.</p>
+    <div class="grid">
+      <div><label for="tilt">Tilt the line about P: <span class="readout" id="tv"></span>&deg; (0 = the tangent)</label><input id="tilt" type="range" min="-40" max="40" step="1" value="0" aria-label="Tilt of the line about P in degrees"></div>
+      <div><label for="pt">Distance PT along the line: <span class="readout" id="ptv"></span> cm</label><input id="pt" type="range" min="0" max="8" step="0.5" value="4" aria-label="Distance PT in centimetres"></div>
+    </div>
+    <svg id="sv" class="stage" viewBox="0 0 600 320" role="img" aria-label="Circle with centre O, point of contact P on it, a line through P and a point T on the line"></svg>
+    <div class="tbl" aria-live="polite"><div id="r1"></div><div id="r2"></div><div id="r3"></div></div>
+    <button id="reset" style="margin-top:8px">Reset</button>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With the tilt at 0 the angle OPT is exactly 90 degrees wherever P is on the circle: the tangent is perpendicular to the radius at its point of contact.</li>
+      <li>Then OT squared equals r squared plus PT squared (Pythagoras), so OT is always longer than r: every other point of the tangent is outside the circle.</li>
+      <li>Tilt the line even by 1 degree: the distance from O to the line becomes less than r, the line cuts the circle again at a second point, and the angle is no longer 90 degrees.</li>
+      <li>The point of the line closest to O is the foot of the perpendicular; for the tangent that foot is P itself.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv"),R=Math.PI/180,CX=300,CY=160,U=22,RAD=5,th=50,drag=false;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function sx(x){return CX+U*x;} function sy(y){return CY-U*y;}
+function draw(){
+  var tau=+$("tilt").value,s=+$("pt").value;$("tv").textContent=tau;$("ptv").textContent=s;
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:600,height:320,fill:css("--card")},sv);
+  for(var i=-13;i<=13;i++)el("line",{x1:sx(i),y1:0,x2:sx(i),y2:320,stroke:css("--line"),"stroke-width":.5},sv);
+  for(i=-7;i<=7;i++)el("line",{x1:0,y1:sy(i),x2:600,y2:sy(i),stroke:css("--line"),"stroke-width":.5},sv);
+  var Px=RAD*Math.cos(th*R),Py=RAD*Math.sin(th*R);
+  var u0x=-Math.sin(th*R),u0y=Math.cos(th*R);
+  var ux=u0x*Math.cos(tau*R)-u0y*Math.sin(tau*R),uy=u0x*Math.sin(tau*R)+u0y*Math.cos(tau*R);
+  var Tx=Px+s*ux,Ty=Py+s*uy;
+  el("circle",{cx:CX,cy:CY,r:RAD*U,fill:acc,"fill-opacity":.1,stroke:ink,"stroke-width":2.5},sv);
+  var lc=tau===0?ok:warn;
+  el("line",{x1:sx(Px-30*ux),y1:sy(Py-30*uy),x2:sx(Px+30*ux),y2:sy(Py+30*uy),stroke:lc,"stroke-width":3.5},sv);
+  el("line",{x1:CX,y1:CY,x2:sx(Px),y2:sy(Py),stroke:ink,"stroke-width":2.5},sv);
+  var d=Math.abs(Px*uy-Py*ux); // distance from O to the line
+  if(tau!==0){
+    var dot=Px*ux+Py*uy,Qx=Px-2*dot*ux,Qy=Py-2*dot*uy,Fx=Px-dot*ux,Fy=Py-dot*uy;
+    el("line",{x1:CX,y1:CY,x2:sx(Fx),y2:sy(Fy),stroke:bad,"stroke-width":2,"stroke-dasharray":"5 4"},sv);
+    el("circle",{cx:sx(Qx),cy:sy(Qy),r:6,fill:warn},sv);
+    var q=el("text",{x:sx(Qx)+8,y:sy(Qy)-8,"font-size":13,"font-weight":700,fill:warn},sv);q.textContent="Q (second point)";
+  }
+  if(s>0){
+    el("line",{x1:CX,y1:CY,x2:sx(Tx),y2:sy(Ty),stroke:mut,"stroke-width":2,"stroke-dasharray":"2 4"},sv);
+    el("circle",{cx:sx(Tx),cy:sy(Ty),r:6,fill:lc},sv);
+    var tt=el("text",{x:sx(Tx)+8,y:sy(Ty)-8,"font-size":14,"font-weight":700,fill:lc},sv);tt.textContent="T";
+  }
+  el("circle",{cx:CX,cy:CY,r:4,fill:ink},sv);
+  var o=el("text",{x:CX-16,y:CY+18,"font-size":14,"font-weight":700,fill:ink},sv);o.textContent="O";
+  // right angle square when angle is 90
+  var vx=-Px,vy=-Py,vl=Math.hypot(vx,vy),a1x=vx/vl,a1y=vy/vl;
+  var s1=s>0?1:1; var bx=ux,by=uy;
+  var ang=Math.acos((a1x*bx+a1y*by))/R;
+  if(tau===0){
+    var m=0.5,p1=[Px+m*a1x,Py+m*a1y],p2=[Px+m*a1x+m*bx,Py+m*a1y+m*by],p3=[Px+m*bx,Py+m*by];
+    el("polyline",{points:sx(p1[0])+","+sy(p1[1])+" "+sx(p2[0])+","+sy(p2[1])+" "+sx(p3[0])+","+sy(p3[1]),fill:"none",stroke:ok,"stroke-width":2.5},sv);
+  }
+  var g=el("g",{"class":"pt",tabindex:0,role:"slider","aria-label":"Point of contact P at "+Math.round(th)+" degrees round the circle; arrow keys move it"},sv);
+  el("circle",{cx:sx(Px),cy:sy(Py),r:11,fill:ink,stroke:css("--card"),"stroke-width":3},g);
+  var pl=el("text",{x:sx(Px),y:sy(Py)+4,"text-anchor":"middle","font-size":12,"font-weight":700,fill:css("--card")},g);pl.textContent="P";
+  g.addEventListener("keydown",function(e){var m=true;if(e.key==="ArrowLeft"||e.key==="ArrowDown")th=(th+355)%360;else if(e.key==="ArrowRight"||e.key==="ArrowUp")th=(th+5)%360;else m=false;if(m){e.preventDefault();draw();var n=sv.querySelector(".pt");if(n)n.focus();}});
+  // readouts
+  var angOK=Math.abs(ang-90)<0.0001;
+  $("r1").innerHTML="Angle OPT (radius, line): <b class='"+(angOK?"good":"bad")+"'>"+(s>0?f2(ang)+"&deg;":"set PT above 0")+"</b>"+(angOK&&s>0?"<br>a right angle":"");
+  var OT=Math.hypot(Tx,Ty),pyth=Math.sqrt(RAD*RAD+s*s);
+  $("r2").innerHTML="OT = "+f2(OT)+" cm<br>sqrt(r&sup2; + PT&sup2;) = sqrt("+RAD*RAD+" + "+f2(s*s)+") = "+f2(pyth)+" cm<br>"+(Math.abs(OT-pyth)<1e-6?"<span class='good'>equal: Pythagoras works</span>":"<span class='bad'>not equal: OPT is not a right angle</span>");
+  $("r3").innerHTML="Distance from O to the line = <b>"+(Math.round(d*1000)/1000).toFixed(3)+" cm</b> vs r = 5 cm<br>"+(Math.abs(d-RAD)<1e-9?"<span class='good'>d = r: tangent, 1 common point</span>":"<span class='bad'>d &lt; r: secant, 2 common points</span>");
+}
+function svgPt(e){var r=sv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*600,y:(e.clientY-r.top)/r.height*320};}
+sv.addEventListener("pointerdown",function(e){var g=e.target.closest?e.target.closest(".pt"):null;if(g){drag=true;try{sv.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();}});
+sv.addEventListener("pointermove",function(e){if(!drag)return;var p=svgPt(e);th=Math.round(Math.atan2(CY-p.y,p.x-CX)/R);if(th<0)th+=360;draw();});
+function up(){drag=false;}
+sv.addEventListener("pointerup",up);sv.addEventListener("pointercancel",up);
+["tilt","pt"].forEach(function(i){$(i).addEventListener("input",draw);});
+$("reset").onclick=function(){th=50;$("tilt").value=0;$("pt").value=4;draw();};
+draw();
+quiz([
+ {q:"A tangent touches a circle at A. The centre is O. What is the angle between OA and the tangent?", opts:["45 degrees","60 degrees","90 degrees","It depends on where A is"], ans:2, why:"The tangent is perpendicular to the radius at the point of contact, wherever that point is."},
+ {q:"The radius is 5 cm and a point T on the tangent is 12 cm from the point of contact. How far is T from O?", opts:["13 cm","17 cm","7 cm","12 cm"], ans:0, why:"OPT is a right angle, so OT = sqrt(25 + 144) = sqrt(169) = 13 cm, which is more than r, so T is outside the circle."},
+ {q:"A line through P on the circle is tilted slightly away from the tangent. What is now true?", opts:["It is still a tangent","It cuts the circle at a second point, because d is less than r","It no longer touches the circle at all","It becomes a diameter"], ans:1, why:"Only the perpendicular to OP at P has d = r; any other line through P has d less than r, so it is a secant."}
+]);
+</script>
+</body>
+</html>

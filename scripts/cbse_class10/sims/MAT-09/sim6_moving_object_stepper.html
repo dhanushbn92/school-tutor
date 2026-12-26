@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow a moving object step by step</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;margin:8px 0}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+  .cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.92rem;min-height:5.5em;overflow-wrap:anywhere}
+  .stepn{font-weight:800;color:var(--accent)}
+  .dots{display:flex;gap:6px;margin:8px 0}
+  .dots span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+  .dots span.on{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow a moving object step by step</h1>
+  <p class="goal" id="goal">Step through a car, a boat and an aeroplane problem: two angles give two distances, the difference gives the distance moved, and then speed and time follow.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctrls">
+      <div><label for="sc">Situation</label><select id="sc"><option value="car">Car approaching a tower</option><option value="boat">Boat approaching a cliff</option><option value="plane">Aeroplane flying away</option></select></div>
+      <div><label for="a1">Angle at the first position: <span class="readout" id="a1v"></span>&deg;</label><select id="a1"><option>30</option><option>45</option><option>60</option></select></div>
+      <div><label for="a2">Angle at the second position: <span class="readout" id="a2v"></span>&deg;</label><select id="a2"><option>30</option><option>45</option><option>60</option></select></div>
+      <div><label for="hh"><span id="hl">Height</span>: <span class="readout" id="hv"></span> m</label><input id="hh" type="range" min="20" max="100" step="10" value="40" aria-label="Height in metres"></div>
+      <div><label for="tt">Time between the two positions: <span class="readout" id="tv"></span> s</label><input id="tt" type="range" min="2" max="40" step="1" value="6" aria-label="Time in seconds"></div>
+    </div>
+    <p id="prob" style="margin:0 0 6px;font-weight:600"></p>
+    <svg id="svg" class="stage" viewBox="0 0 600 270" role="img" aria-label="Figure of the moving object with its two positions and lines of sight"></svg>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="prev">Back</button><button class="primary" id="next">Next step</button><button id="play">Play</button><button id="rs">Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each position gives one right triangle with the same height. The base at each position is h cot (angle), so the bigger angle gives the smaller base.</li>
+      <li>The distance moved is the difference of the two bases. In the car problem the height h cancels from the remaining-time answer: drag the height slider and the time left does not change.</li>
+      <li>Speed = distance moved / time, so changing the time only changes the speed, never the two bases.</li>
+      <li>The last step is a reasonableness check: the hypotenuse is longest, the bigger angle has the shorter base, and the units are stated.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("svg"),R=Math.PI/180,GY=225,step=0,timer=null,prog=0;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function cot(d){return 1/Math.tan(d*R);}
+var SCN={
+ car:{hl:"Height of the tower (it will cancel!)",min:20,max:100,def:40,a1:30,a2:60,t:6,away:false,txt:function(c){return "The angle of elevation of the top of a tower from a car is "+c.a1+" degrees. The car moves straight towards the foot at uniform speed and after "+c.t+" seconds the angle is "+c.a2+" degrees. How much longer will it take to reach the foot?";}},
+ boat:{hl:"Height of the cliff",min:40,max:100,def:60,a1:30,a2:60,t:10,away:false,txt:function(c){return "A man on a cliff "+c.h+" m high sees a boat coming straight towards the cliff. The angle of depression is "+c.a1+" degrees and "+c.t+" seconds later it is "+c.a2+" degrees. Find the speed of the boat.";}},
+ plane:{hl:"Height of the aeroplane (illustrative)",min:1000,max:5000,def:3000,a1:60,a2:30,t:40,away:true,txt:function(c){return "An aeroplane flying horizontally at "+c.h+" m is seen at an angle of elevation of "+c.a1+" degrees. Some time later (illustrative: "+c.t+" s) the angle is "+c.a2+" degrees, flying away on the same vertical plane. How far has it flown, and how fast?";}}
+};
+function cur(){
+  var k=$("sc").value,S=SCN[k];
+  return {k:k,S:S,a1:+$("a1").value,a2:+$("a2").value,h:+$("hh").value,t:+$("tt").value};
+}
+function setScn(){
+  var k=$("sc").value,S=SCN[k];
+  $("hh").min=S.min;$("hh").max=S.max;$("hh").step=k==="plane"?500:10;$("hh").value=S.def;$("hl").textContent=S.hl;
+  $("a1").value=S.a1;$("a2").value=S.a2;$("tt").value=S.t;$("tt").max=k==="plane"?120:40;
+  step=0;stop();render();
+}
+function calc(c){
+  var x1=c.h*cot(c.a1),x2=c.h*cot(c.a2),d=Math.abs(x1-x2),v=d/c.t;
+  var okAng=c.S.away?(c.a2<c.a1):(c.a2>c.a1);
+  return {x1:x1,x2:x2,d:d,v:v,ok:okAng,rem:(c.S.away?null:x2/v),L1:c.h/Math.sin(c.a1*R),L2:c.h/Math.sin(c.a2*R)};
+}
+function steps(c,r){
+  var S=c.S,aw=S.away,pos1=aw?"first":"first",nm={car:"car",boat:"boat",plane:"aeroplane"}[c.k];
+  var bad=!r.ok?"<br><b style='color:var(--bad)'>These angles do not fit the story: "+(aw?"flying away makes the angle of elevation smaller.":"coming closer makes the angle bigger.")+" Change the angles.</b>":"";
+  var out=[
+   {t:"Read and draw",h:"Draw a vertical "+(c.k==="plane"?"for the height "+c.h+" m":"of "+c.h+" m")+" and the ground. The "+nm+" is at two positions, each giving a right triangle with that same vertical side."+(c.k==="boat"?" The angle of depression at the cliff top equals the angle of elevation of the top seen from the boat, so both triangles use these angles at the boat.":"")+bad},
+   {t:"First position",h:"Base at the first position: x1 = h cot "+c.a1+"&deg; = "+c.h+" x "+f2(cot(c.a1))+" = <b>"+f2(r.x1)+" m</b>."},
+   {t:"Second position",h:"Base at the second position: x2 = h cot "+c.a2+"&deg; = "+c.h+" x "+f2(cot(c.a2))+" = <b>"+f2(r.x2)+" m</b>."},
+   {t:"Distance moved",h:"The "+nm+" moved |x1 - x2| = |"+f2(r.x1)+" - "+f2(r.x2)+"| = <b>"+f2(r.d)+" m</b>."},
+   {t:"Speed",h:"Uniform speed = distance / time = "+f2(r.d)+" / "+c.t+" = <b>"+f2(r.v)+" m/s</b> = "+f2(r.v*3.6)+" km/h."},
+   aw?{t:"Answer",h:"The aeroplane has flown <b>"+f2(r.d)+" m</b> (about "+f2(r.d/1000)+" km) at "+f2(r.v)+" m/s."}
+     :(c.k==="car"?{t:"Time still to go",h:"Remaining distance x2 = "+f2(r.x2)+" m at "+f2(r.v)+" m/s takes <b>"+f2(r.rem)+" s</b>. Change the height: this time does not change, because h cancels."}
+      :{t:"Answer",h:"The boat's speed is <b>"+f2(r.v)+" m/s</b>, which is about "+f2(r.v*3.6)+" km/h."}),
+   {t:"Check",h:"Hypotenuse longest? At the first position it is "+f2(r.L1)+" m, at the second "+f2(r.L2)+" m, both more than the height "+c.h+" m and than the base ("+(r.L1>Math.max(c.h,r.x1)&&r.L2>Math.max(c.h,r.x2)?"yes, both hold":"no, check the figure")+"). The bigger angle ("+(c.a1>c.a2?c.a1:c.a2)+"&deg;) has the shorter base. The answer has units and is rounded to 2 decimals."}
+  ];
+  return out;
+}
+function render(){
+  var c=cur(),r=calc(c);
+  $("a1v").textContent=c.a1;$("a2v").textContent=c.a2;$("hv").textContent=c.h;$("tv").textContent=c.t;
+  $("prob").textContent=c.S.txt(c);
+  var st=steps(c,r),n=st.length;
+  if(step>n-1)step=n-1;
+  $("cap").innerHTML="<span class='stepn'>Step "+(step+1)+" of "+n+": "+st[step].t+"</span><br>"+st[step].h;
+  var dots=$("dots");dots.innerHTML="";
+  for(var i=0;i<n;i++){var s=document.createElement("span");if(i<=step)s.className="on";dots.appendChild(s);}
+  $("prev").disabled=step===0;$("next").disabled=step===n-1;
+  draw(c,r);
+}
+function draw(c,r){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:600,height:270,fill:css("--card")},sv);
+  el("rect",{x:0,y:GY,width:600,height:45,fill:c.k==="boat"?acc:mut,"fill-opacity":.3},sv);
+  var xm=Math.max(r.x1,r.x2),sc=Math.min(430/xm,170/c.h),hp=c.h*sc;
+  var xv=c.k==="tower"||c.k==="car"?540:60;
+  var t;
+  function px(x){return c.k==="car"?xv-x*sc:xv+x*sc;}
+  var p1=px(r.x1),p2=px(r.x2);
+  if(c.k==="plane"){
+    el("circle",{cx:xv,cy:GY,r:6,fill:ink},sv);
+    t=el("text",{x:xv,y:GY+22,"text-anchor":"middle","font-size":13,"font-weight":700,fill:ink},sv);t.textContent="observer";
+    if(step>=1){el("line",{x1:xv,y1:GY,x2:p1,y2:GY-hp,stroke:ok,"stroke-width":3},sv);el("line",{x1:p1,y1:GY-hp,x2:p1,y2:GY,stroke:mut,"stroke-width":1.5,"stroke-dasharray":"5 4"},sv);plane(p1,GY-hp,ok);lab(p1+8,GY-hp-10,"1: x1 = "+f2(r.x1),ok);}
+    if(step>=2){el("line",{x1:xv,y1:GY,x2:p2,y2:GY-hp,stroke:warn,"stroke-width":3},sv);el("line",{x1:p2,y1:GY-hp,x2:p2,y2:GY,stroke:mut,"stroke-width":1.5,"stroke-dasharray":"5 4"},sv);plane(p2,GY-hp,warn);lab(p2-8,GY-hp-10,"2: x2 = "+f2(r.x2),warn,"end");}
+    if(step>=0){el("line",{x1:xv,y1:GY-hp,x2:xv+3,y2:GY,stroke:"none"},sv);}
+  } else if(c.k==="car"){
+    el("rect",{x:xv-12,y:GY-hp,width:24,height:hp,fill:acc,"fill-opacity":.3,stroke:ink,"stroke-width":2},sv);
+    t=el("text",{x:xv+16,y:GY-hp/2,"font-size":13,"font-weight":700,fill:ink},sv);t.textContent="h = "+c.h+" m";
+    if(step>=1){el("line",{x1:p1,y1:GY,x2:xv,y2:GY-hp,stroke:ok,"stroke-width":3},sv);car(p1,ok);lab(p1,GY+38,"1: x1 = "+f2(r.x1),ok,"middle");}
+    if(step>=2){el("line",{x1:p2,y1:GY,x2:xv,y2:GY-hp,stroke:warn,"stroke-width":3},sv);car(p2,warn);lab(p2,GY+20,"2: x2 = "+f2(r.x2),warn,"middle");}
+  } else {
+    el("rect",{x:xv-40,y:GY-hp,width:40,height:hp,fill:mut,"fill-opacity":.5,stroke:ink,"stroke-width":2},sv);
+    el("circle",{cx:xv,cy:GY-hp,r:6,fill:ink},sv);
+    t=el("text",{x:xv+10,y:GY-hp-10,"font-size":13,"font-weight":700,fill:ink},sv);t.textContent="h = "+c.h+" m";
+    if(step>=1){el("line",{x1:xv,y1:GY-hp,x2:p1,y2:GY,stroke:ok,"stroke-width":3},sv);boat(p1,ok);lab(p1,GY+38,"1: x1 = "+f2(r.x1),ok,"middle");}
+    if(step>=2){el("line",{x1:xv,y1:GY-hp,x2:p2,y2:GY,stroke:warn,"stroke-width":3},sv);boat(p2,warn);lab(p2,GY+20,"2: x2 = "+f2(r.x2),warn,"middle");}
+  }
+  if(step>=3&&c.k!=="plane"){
+    el("line",{x1:p1,y1:GY+8,x2:p2,y2:GY+8,stroke:ink,"stroke-width":2,"marker-end":""},sv);
+    lab((p1+p2)/2,GY-12,"moved "+f2(r.d)+" m",ink,"middle");
+  }
+  if(step>=3&&c.k==="plane"){el("line",{x1:p1,y1:GY+10,x2:p2,y2:GY+10,stroke:ink,"stroke-width":3},sv);lab((p1+p2)/2,GY+28,"flown "+f2(r.d)+" m",ink,"middle");}
+  if(step>=3&&prog>0&&prog<1){
+    var q=p1+(p2-p1)*prog;
+    if(c.k==="plane")plane(q,GY-hp,acc);else if(c.k==="car")car(q,acc);else boat(q,acc);
+  }
+  if(!r.ok){lab(300,30,"These angles do not fit the story",bad,"middle");}
+  function lab(x,y,s,col,an){var tt=el("text",{x:x,y:y,"text-anchor":an||"start","font-size":13,"font-weight":700,fill:col},sv);tt.textContent=s;}
+  function car(x,col){el("rect",{x:x-16,y:GY-14,width:32,height:12,rx:3,fill:col},sv);el("circle",{cx:x-9,cy:GY-2,r:4,fill:ink},sv);el("circle",{cx:x+9,cy:GY-2,r:4,fill:ink},sv);}
+  function boat(x,col){el("polygon",{points:(x-16)+","+(GY-4)+" "+(x+16)+","+(GY-4)+" "+(x+10)+","+(GY+8)+" "+(x-10)+","+(GY+8),fill:col},sv);el("line",{x1:x,y1:GY-4,x2:x,y2:GY-18,stroke:ink,"stroke-width":2},sv);}
+  function plane(x,y,col){el("polygon",{points:(x-16)+","+y+" "+(x+14)+","+(y-6)+" "+(x+14)+","+(y+6),fill:col},sv);el("line",{x1:x-4,y1:y-12,x2:x-4,y2:y+12,stroke:col,"stroke-width":4},sv);}
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";prog=0;}
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("play").onclick=function(){
+  if(timer){stop();render();return;}
+  $("play").textContent="Pause";var tick=0;
+  timer=setInterval(function(){
+    var n=7;
+    if(!reduce&&step>=3){prog+=0.1;if(prog>1)prog=0;}
+    tick++;
+    if(tick%(reduce?15:20)===0){if(step<n-1)step++;else{stop();}}
+    render();
+  },100);
+};
+$("next").onclick=function(){stop();step++;render();};
+$("prev").onclick=function(){stop();step--;render();};
+$("rs").onclick=function(){stop();step=0;render();};
+["a1","a2","hh","tt"].forEach(function(i){$(i).addEventListener("input",render);$(i).addEventListener("change",render);});
+$("sc").onchange=setScn;
+setScn();
+quiz([
+ {q:"A car sees a tower top at 30 degrees; 6 s later at 60 degrees. The base distances are h cot 30 = 1.732h and h cot 60 = 0.577h. How much longer until the car reaches the foot?", opts:["3 s","6 s","12 s","It depends on h"], ans:0, why:"In 6 s it covers 1.155h, so the remaining 0.577h (half as much) takes 3 s; h cancels."},
+ {q:"A man on a 60 m cliff sees a boat at depression 30 degrees, and 10 s later at 60 degrees. What is the boat's speed?", opts:["About 6.93 m/s","About 10.4 m/s","About 3.46 m/s","About 17.3 m/s"], ans:0, why:"The distances are 103.92 m and 34.64 m; the boat moved 69.28 m in 10 s, so 6.93 m/s."},
+ {q:"An aeroplane at 3000 m is seen at 60 degrees, then at 30 degrees while flying away. Which is the distance flown?", opts:["3000 (cot 60 + cot 30) m","3000 (cot 30 - cot 60) m","3000 (tan 60 - tan 30) m","3000 / sin 30 m"], ans:1, why:"The bases are 3000 cot 60 = 1732 m and 3000 cot 30 = 5196 m; flying away makes the base longer, so subtract: 3464 m."}
+]);
+</script>
+</body>
+</html>

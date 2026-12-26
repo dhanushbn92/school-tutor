@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starch test: what does a leaf need?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.proc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.res{border-left:4px solid var(--accent);padding:8px 10px;background:var(--bg);border-radius:6px;min-height:5em;font-size:.92rem;margin-top:8px}
+.eq{font-weight:700;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.82rem;margin:6px 0}
+td,th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Starch test: what does a leaf need?</h1>
+  <p class="goal" id="goal">Run leaf experiments on light, chlorophyll and carbon dioxide, test with iodine and read the result.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="seg" id="exps" role="group" aria-label="Choose an experiment"></div>
+    <p class="goal" id="setup" style="margin:0 0 6px"></p>
+    <svg id="svg" class="stage" viewBox="0 0 600 250" role="img" aria-label="Leaf experiment bench"></svg>
+    <div class="proc">
+      <button class="primary" id="next"></button>
+      <button id="reset">Start this experiment again</button>
+    </div>
+    <div class="res" id="res" aria-live="polite"></div>
+    <details style="margin-top:10px"><summary>Check the photosynthesis equation</summary>
+      <p class="eq">6 CO2 + 6 H2O -> C6H12O6 + 6 O2 (chlorophyll, sunlight)</p>
+      <div id="atoms"></div></details>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The colour of each part is computed from three conditions: light, chlorophyll and CO2. All three must be present for starch.</li>
+      <li>Iodine turns starch regions blue-black; the rest stay brown (the iodine colour).</li>
+      <li>In every experiment only one condition differs, so the difference in colour is caused by that condition.</li>
+      <li>The control experiment shows what a leaf with all requirements looks like.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+var LEAF="M0 60 Q90 -40 200 60 Q90 160 0 60Z";
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+var EX=[
+ {n:"Is light needed?",setup:"A destarched potted plant: one leaf has a strip of black paper across its middle. The plant stands in sunlight.",sunword:"Place in sunlight for several hours",
+  leaves:[{x:200,y:60,parts:[{k:"leaf",nm:"uncovered part",light:1,chl:1,co2:1},{k:"band",nm:"part under black paper",light:0,chl:1,co2:1,cover:1}]}],
+  concl:"Only the uncovered part, which received light, made starch. So light is needed for photosynthesis."},
+ {n:"Is chlorophyll needed?",setup:"A variegated leaf (green and white patches) from a destarched plant stands in sunlight.",sunword:"Place in sunlight for several hours",
+  leaves:[{x:200,y:60,parts:[{k:"leaf",nm:"green part",light:1,chl:1,co2:1},{k:"patch",nm:"white patches",light:1,chl:0,co2:1}]}],
+  concl:"Starch is present only in the green regions. The white patches have no chlorophyll, so chlorophyll is needed."},
+ {n:"Is carbon dioxide needed?",setup:"Two destarched leaves are kept in sunlight, each in a flask. Flask 1 holds potassium hydroxide (KOH, absorbs CO2). Flask 2 holds water (the control).",sunword:"Place both flasks in sunlight for several hours",
+  leaves:[{x:40,y:60,flask:"Flask 1: KOH",parts:[{k:"leaf",nm:"leaf in KOH flask",light:1,chl:1,co2:0}]},{x:340,y:60,flask:"Flask 2: water (control)",parts:[{k:"leaf",nm:"leaf in water flask",light:1,chl:1,co2:1}]}],
+  concl:"The leaf with CO2 removed made no starch, while the control leaf did. So carbon dioxide is needed."},
+ {n:"Keep a leaf in the dark",setup:"A destarched leaf is kept in a dark cupboard instead of sunlight.",sunword:"Keep in the dark cupboard for several hours",
+  leaves:[{x:200,y:60,parts:[{k:"leaf",nm:"leaf kept in the dark",light:0,chl:1,co2:1}]}],
+  concl:"No light, no starch: the whole leaf stays brown. This agrees with the covered-strip result."},
+ {n:"Normal leaf (control)",setup:"A normal green destarched leaf is placed in sunlight with air around it.",sunword:"Place in sunlight for several hours",
+  leaves:[{x:200,y:60,parts:[{k:"leaf",nm:"whole leaf",light:1,chl:1,co2:1}]}],
+  concl:"With light, chlorophyll and CO2 all present, the whole leaf makes starch and turns blue-black. This is the control that the other tests are compared with."}
+];
+var STEPS=["","Boil the leaf in alcohol to remove the green colour","Add iodine solution to the leaf","Experiment finished"];
+var cur=0, st=0, uid=0;
+function starch(p){return !!(p.light&&p.chl&&p.co2);}
+function colour(p){
+  if(st<2) return p.cover?"#262626":(p.chl?"#2f8f46":"#f1f5ea");
+  if(st===2) return "#f3ead2";
+  return starch(p)?"#241b5a":"#c98a2b";
+}
+function menu(){
+  var b=$("exps"); b.innerHTML="";
+  EX.forEach(function(e,i){var x=document.createElement("button");x.textContent=e.n;x.setAttribute("aria-pressed",i===cur);x.onclick=function(){cur=i;st=0;render();};b.appendChild(x);});
+}
+function render(){
+  menu(); var e=EX[cur]; $("setup").textContent=e.setup;
+  svg.innerHTML=""; uid++;
+  var dark=e.sunword.indexOf("dark")>=0;
+  el(svg,"rect",{x:0,y:0,width:600,height:250,fill:dark?"#1e293b":"#e0f2fe",opacity:st<2?.55:.25});
+  if(!dark&&st<2){el(svg,"circle",{cx:555,cy:35,r:18,fill:"#f5b301"});for(var a=0;a<8;a++){var an=a*Math.PI/4;el(svg,"line",{x1:555+Math.cos(an)*24,y1:35+Math.sin(an)*24,x2:555+Math.cos(an)*34,y2:35+Math.sin(an)*34,stroke:"#f5b301","stroke-width":3});}}
+  e.leaves.forEach(function(L,li){
+    var g=el(svg,"g",{transform:"translate("+L.x+" "+L.y+")"});
+    if(L.flask){el(g,"path",{d:"M60 -30 L60 10 L-5 120 Q-12 138 8 138 L192 138 Q212 138 205 120 L140 10 L140 -30",fill:"none",stroke:"var(--ink)","stroke-width":2.5});
+      var t=el(g,"text",{x:100,y:165,"text-anchor":"middle","font-size":14,fill:"var(--ink)"});t.textContent=L.flask;}
+    var cid="clip"+uid+"_"+li; var cp=el(g,"clipPath",{id:cid}); el(cp,"path",{d:LEAF});
+    L.parts.forEach(function(p){
+      var at={fill:colour(p),stroke:"var(--ink)","stroke-width":1.5};
+      if(p.k==="leaf"){at.d=LEAF;el(g,"path",at);}
+      else{var gg=el(g,"g",{"clip-path":"url(#"+cid+")"});
+        if(p.k==="band"){at.x=80;at.y=-10;at.width=44;at.height=140;at["stroke-width"]=0;el(gg,"rect",at);}
+        else{at["stroke-width"]=0;[[60,55,22,16],[140,70,26,18],[110,35,12,10]].forEach(function(q){var c=el(gg,"ellipse",{cx:q[0],cy:q[1],rx:q[2],ry:q[3],fill:at.fill});});}}
+    });
+    el(g,"path",{d:"M0 60 L200 60",stroke:"rgba(0,0,0,.25)","stroke-width":1.5,fill:"none"});
+    var p0=L.parts.filter(function(p){return p.cover;})[0];
+    if(p0&&st<2){var tt=el(g,"text",{x:102,y:-16,"text-anchor":"middle","font-size":13,fill:"var(--ink)"});tt.textContent="black paper";}
+    if(st===3){L.parts.forEach(function(p,pi){});}
+  });
+  var stl=["Leaf as set up","After the experiment: leaf boiled in alcohol, now pale","After adding iodine: blue-black = starch, brown = no starch","After adding iodine: blue-black = starch, brown = no starch"];
+  var cap=el(svg,"text",{x:300,y:243,"text-anchor":"middle","font-size":14,fill:"var(--muted)"});
+  cap.textContent=st===0?"Set up (green leaf, destarched plant)":st===1?"After several hours":st===2?"Green colour removed: leaf is pale":"Iodine added: blue-black = starch present, brown = no starch";
+  var nb=$("next");
+  nb.textContent=st===0?e.sunword:STEPS[st];
+  nb.disabled=(st===3);
+  var r=$("res");
+  if(st<3){r.innerHTML="<b>Step "+(st+1)+" of 4.</b> "+(st===0?"Think first: which part of the leaf do you expect to turn blue-black with iodine? Then press the step button.":st===1?"The leaf has been in its conditions for several hours. Next remove the green colour so the iodine colour can be seen.":"Iodine solution turns blue-black with starch. Add it and look.");}
+  else{
+    var lines=[];e.leaves.forEach(function(L){L.parts.forEach(function(p){lines.push(p.nm+": "+(starch(p)?"blue-black (starch present)":"brown (no starch)"));});});
+    var tb="<ul>"+lines.map(function(l){return "<li>"+l+"</li>";}).join("")+"</ul>";
+    r.innerHTML="<b>Result</b>"+tb+"<b>Conclusion:</b> "+e.concl;
+  }
+}
+$("next").onclick=function(){if(st<3){st++;render();}};
+$("reset").onclick=function(){st=0;render();};
+/* atom check for the equation, computed */
+(function(){
+  var L={C:6,H:12*1,O:12+6}, R={C:6,H:12,O:6+12};
+  var h="<table><tr><th></th><th>C</th><th>H</th><th>O</th></tr>";
+  var left={C:6*1,H:6*2,O:6*2+6*1}, right={C:6,H:12,O:6+6*2};
+  h+="<tr><th>left</th><td>"+left.C+"</td><td>"+left.H+"</td><td>"+left.O+"</td></tr><tr><th>right</th><td>"+right.C+"</td><td>"+right.H+"</td><td>"+right.O+"</td></tr></table>";
+  $("atoms").innerHTML=h+"<p>Atoms on both sides match, so the equation is balanced.</p>";
+})();
+render();
+
+quiz([
+ {q:"In the variegated leaf, which parts turn blue-black with iodine?",opts:["The white patches","The green parts","The whole leaf equally","None of the leaf"],ans:1,why:"Only green parts have chlorophyll, so only they photosynthesise and store starch."},
+ {q:"Why is a control flask with water used alongside the KOH flask?",opts:["To show that the leaf in water can still make starch, so the KOH result is due to missing CO2","To add more oxygen","To keep the leaf cool","To make the leaf green"],ans:0,why:"A control keeps everything else the same; the only difference is CO2, so the difference in starch is caused by CO2."},
+ {q:"A destarched leaf kept in the dark is tested with iodine. What do you see?",opts:["Blue-black everywhere","Brown (no starch) everywhere","Half blue-black","The leaf glows"],ans:1,why:"Without light there is no photosynthesis, so no starch is made."}
+]);
+</script>
+</body>
+</html>

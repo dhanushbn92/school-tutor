@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whose Voice, Which Stanza?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:3px;background:var(--card);cursor:pointer;font-size:.85rem;min-height:40px}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .note{font-size:.8rem;color:var(--muted)}
+  svg text{font-family:inherit}
+  .gsel{cursor:pointer}
+  .gsel:focus-visible{outline:3px solid var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Whose Voice, Which Stanza?</h1>
+  <p class="goal" id="goal">Label the three speech bubbles of 'For Anne Gregory' and see what each stanza means.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Choose a label, then click the speech bubble it belongs to. The bubbles retell each stanza in plain words.</p>
+    <div id="labs" class="row" aria-label="Labels"></div>
+    <svg class="stage" id="svg5" viewBox="0 0 440 330" role="group" aria-label="Three speech bubbles for the three stanzas of the poem"></svg>
+    <div class="row"><button class="primary" id="chk5">Check labels</button><button id="rst5">Reset</button></div>
+    <p class="msg" id="res5" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Stanza 1 and stanza 3 are spoken by the same speaker; stanza 3 reports the old man.</li>
+      <li>A green bubble is correct; a red dashed bubble tells you why the label does not fit.</li>
+      <li>The poem reads like a tiny drama in three turns: claim, reply, final answer.</li>
+      <li>Lady Gregory is only mentioned as Anne's grandmother; she is a distractor.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var LAB=[
+ {id:"a",t:"The speaker, talking to Anne",no:"This speaker tells Anne that men will love her for her hair, so he fits stanza 1 only."},
+ {id:"b",t:"Anne, replying",no:"Anne answers once, offering to change her hair colour, so she fits stanza 2 only."},
+ {id:"c",t:"The speaker, reporting an old religious man",no:"In stanza 3 the speaker returns, repeating what an old religious man declared."},
+ {id:"d",t:"Lady Gregory",no:"Lady Gregory is only background: Anne is her granddaughter. She does not speak in the poem."}
+];
+var BUB=[
+ {y:6,ans:"a",say:"Stanza 1: No young man will love you for yourself alone, only for your fair hair.",mean:"Her beauty stands like a wall between her and a lover."},
+ {y:116,ans:"b",say:"Stanza 2: I can dye it brown, black or carrot, so I am loved for myself.",mean:"A witty, practical reply: if hair is the obstacle, change it."},
+ {y:226,ans:"c",say:"Stanza 3: A holy old man found a text: only God can love you for yourself.",mean:"Human love is swayed by looks; only divine love sees beyond them."}
+];
+var pick5=null, put={};
+var NS="http://www.w3.org/2000/svg", checked5=false;
+function mk(tag,at,txt){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(txt)e.textContent=txt;return e;}
+function wrap(t,n){var w=t.split(" "),out=[],l="";w.forEach(function(x){if((l+" "+x).length>n){out.push(l);l=x;}else l+=(l?" ":"")+x;});out.push(l);return out;}
+function labName(id){for(var i=0;i<LAB.length;i++) if(LAB[i].id===id) return LAB[i].t; return "";}
+function draw5(){
+  var labs=$("labs"); labs.innerHTML="";
+  LAB.forEach(function(l){ var used=false; for(var k in put) if(put[k]===l.id) used=true;
+    var b=document.createElement("button"); b.className="chip"; b.textContent=l.t; b.disabled=used; b.setAttribute("aria-pressed",pick5===l.id?"true":"false");
+    if(pick5===l.id){ b.style.outline="3px solid var(--accent)"; b.style.fontWeight="700"; }
+    b.onclick=function(){ pick5=(pick5===l.id?null:l.id); draw5(); }; labs.appendChild(b); });
+  var s=$("svg5"); while(s.firstChild) s.removeChild(s.firstChild);
+  BUB.forEach(function(b,i){
+    var g=mk("g",{tabindex:0,role:"button","class":"gsel","aria-label":"Bubble "+(i+1)+": "+b.say+(put[i]?" Label: "+labName(put[i]):" No label yet")});
+    var good=checked5&&put[i]!==undefined?(put[i]===b.ans):null;
+    g.appendChild(mk("rect",{x:6,y:b.y,width:428,height:100,rx:14,fill:"var(--card)",stroke:good===null?"var(--accent)":(good?"#16803c":"#b42318"),"stroke-width":good===null?2:4,"stroke-dasharray":good===false?"8 5":""}));
+    wrap(b.say,52).slice(0,3).forEach(function(l,k){ g.appendChild(mk("text",{x:16,y:b.y+22+k*16,"font-size":13,fill:"currentColor"},l)); });
+    var tag=put[i]?labName(put[i]):"(click to place the chosen label)";
+    g.appendChild(mk("text",{x:16,y:b.y+84,"font-size":13,"font-weight":700,fill:put[i]?"currentColor":"var(--muted)"},"Label: "+tag));
+    var go=function(){ if(pick5){ for(var k in put) if(put[k]===pick5) delete put[k]; put[i]=pick5; pick5=null; checked5=false; $("res5").textContent=""; draw5(); } else if(put[i]){ delete put[i]; checked5=false; draw5(); } };
+    g.addEventListener("click",go); g.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} });
+    s.appendChild(g);
+  });
+}
+$("chk5").onclick=function(){
+  var r=$("res5"), n=Object.keys(put).length;
+  if(n<3){ r.className="msg"; r.textContent="Label all three bubbles first ("+n+" of 3)."; return; }
+  checked5=true; var ok=0, notes=[];
+  BUB.forEach(function(b,i){ if(put[i]===b.ans){ ok++; notes.push("Stanza "+(i+1)+": "+b.mean); } else { var L=null; LAB.forEach(function(l){ if(l.id===put[i]) L=l; }); notes.push("Stanza "+(i+1)+" is not '"+L.t+"'. "+L.no); } });
+  r.className=ok===3?"msg ok":"msg no"; r.textContent=(ok===3?"All correct. ":ok+" of 3 correct. ")+notes.join(" "); draw5();
+};
+$("rst5").onclick=function(){ put={}; pick5=null; checked5=false; $("res5").textContent=""; draw5(); };
+draw5();
+quiz([
+ {q:"Who replies in stanza 2?",opts:["The old religious man","Lady Gregory","Anne","A young lover"],ans:2,why:"Anne answers practically: she can dye her hair so she is loved for herself."},
+ {q:"What is Anne's answer to the problem of being loved only for her hair?",opts:["She will cut it off","She will dye it another colour","She will hide indoors","She will ignore the speaker"],ans:1,why:"She offers to change the colour: brown, black or even carrot."},
+ {q:"According to the old religious man, who can love her for herself alone?",opts:["Any young man","Her family","Only God","Nobody"],ans:2,why:"Human love is caught by looks; only divine love is not."}
+]);
+
+</script>
+</body>
+</html>

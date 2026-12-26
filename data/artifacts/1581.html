@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a perfect square</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .eq{font-family:Consolas,Menlo,monospace;font-weight:700}
+  .tile{min-width:52px}.tile.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;margin:4px 0}.item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .line{padding:6px 10px;border-left:4px solid var(--accent);background:var(--bg);margin:6px 0;border-radius:6px}
+  .msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:.9rem}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--badbg);color:var(--bad)}.msg.info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  svg.stage{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build a perfect square</h1>
+  <p class="goal" id="goal">Put the steps of completing the square in the right order and watch the numbers change at every step.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="grid3">
+      <div><label for="ia">a: <span class="readout" id="va">1</span></label><input id="ia" type="range" min="1" max="4" step="1" value="1" aria-label="a"></div>
+      <div><label for="ib">b: <span class="readout" id="vb">6</span></label><input id="ib" type="range" min="-12" max="12" step="1" value="6" aria-label="b"></div>
+      <div><label for="ic">c: <span class="readout" id="vc">-7</span></label><input id="ic" type="range" min="-12" max="12" step="1" value="-7" aria-label="c"></div>
+    </div>
+    <p class="line"><span class="eq" id="start"></span></p>
+    <p style="margin:6px 0">Click the steps in the correct order:</p>
+    <div id="palette"></div>
+    <div id="built"></div>
+    <div class="msg info" id="fb3" aria-live="polite">Which step comes first?</div>
+    <div class="row" style="margin-top:8px"><button id="rs">Reset steps</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Step 3 always adds the square of HALF the coefficient of x, on both sides.</li>
+      <li>The left side then factorises as (x + m)² with m = b / 2a.</li>
+      <li>Drag c upward: the right side n = (b² − 4ac) / 4a² can turn negative, and then there are no real roots.</li>
+      <li>A wrong order is refused with a reason, so you can find the sequence by thinking.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function N(v){var r=Math.round(v*10000)/10000; if(r===0) r=0; return String(r).replace("-","−");}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(n,d){ if(d<0){n=-n;d=-d;} var g=gcd(n,d); n/=g; d/=g; return d===1?N(n):N(n)+"/"+d; }
+var STEPS=[
+ {id:0,t:"Divide every term by a so the coefficient of x² is 1"},
+ {id:1,t:"Move the constant term to the right side"},
+ {id:2,t:"Add (half the coefficient of x)² to both sides"},
+ {id:3,t:"Write the left side as a perfect square"},
+ {id:4,t:"Take square roots (both signs) and solve for x"}], next=0;
+var ORDER=[3,0,4,2,1];
+function A(){return +$("ia").value;}function B(){return +$("ib").value;}function C(){return +$("ic").value;}
+function sg(v){return v<0?" − "+N(-v):" + "+N(v);}
+function lineFor(i){var a=A(),b=B(),c=C(),p=b/a,q=c/a,h=p/2,n=h*h-q;
+ if(i===0)return "x²"+sg(p)+"x"+sg(q)+" = 0";
+ if(i===1)return "x²"+sg(p)+"x = "+N(-q);
+ if(i===2)return "x²"+sg(p)+"x + "+N(h*h)+" = "+N(-q)+" + "+N(h*h)+"   [half of "+N(p)+" is "+N(h)+", squared is "+N(h*h)+"]";
+ if(i===3)return "(x"+sg(h)+")² = "+N(n);
+ if(n<0)return "Right side "+N(n)+" is negative, so NO real roots.";
+ var s=Math.sqrt(n);return n===0?"x = "+N(-h)+" (equal roots)":"x"+sg(h)+" = ±"+N(s)+"  →  x = "+N(-h+s)+" or x = "+N(-h-s);}
+function eq0(){var a=A(),b=B(),c=C();return (a===1?"":a)+"x²"+sg(b)+"x"+sg(c)+" = 0";}
+function render(){$("va").textContent=A();$("vb").textContent=B();$("vc").textContent=C();$("start").textContent="Start:  "+eq0();
+ var p=$("palette");p.innerHTML="";var done=ORDER.slice(0,0);
+ ORDER.forEach(function(id){var s=STEPS[id];if(id<next)return;var b=document.createElement("button");b.className="item";b.textContent=s.t;b.onclick=function(){choose(id);};p.appendChild(b);});
+ var bl=$("built");bl.innerHTML="";for(var i=0;i<next;i++){var d=document.createElement("div");d.className="line";d.innerHTML="<b>Step "+(i+1)+".</b> "+STEPS[i].t+"<br><span class='eq'></span>";d.querySelector(".eq").textContent=lineFor(i);bl.appendChild(d);}
+ if(next>=STEPS.length){$("fb3").className="msg ok";$("fb3").textContent="Built! Change a, b or c above and see every line recompute.";}}
+var WHY=["Dividing by a must come first: the method needs the x² coefficient to be 1.","Move the constant to the right before you add the square, so the left holds only the x² and x terms.","You add the square of half the x coefficient to BOTH sides, after the constant has moved.","You can only write a perfect square after the missing square has been added.","Taking square roots is the last step, once the left side is (x + m)²."];
+function choose(id){if(id===next){next++;$("fb3").className="msg ok";$("fb3").textContent="Right. Next step?";}else{$("fb3").className="msg no";$("fb3").textContent="Not yet. "+WHY[id]+" Try another step.";}render();}
+["ia","ib","ic"].forEach(function(k){$(k).addEventListener("input",render);});
+$("rs").onclick=function(){next=0;$("fb3").className="msg info";$("fb3").textContent="Which step comes first?";render();};render();
+quiz([
+ {q:"To complete the square on x² + 6x = 7, what do you add to both sides?", opts:["6","36","9","3"], ans:2, why:"Half of 6 is 3, and 3² = 9; then x² + 6x + 9 = (x + 3)²."},
+ {q:"You reach (x + 3)² = −4. What does this tell you?", opts:["x = −5 or x = −1","x = 1","The equation has no real roots","x = −3"], ans:2, why:"A real square can never equal a negative number, so there is no real root."},
+ {q:"What is the very first step for 3x² + 12x − 5 = 0?", opts:["Add 36 to both sides","Divide every term by 3","Take square roots","Move 12x across"], ans:1, why:"The coefficient of x² must be 1 before you complete the square."}
+]);
+</script>
+</body>
+</html>

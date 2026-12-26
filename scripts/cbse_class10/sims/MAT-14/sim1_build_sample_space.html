@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the sample space</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-variant-numeric:tabular-nums;font-size:.85rem;min-width:44px;text-align:center}
+  .chip.ev{background:var(--okbg);border-color:var(--ok);font-weight:700}
+  .chip.mir{outline:3px solid var(--warn)}
+  .seg button{margin:0 6px 6px 0} .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.grid6 button{padding:4px 0;min-height:40px;font-weight:500;font-variant-numeric:tabular-nums}
+  .grid6 button.ev{background:var(--okbg);border-color:var(--ok);font-weight:700}.grid6 button.mir{outline:3px solid var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the sample space</h1>
+  <p class="goal" id="goal">Grow the list of all possible outcomes for coins and for two dice, then mark an event as a part of that sample space.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose an experiment"><button id="m1" aria-pressed="true">Tossing coins</button><button id="m2" aria-pressed="false">Throwing two dice</button></div>
+    <div id="pc">
+      <div class="row"><button id="add" class="primary">Add another coin</button><button id="rem">Remove a coin</button><span class="tag" id="cnt"></span></div>
+      <label for="ev">Event: </label><select id="ev" aria-label="Choose an event"><option value="0">at least one head</option><option value="1">exactly one head</option><option value="2">all coins show the same face</option><option value="3">no head</option></select>
+      <div class="chips" id="chips" aria-live="polite"></div>
+    </div>
+    <div id="pd" style="display:none">
+      <div class="row"><button id="addr" class="primary">Add the next first-die row</button><button id="rstd">Reset</button><span class="tag" id="cntd"></span></div>
+      <p class="note">Click an outcome to see its mirror pair. (2, 5) and (5, 2) are two different outcomes.</p>
+      <div class="grid6" id="g6" aria-label="Outcomes of two dice"></div>
+    </div>
+    <div class="box" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each extra coin doubles the sample space: 2, 4, 8, 16 outcomes.</li>
+      <li>Changing the event highlights a different part of the same sample space; the number of outcomes in total does not change.</li>
+      <li>For two dice the grid grows by 6 outcomes per row and ends at 6 x 6 = 36. The mirror pair of a clicked cell is a different outcome, unless it is a doublet.</li>
+      <li>The probability of an event is shown as favourable / total; an event with exactly one outcome is an elementary event.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var k=1, rows=1, mode=1, pick=-1;
+function coinList(n){var a=[""];for(var i=0;i<n;i++){var b=[];a.forEach(function(s){b.push(s+"H");b.push(s+"T");});a=b;}return a;}
+function isEv(s,e){var h=(s.match(/H/g)||[]).length;
+  if(e===0)return h>=1; if(e===1)return h===1; if(e===2)return h===0||h===s.length; return h===0;}
+function render(){
+  var msg;
+  if(mode===1){
+    var L=coinList(k), e=+$("ev").value, m=0;
+    var h="";
+    L.forEach(function(s){var on=isEv(s,e);if(on)m++;h+='<span class="chip'+(on?" ev":"")+'">'+s+'</span>';});
+    $("chips").innerHTML=h; $("cnt").textContent=k+" coin"+(k>1?"s":"")+": 2^"+k+" = "+L.length+" outcomes";
+    $("add").disabled=(k>=4); $("rem").disabled=(k<=1);
+    var nm=$("ev").options[e]?$("ev").options[e].textContent:"";
+    msg="Sample space = {"+L.join(", ")+"}. Event \""+nm+"\" has "+m+" favourable outcome"+(m===1?" (an elementary event)":"s")+" out of "+L.length+", so P = "+m+"/"+L.length+" = <b>"+frac(m,L.length)+"</b>.";
+  } else {
+    var g="";
+    for(var a=1;a<=6;a++)for(var b=1;b<=6;b++){
+      if(a>rows)g+='<button disabled aria-label="not yet added">.</button>';
+      else{var cls=(pick>=0&&a===Math.floor(pick/6)+1&&b===pick%6+1)?"ev":((pick>=0&&b===Math.floor(pick/6)+1&&a===pick%6+1&&a!==b&&a<=rows)?"mir":"");
+        g+='<button class="'+cls+'" data-p="'+((a-1)*6+b-1)+'">('+a+', '+b+')</button>';}
+    }
+    $("g6").innerHTML=g;
+    var cnt=rows*6; $("cntd").textContent=rows+" row"+(rows>1?"s":"")+" x 6 = "+cnt+" of 36 outcomes";
+    $("addr").disabled=(rows>=6);
+    Array.prototype.forEach.call($("g6").querySelectorAll("button[data-p]"),function(bt){bt.onclick=function(){pick=+bt.getAttribute("data-p");render();};});
+    msg=(pick>=0?"Selected ("+(Math.floor(pick/6)+1)+", "+(pick%6+1)+")"+((Math.floor(pick/6)===pick%6)?" is a doublet: its mirror pair is itself.":"; its mirror pair ("+(pick%6+1)+", "+(Math.floor(pick/6)+1)+") is a different outcome"+((pick%6+1)<=rows?" (outlined).":", added when its row appears.")):"")
+      +(rows===6?" The sample space is complete: 6 x 6 = 36 equally likely outcomes.":" Keep adding rows to complete the sample space.");
+  }
+  $("msg").innerHTML=msg;
+}
+function setMode(m){mode=m;$("m1").setAttribute("aria-pressed",String(m===1));$("m2").setAttribute("aria-pressed",String(m===2));$("pc").style.display=m===1?"":"none";$("pd").style.display=m===2?"":"none";render();}
+$("m1").onclick=function(){setMode(1);}; $("m2").onclick=function(){setMode(2);};
+$("add").onclick=function(){if(k<4)k++;render();}; $("rem").onclick=function(){if(k>1)k--;render();};
+$("ev").onchange=render;
+$("addr").onclick=function(){if(rows<6)rows++;render();}; $("rstd").onclick=function(){rows=1;pick=-1;render();};
+render();
+quiz([
+ {q:"How many outcomes are there when three coins are tossed together?",opts:["3","6","8","9"],ans:2,why:"Each coin has 2 faces, so 2 x 2 x 2 = 8 equally likely outcomes."},
+ {q:"When two dice are thrown, are (2, 5) and (5, 2) the same outcome?",opts:["Yes, they have the same numbers","No, they are different ordered pairs, so both are counted","Only if the dice are the same colour","They are the same event but different outcomes only for coins"],ans:1,why:"The first die and the second die are distinguished, so the 36 outcomes are ordered pairs."},
+ {q:"In an experiment, the set of all possible outcomes is called:",opts:["An event","The sample space","An elementary event","A trial"],ans:1,why:"An event is only a part (a collection of outcomes) of the sample space."}
+]);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the mill timeline</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:.92rem;min-height:2.6em}
+.optl{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:.88rem;color:var(--ink)}
+.optl input{width:20px;height:20px}
+.tl{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.tl li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card)}
+.tl li.ok{border-color:var(--ok);background:var(--okbg)}
+.tl li.no{border-color:var(--bad);background:var(--badbg)}
+.tl .txt{flex:1;font-size:.9rem}
+.tl button{min-width:40px;padding:4px 8px}
+.yr{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the mill timeline</h1>
+  <p class="goal" id="goal">Put six events from the rise of Indian mills and entrepreneurs in the right order.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal">Click a card in the pool to add it to your timeline. Use the arrows to reorder or the cross to remove. Put the earliest event first.</p>
+<h3 style="font-size:.9rem;margin:6px 0">Pool of events</h3>
+<div id="pool" class="opts"></div>
+<h3 style="font-size:.9rem;margin:12px 0 6px">Your timeline (earliest at the top)</h3>
+<ol id="tl" class="tl"></ol>
+<div class="row" style="margin-top:8px">
+  <button id="chk" class="primary" type="button">Check my timeline</button>
+  <button id="rst" type="button">Reset</button>
+  <label class="optl"><input id="hint" type="checkbox"> Show years as hints</label>
+</div>
+<p class="cap" id="msg" aria-live="polite"></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Cards turn green with a tick when they sit in the right position and red with a cross when they do not.</li>
+      <li>After checking, the years appear on every card.</li>
+      <li>The 1850s and 1860s events are about mills; the 1912 and 1917 events are later, twentieth-century ventures.</li>
+      <li>Tagore's collapse in 1846 happens before the first Bombay mill.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var E=[
+ {id:"a",y:1846,t:"Dwarkanath Tagore dies; his enterprises in shipping, mining and indigo collapse",n:"Tagore made money in the China trade and invested in shipping, mining and indigo in the 1830s and 1840s."},
+ {id:"b",y:1854,t:"The first cotton mill is set up in Bombay",n:"By 1862 four mills were working in Bombay."},
+ {id:"c",y:1855,t:"Jute mills appear in Bengal",n:"Jute mills appeared in Bengal in 1855 and again in 1862."},
+ {id:"d",y:1861,t:"The first Ahmedabad mill begins work",n:"Many early mill owners were Indian traders and bankers."},
+ {id:"e",y:1912,t:"Tata Iron and Steel Company produces steel at Jamshedpur",n:"Jamsetji Nusserwanjee Tata built an industrial empire in Bombay."},
+ {id:"f",y:1917,t:"Seth Hukumchand sets up an Indian-owned jute mill in Calcutta",n:"Hukumchand was a Marwari businessman; G.D. Birla also became a leading industrialist."}];
+var order=["e","b","f","a","d","c"];
+var placed=[], checked=false;
+function get(id){for(var i=0;i<E.length;i++)if(E[i].id===id)return E[i];}
+function yr(e){return $("hint").checked||checked?"["+e.y+"] ":"";}
+function render(){
+  var pool=$("pool"), tl=$("tl"); pool.innerHTML=""; tl.innerHTML="";
+  order.forEach(function(id){
+    if(placed.indexOf(id)>=0) return;
+    var b=document.createElement("button"); b.type="button"; b.className="opt"; b.textContent="+ "+yr(get(id))+get(id).t;
+    b.onclick=function(){placed.push(id);checked=false;$("msg").textContent="";render();};
+    pool.appendChild(b);
+  });
+  if(!pool.children.length){var p=document.createElement("div");p.className="fb";p.textContent="All events placed. Check your timeline.";pool.appendChild(p);}
+  var correct=E.map(function(e){return e.id;});
+  placed.forEach(function(id,i){
+    var e=get(id), li=document.createElement("li");
+    if(checked) li.className=(correct[i]===id)?"ok":"no";
+    var s=document.createElement("span"); s.className="txt";
+    s.textContent=(i+1)+". "+(checked?(correct[i]===id?"\u2713 ":"\u2717 "):"")+yr(e)+e.t; li.appendChild(s);
+    function mk(txt,label,fn,dis){var b=document.createElement("button");b.type="button";b.textContent=txt;b.setAttribute("aria-label",label);b.disabled=dis;b.onclick=fn;li.appendChild(b);}
+    mk("\u2191","Move up",function(){var t=placed[i-1];placed[i-1]=placed[i];placed[i]=t;checked=false;$("msg").textContent="";render();},i===0);
+    mk("\u2193","Move down",function(){var t=placed[i+1];placed[i+1]=placed[i];placed[i]=t;checked=false;$("msg").textContent="";render();},i===placed.length-1);
+    mk("\u2715","Remove",function(){placed.splice(i,1);checked=false;$("msg").textContent="";render();},false);
+    tl.appendChild(li);
+  });
+}
+$("chk").onclick=function(){
+  if(placed.length<E.length){$("msg").textContent="Place all "+E.length+" events first ("+placed.length+" placed).";return;}
+  checked=true; render();
+  var wrong=0,i; for(i=0;i<E.length;i++) if(placed[i]!==E[i].id) wrong++;
+  if(wrong===0){
+    $("msg").textContent="Correct. Notice the pattern: Tagore's early ventures collapsed in 1846, the first mills of the 1850s and 1860s were set up by Indian traders and bankers, and the Tata steel works (1912) and Hukumchand's jute mill (1917) came in the twentieth century.";
+  } else {
+    $("msg").textContent=wrong+" card(s) are in the wrong place (marked with a cross). The years are now shown; fix the order and check again. Clue: the first factories in Bombay and Bengal were in the 1850s.";
+  }
+};
+$("rst").onclick=function(){placed=[];checked=false;$("msg").textContent="";render();};
+$("hint").onchange=render;
+render();
+
+quiz([
+ {
+  "q": "Which came first?",
+  "opts": [
+   "The first cotton mill in Bombay (1854)",
+   "The first Ahmedabad mill (1861)",
+   "Hukumchand's jute mill in Calcutta (1917)",
+   "Tata steel at Jamshedpur (1912)"
+  ],
+  "ans": 0,
+  "why": "Bombay's first cotton mill (1854) came before Ahmedabad (1861) and the twentieth-century ventures."
+ },
+ {
+  "q": "Who set up many of the early Indian mills, and who dominated much of industry?",
+  "opts": [
+   "Indian traders and bankers set up many mills; European Managing Agencies ran much of mining, indigo and plantations",
+   "Only Managing Agencies set up mills; Indian traders did not take part",
+   "The Company set up every mill",
+   "Handloom weavers built the mills"
+  ],
+  "ans": 0,
+  "why": "Many early mill owners had earned money in trade with China, Burma and elsewhere, while agencies such as Bird Heilgers, Andrew Yule and Jardine Skinner controlled much of mining, indigo and plantations."
+ },
+ {
+  "q": "What did early Indian mills mostly produce, and why did they change?",
+  "opts": [
+   "Coarse yarn at first; they shifted to cloth when the China market closed because Chinese and Japanese mills made their own yarn",
+   "Fine cloth for Britain; they stopped when the war ended",
+   "Steel; they changed to cotton in 1912",
+   "Only jute bags"
+  ],
+  "ans": 0,
+  "why": "Imported cloth sold well, so early mills spun coarse yarn for handloom weavers and export to China; when that market closed they moved to cloth."
+ }
+]);
+</script>
+</body>
+</html>

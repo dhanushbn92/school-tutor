@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank the mystery metals</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .stat{font-size:.88rem;color:var(--muted);margin:6px 0}
+  .res{font-size:.9rem;min-height:2.8em;margin:6px 0}
+  ol.rank{list-style:none;margin:6px 0;padding:0}
+  ol.rank li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin:4px 0;background:var(--card)}
+  ol.rank li .nm{flex:1;font-weight:700}
+  ol.rank li button{min-width:44px;padding:4px 8px}
+  .log{font-size:.82rem;max-height:200px;overflow:auto;margin:0;padding-left:18px}
+  .log li{margin:2px 0}
+  .ded{font-size:.82rem;color:var(--muted);margin:4px 0}
+  .win{border:2px solid var(--ok);background:var(--okbg);border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
+  .win p{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Rank the mystery metals</h1>
+  <p class="goal" id="goal">Dip strips of six mystery metals into each other's salt solutions, use the displacement results to build the reactivity order, and finish in as few tests as you can.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="stat">Each metal has a secret letter. A strip of metal X in the solution of metal Y either coats itself with Y (X is more reactive, X displaces Y) or shows no change (X is less reactive). Every test costs one point; repeats are free.</p>
+    <div class="row">
+      <label for="strip">Strip of metal:</label><select id="strip" aria-label="Choose the metal strip"></select>
+      <label for="soln">Dipped in solution of:</label><select id="soln" aria-label="Choose the salt solution"></select>
+      <button id="dip" class="primary" type="button">Dip the strip</button>
+    </div>
+    <svg id="scene" class="stage" viewBox="0 0 400 150" role="img" aria-label="A beaker holding a salt solution with a metal strip dipped in" style="max-height:170px;margin:8px 0"></svg>
+    <p class="res" id="res" aria-live="polite">Choose two different metals and dip.</p>
+    <div class="grid2">
+      <div>
+        <p class="stat" id="tests" aria-live="polite">Tests used: 0</p>
+        <p style="margin:0;font-size:.85rem;color:var(--muted)">Results so far</p>
+        <ul class="log" id="log"></ul>
+        <p class="ded" id="ded"></p>
+      </div>
+      <div>
+        <p style="margin:0;font-size:.85rem;color:var(--muted)">Your order: most reactive at the top</p>
+        <ol class="rank" id="rank"></ol>
+        <div class="row"><button id="check" class="primary" type="button">Check my order</button><button id="reset" type="button">New game</button></div>
+        <p class="res" id="chk" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="win" class="win" hidden></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>One test gives you a whole comparison: if the strip is coated, it is above the solution's metal; if nothing happens, it is below.</li>
+      <li>The "Deduced for free" line shows pairs you can work out without testing: if P displaces Q and Q displaces R, then P is above R.</li>
+      <li>A metal at the very top displaces every other metal, so it needs few tests to spot; the middle of the list needs the most care.</li>
+      <li>At the end the real names appear in the series K, Na, Ca, Mg, Al, Zn, Fe, Pb, [H], Cu, Hg, Ag, Au, with the equation for each neighbouring pair.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NAMES=["Mg","Zn","Fe","Pb","Cu","Ag"];            /* true order, most reactive first */
+var SALT={Mg:"Mg(NO3)2",Zn:"Zn(NO3)2",Fe:"Fe(NO3)2",Pb:"Pb(NO3)2",Cu:"Cu(NO3)2",Ag:"AgNO3"};
+var LET=["P","Q","R","S","T","U"];
+var SUP="₀₁₂₃₄₅₆₇₈₉";
+function pretty(s){return s.replace(/->/g,"→").replace(/([A-Za-z\)])(\d+)/g,function(m,a,d){return a+d.split("").map(function(x){return SUP[+x];}).join("");});}
+var map, rk, order, results, tests, solved;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function newGame(){
+  map={}; var s=shuffle(NAMES.slice()); LET.forEach(function(l,i){map[l]=s[i];});
+  rk={}; NAMES.forEach(function(n,i){rk[n]=i;});         /* smaller = more reactive */
+  order=LET.slice(); results={}; tests=0; solved=false;
+  fillSel(); $("res").textContent="Choose two different metals and dip."; $("chk").textContent="";
+  $("win").hidden=true; renderAll(); scene(null);
+}
+function fillSel(){
+  ["strip","soln"].forEach(function(id,k){var el=$(id); el.innerHTML="";
+    LET.forEach(function(l){var o=document.createElement("option"); o.value=l; o.textContent="Metal "+l; el.appendChild(o);}); el.selectedIndex=k;});
+}
+function above(a,b){return rk[map[a]]<rk[map[b]];}
+function scene(state){
+  var s='<path d="M120 20 L120 120 Q120 138 138 138 L262 138 Q280 138 280 120 L280 20" fill="none" stroke="currentColor" stroke-width="3"/>';
+  s+='<rect x="123" y="60" width="154" height="76" fill="#cfe6fb" opacity=".8"/>';
+  s+='<rect x="190" y="20" width="20" height="108" fill="#9aa4ae" stroke="#445"/>';
+  if(state==="yes"){s+='<rect x="186" y="70" width="28" height="58" fill="#8a7f6a" opacity=".85" stroke="#445"/><text x="290" y="100" font-size="13" fill="currentColor">coating forms</text>';
+    for(var i=0;i<8;i++) s+='<circle cx="'+(150+i*14)+'" cy="125" r="3" fill="#8a7f6a"/>';}
+  if(state==="no") s+='<text x="290" y="100" font-size="13" fill="currentColor">no change</text>';
+  $("scene").innerHTML=s;
+}
+function relations(){
+  /* known[a][b]=true means a is above b, from tests then transitive closure */
+  var up={}; LET.forEach(function(a){up[a]={};});
+  Object.keys(results).forEach(function(k){var p=k.split(">"); up[p[0]][p[1]]=true;});
+  var direct={}; LET.forEach(function(a){direct[a]={}; for(var b in up[a]) direct[a][b]=true;});
+  LET.forEach(function(k){LET.forEach(function(i){LET.forEach(function(j){ if(up[i][k]&&up[k][j]) up[i][j]=true; });});});
+  return {all:up,direct:direct};
+}
+function renderAll(){
+  $("tests").textContent="Tests used: "+tests;
+  var lg=$("log"); lg.innerHTML="";
+  Object.keys(results).forEach(function(k){var p=k.split(">"); var li=document.createElement("li");
+    li.textContent="Strip "+p[0]+" in solution of "+p[1]+": coated, so "+p[0]+" is more reactive than "+p[1]+"."; lg.appendChild(li);});
+  var r=relations(), ded=[];
+  LET.forEach(function(a){LET.forEach(function(b){ if(r.all[a][b]&&!r.direct[a][b]) ded.push(a+" above "+b); });});
+  $("ded").textContent=ded.length?"Deduced for free: "+ded.join(", ")+".":"Deduced for free: nothing yet. Chain results to deduce more.";
+  var h=$("rank"); h.innerHTML="";
+  order.forEach(function(l,i){
+    var li=document.createElement("li"); var n=document.createElement("span"); n.className="nm"; n.textContent=(i+1)+".  Metal "+l+(solved?" ("+map[l]+")":"");
+    var u=document.createElement("button"); u.type="button"; u.textContent="▲"; u.setAttribute("aria-label","Move metal "+l+" up"); u.disabled=(i===0||solved);
+    var d=document.createElement("button"); d.type="button"; d.textContent="▼"; d.setAttribute("aria-label","Move metal "+l+" down"); d.disabled=(i===order.length-1||solved);
+    u.onclick=function(){swap(i,i-1);}; d.onclick=function(){swap(i,i+1);};
+    li.appendChild(n); li.appendChild(u); li.appendChild(d); h.appendChild(li);
+  });
+}
+function swap(i,j){var t=order[i]; order[i]=order[j]; order[j]=t; renderAll();}
+$("dip").onclick=function(){
+  if(solved) return;
+  var a=$("strip").value, b=$("soln").value;
+  if(a===b){$("res").textContent="A metal in its own salt solution shows nothing. Choose two different metals."; return;}
+  var win=above(a,b), key=win?(a+">"+b):(b+">"+a), ra=a+">"+b, rb=b+">"+a;
+  var known=(results[ra]||results[rb]);
+  if(!known){tests++;}
+  results[key]=true;
+  if(win) $("res").textContent="Strip "+a+" gets coated with metal "+b+": "+a+" displaces "+b+", so "+a+" is more reactive."+(known?" (Repeat test: free.)":"");
+  else $("res").textContent="Strip "+a+" in solution of "+b+": no change. "+a+" cannot displace "+b+", so "+b+" is more reactive."+(known?" (Repeat test: free.)":"");
+  scene(win?"yes":"no"); renderAll();
+};
+function bad(){
+  /* find a pair in the user's order that contradicts a tested or deduced result */
+  var r=relations();
+  for(var i=0;i<order.length;i++) for(var j=i+1;j<order.length;j++) if(r.all[order[j]][order[i]]) return [order[j],order[i]];
+  return null;
+}
+$("check").onclick=function(){
+  if(solved) return;
+  var ok=true; for(var i=0;i<order.length-1;i++) if(!above(order[i],order[i+1])) ok=false;
+  if(ok){ solved=true; renderAll(); finish(); return; }
+  var b=bad();
+  if(b) $("chk").textContent="Not yet. Your results show "+b[0]+" is more reactive than "+b[1]+", but your list has "+b[1]+" above "+b[0]+".";
+  else $("chk").textContent="Not yet. Nothing you have tested contradicts the list, but some neighbours are not tested. Compare pairs that are next to each other in your list.";
+};
+function finish(){
+  var best=tests<=10?"That is an excellent number of tests (10 or fewer).":(tests<=15?"Good. Try again with fewer tests by using the deduced results.":"");
+  var w=$("win"); w.hidden=false; w.innerHTML="";
+  var t=order.map(function(l){return map[l];});
+  var p1=document.createElement("p"); p1.innerHTML="<b>Solved in "+tests+" tests.</b> "+best; w.appendChild(p1);
+  var p2=document.createElement("p"); p2.textContent="Decreasing reactivity: "+t.join(" > ")+".  The full series: K > Na > Ca > Mg > Al > Zn > Fe > Pb > [H] > Cu > Hg > Ag > Au (hydrogen is listed for comparison; metals above it displace hydrogen from dilute acids)."; w.appendChild(p2);
+  for(var i=0;i<t.length-1;i++){
+    var A=t[i],B=t[i+1], eq=(B==="Ag")?(A+" + 2AgNO3 -> "+A+"(NO3)2 + 2Ag"):(A+" + "+SALT[B]+" -> "+SALT[A]+" + "+B);
+    var q=document.createElement("p"); q.textContent=pretty(eq); w.appendChild(q);
+  }
+  var p3=document.createElement("p"); p3.textContent="Each equation is one displacement: the more reactive metal enters the solution and the less reactive one is left as a coating on the strip.";
+  w.appendChild(p3);
+}
+$("reset").onclick=newGame;
+newGame();
+quiz([
+ {q:"A zinc strip is put in iron(II) sulphate solution and an iron nail in zinc sulphate solution. What is seen?", opts:["Both are coated","Only the zinc strip is coated, with iron","Only the iron nail is coated, with zinc","Neither changes"], ans:1, why:"Zinc is above iron, so zinc displaces iron from FeSO4; iron cannot displace zinc from ZnSO4."},
+ {q:"Metal A displaces B from its solution, and B displaces C. What can you say about A and C without testing?", opts:["A is more reactive than C","C is more reactive than A","They are equally reactive","Nothing can be said"], ans:0, why:"A is above B and B is above C in the series, so A is above C."},
+ {q:"Silver is placed in copper sulphate solution. What happens?", opts:["Copper is deposited on silver","Silver dissolves and the solution turns colourless","No change, because silver is less reactive than copper","Hydrogen is given off"], ans:2, why:"In the series copper is above silver, so silver cannot displace copper from CuSO4."}
+]);
+</script>
+</body>
+</html>

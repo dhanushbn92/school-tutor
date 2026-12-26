@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore the map of Coorg</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hot{cursor:pointer}
+.hot:focus-visible{outline:none}
+.hot:focus-visible .hl,.hot:hover .hl{stroke:var(--accent);stroke-width:4}
+.hl{stroke:transparent;stroke-width:3}
+.t{font-size:15px;fill:var(--ink);font-weight:600;pointer-events:none}
+.ts{font-size:12px;fill:var(--ink);pointer-events:none}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:.9rem}
+.box.q{background:var(--okbg);border-color:var(--ok)}
+#rain{display:none}
+.rainy #rain{display:block}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Explore the map of Coorg</h1>
+<p class="goal" id="goal">Find Coorg, its hills, river and crops on a schematic map, and see how the rains change the land.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<div class="row" style="margin-bottom:6px"><button id="rainBtn" aria-pressed="false">Season: dry months (tap for rainy)</button><button id="rst">Restart quest</button></div>
+<svg id="map" class="stage" viewBox="0 0 600 380" role="group" aria-label="Schematic map: sea on the west, the Western Ghats with Coorg, and Mysore to the east">
+ <rect x="0" y="0" width="600" height="380" fill="#cfe6f7"/>
+ <path id="landfill" d="M170 0 H600 V380 H150 Q190 250 160 170 Q140 80 170 0Z" fill="#e9e4c9"/>
+ <g class="hot" id="g_sea" tabindex="0" role="button" aria-label="Arabian Sea"><rect x="0" y="0" width="120" height="380" fill="#9ecbea" opacity=".6"/><rect class="hl" x="1" y="1" width="118" height="378" fill="none"/><text class="t" x="14" y="190">Sea</text></g>
+ <g class="hot" id="g_coast" tabindex="0" role="button" aria-label="Coastal strip"><rect x="120" y="0" width="45" height="380" fill="#f2dfa8" opacity=".9"/><rect class="hl" x="121" y="1" width="43" height="378" fill="none"/><text class="ts" x="124" y="360">coast</text></g>
+ <g class="hot" id="g_ghats" tabindex="0" role="button" aria-label="Western Ghats hills">
+  <path d="M180 30 L210 90 L240 30 L270 100 L300 40 L330 110 L350 60 L370 330 L180 330Z" fill="#8aa874" opacity=".55"/><path class="hl" d="M180 30 L210 90 L240 30 L270 100 L300 40 L330 110 L350 60 L370 330 L180 330Z" fill="none"/>
+  <text class="t" x="196" y="320">Western Ghats</text></g>
+ <g class="hot" id="g_coorg" tabindex="0" role="button" aria-label="Coorg district, also called Kodagu">
+  <ellipse cx="270" cy="210" rx="62" ry="58" fill="#4f9a56" opacity=".85"/><ellipse class="hl" cx="270" cy="210" rx="62" ry="58" fill="none"/>
+  <text class="t" x="240" y="272" style="fill:#0b3d17">Coorg</text></g>
+ <g class="hot" id="g_plant" tabindex="0" role="button" aria-label="Coffee, cardamom and pepper plantation slopes">
+  <rect x="285" y="196" width="46" height="30" rx="5" fill="#7b4b2a"/><rect class="hl" x="285" y="196" width="46" height="30" rx="5" fill="none"/>
+  <text class="ts" x="289" y="215" style="fill:#fff">estates</text></g>
+ <g class="hot" id="g_peaks" tabindex="0" role="button" aria-label="Hill peaks for trekking, such as Brahmagiri and Tadiandamol">
+  <path d="M232 190 L248 162 L264 190Z" fill="#6b6b6b"/><path d="M252 180 L266 156 L280 180Z" fill="#7d7d7d"/><path class="hl" d="M232 190 L264 190 L248 162Z" fill="none"/>
+  <text class="ts" x="226" y="152">peaks</text></g>
+ <g class="hot" id="g_tala" tabindex="0" role="button" aria-label="Talakaveri, where the river Kaveri rises">
+  <circle cx="250" cy="225" r="8" fill="#1d6fd1"/><circle class="hl" cx="250" cy="225" r="11" fill="none"/>
+  <text class="ts" x="210" y="244">Talakaveri</text></g>
+ <path d="M250 225 Q330 250 400 230 Q470 205 520 250" fill="none" stroke="#1d6fd1" stroke-width="4"/>
+ <text class="ts" x="400" y="266">Kaveri flows east</text>
+ <g class="hot" id="g_mys" tabindex="0" role="button" aria-label="Mysore city">
+  <rect x="440" y="150" width="22" height="22" fill="#b0453a"/><rect class="hl" x="438" y="148" width="26" height="26" fill="none"/>
+  <text class="t" x="432" y="190">Mysore</text></g>
+ <g id="rain" aria-hidden="true">
+  <rect x="170" y="0" width="230" height="380" fill="#3b4a5a" opacity=".18"/>
+  <g stroke="#1d6fd1" stroke-width="2"><path d="M200 20l-6 14M230 60l-6 14M260 20l-6 14M290 70l-6 14M320 30l-6 14M350 80l-6 14M215 110l-6 14M305 120l-6 14M335 140l-6 14M205 250l-6 14M335 270l-6 14M295 290l-6 14M245 300l-6 14"/></g>
+  <text class="ts" x="180" y="14">heavy rain, misty hills</text></g>
+ <text class="ts" x="300" y="374">Schematic only: positions are simplified, not to scale.</text>
+</svg>
+<div class="box q" id="ask" aria-live="polite"></div>
+<div class="box" id="info" aria-live="polite">Tap or press Enter on a place to learn about it.</div>
+<p class="fb" id="msg" aria-live="polite"></p>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The quest asks you to click places; a wrong click still shows a note about the place you chose.</li><li>The rainy-season button changes the colour of the land and adds rain and mist over the hills.</li><li>Coorg sits inland among hills, between Mysore and the coast, with the Kaveri rising inside it.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var P={
+ sea:{n:"The Arabian Sea",t:"Coorg is inland. It sits in hill country on the way between Mysore and the coast, so it is not a coastal town."},
+ coast:{n:"The coast",t:"The chapter places Coorg on the way between Mysore and the coast, up in the hills and not on the shore."},
+ ghats:{n:"The Western Ghats",t:"Coorg (Kodagu) lies in these hills of Karnataka: misty mountains, green slopes, valleys and forests."},
+ coorg:{n:"Coorg (Kodagu)",t:"A hilly district of Karnataka with cool air, clouds on the hills and plenty of rain. Calm and unhurried."},
+ plant:{n:"Plantation slopes",t:"Coffee estates, cardamom and pepper grow here, with honey and oranges too. The land supports people's livelihood."},
+ peaks:{n:"Hill peaks",t:"Peaks such as Brahmagiri and Tadiandamol draw trekkers. Visitors also enjoy river rafting and bird-watching."},
+ tala:{n:"Talakaveri",t:"The sacred river Kaveri (Cauvery) rises here in Coorg. It matters to the whole of southern India."},
+ mys:{n:"Mysore",t:"A city on the other side of Coorg from the coast. Coorg lies on the way between Mysore and the coast."}
+};
+var Q=[
+ ["tala","Quest 1 of 6: Where does the river Kaveri rise?"],
+ ["mys","Quest 2 of 6: Click the city that lies on the way between the coast and Coorg, on the far side from the sea."],
+ ["plant","Quest 3 of 6: Where would you find coffee, cardamom and pepper?"],
+ ["peaks","Quest 4 of 6: A visitor wants to go trekking. Where should she head?"],
+ ["ghats","Quest 5 of 6: Which hill range is Coorg part of?"],
+ ["coorg","Quest 6 of 6: Click Coorg, the district also known as Kodagu."]
+];
+var qi=0, good=0, tries=0;
+function ask(){
+  if(qi>=Q.length){$("ask").textContent="Quest complete: "+good+" of "+Q.length+" found on the first try. Keep exploring: switch the season and tap places.";return;}
+  $("ask").textContent=Q[qi][1];
+}
+function pick(id){
+  var p=P[id]; $("info").innerHTML=""; var b=document.createElement("b"); b.textContent=p.n+": "; $("info").appendChild(b); $("info").appendChild(document.createTextNode(p.t));
+  if(qi>=Q.length){return;}
+  if(id===Q[qi][0]){ if(tries===0) good++; $("msg").className="fb ok"; $("msg").textContent="Yes, that is "+p.n+"."; qi++; tries=0; ask(); }
+  else{ tries++; $("msg").className="fb no"; $("msg").textContent="Not that one: you chose "+p.n+". Read its note and try again."; }
+}
+["sea","coast","ghats","coorg","plant","peaks","tala","mys"].forEach(function(id){
+  var g=$("g_"+id); g.addEventListener("click",function(e){e.stopPropagation();pick(id);});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(id);}});
+});
+var rainy=false;
+$("rainBtn").onclick=function(){
+  rainy=!rainy; $("map").classList.toggle("rainy",rainy); $("rainBtn").setAttribute("aria-pressed",rainy);
+  $("rainBtn").textContent=rainy?"Season: rainy months (tap for dry)":"Season: dry months (tap for rainy)";
+  $("landfill").setAttribute("fill",rainy?"#bfe0b0":"#e9e4c9");
+  $("info").textContent=rainy?"Rainy months: the whole land looks washed and green, and clouds and mist wrap the hills.":"Dry months: the air is still cool; the washed, lush look is strongest in the rains.";
+};
+$("rst").onclick=function(){qi=0;good=0;tries=0;$("msg").textContent="";$("info").textContent="Tap or press Enter on a place to learn about it.";ask();};
+ask();
+
+quiz([{"q": "Which description of Coorg's position matches the chapter?", "opts": ["A coastal town on the Arabian Sea", "A hilly district in the Western Ghats of Karnataka", "A plains district in Assam", "A desert region near Mysore"], "ans": 1, "why": "Coorg (Kodagu) is a hilly district in the Western Ghats, on the way between Mysore and the coast."}, {"q": "How does the land of Coorg support people's livelihood?", "opts": ["Through coffee, cardamom, pepper, honey and oranges", "Through tea plantations only", "Through deep-sea fishing", "Through salt pans"], "ans": 0, "why": "The crops of the hills, plus honey and oranges, are the source of livelihood the piece describes."}, {"q": "What happens to the look of Coorg in the rainy months?", "opts": ["It turns dry and brown", "The whole land looks washed and green, with misty hills", "Snow covers the peaks", "Nothing changes"], "ans": 1, "why": "Heavy rain is part of Coorg's character; the piece describes a washed, green land and cloud-wrapped hills."}]);
+</script>
+</body>
+</html>

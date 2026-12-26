@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let Mij loose in his room</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;margin:8px 0}
+.pick label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;font-size:.88rem;color:var(--ink);cursor:pointer}
+.pick input{width:20px;height:20px}
+.obs{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.9rem;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;margin-top:8px}
+td,th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Let Mij loose in his room</h1>
+<p class="goal" id="goal">Try five setups for Mij and observe how the box, water, taps and a ball bring out different sides of him.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 6px;font-size:.9rem">Choose what is in Mij's room, then press <b>Let Mij in</b> and watch what he does. Try every setup and fill the log.</p>
+<fieldset style="border:0;padding:0;margin:0"><legend style="font-size:.85rem;color:var(--muted)">Setup</legend>
+<div class="pick" id="pick"></div></fieldset>
+<div class="row"><button class="primary" id="run">Let Mij in</button><button id="rst">Clear log</button></div>
+<svg id="room" class="stage" viewBox="0 0 600 220" role="img" aria-label="Mij's room; the picture changes after each trial"></svg>
+<div class="obs" id="obs" aria-live="polite">Pick a setup and press the button.</div>
+<table><thead><tr><th>Setup</th><th>What Mij did</th></tr></thead><tbody id="log"></tbody></table>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The picture changes with each setup: shut in a box, water splashing, a ball being pushed.</li><li>The log table fills with what Mij did, so you can compare box and bath.</li><li>The explanation names what the setup shows: confinement, his natural element, or his playfulness.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var SET=[
+ {id:"box",n:"A closed, dark box",r:"Frightened and irritated; he is restless and anxious.",e:"A wild, active cub shut in a small dark space feels confined. The box is where the piece begins, before it moves towards freedom and play.",sc:"box"},
+ {id:"dry",n:"A dry empty room",r:"No water and nothing to play with; he cannot show his true nature.",e:"The chapter says what Mij needs is not only food and shelter but a chance to play in water and with objects.",sc:"dry"},
+ {id:"bath",n:"A bath full of water",r:"He plunges in at once, rolls, dives and splashes.",e:"Water is an otter's natural element. Mij's joy shows how much he missed free movement in water, and Maxwell learns what he needs.",sc:"bath"},
+ {id:"tap",n:"A bath with a running tap",r:"He is fascinated by the taps and the flowing water.",e:"The taps and flowing water charm him. Water everywhere also means a flooded floor: the household accepts some mess as the price of keeping such a pet.",sc:"tap"},
+ {id:"ball",n:"A ball on a dry floor",r:"He rolls and pushes it with his paws and carries it, and expects people to join in.",e:"Like a young child he is curious, mischievous and full of energy, and he treats the ball as a favourite toy.",sc:"ball"}
+];
+var cur="box", seen={};
+function pickUI(){
+  var p=$("pick"); p.innerHTML="";
+  SET.forEach(function(s){
+    var l=document.createElement("label"); var i=document.createElement("input"); i.type="radio"; i.name="setup"; i.value=s.id; i.checked=(s.id===cur);
+    i.onchange=function(){cur=s.id;}; l.appendChild(i); l.appendChild(document.createTextNode(s.n)); p.appendChild(l);
+  });
+}
+function scene(k){
+  var s="<rect width='600' height='220' fill='#efe9dc'/><rect y='170' width='600' height='50' fill='#c8b48f'/>";
+  var otter="<ellipse cx='OX' cy='OY' rx='46' ry='18' fill='#7b5230'/><circle cx='OX2' cy='OYH' r='15' fill='#7b5230'/><circle cx='OX3' cy='OYE' r='2.5' fill='#111'/>";
+  function ot(x,y){return otter.replace(/OX2/g,x+40).replace(/OX3/g,x+46).replace(/OX/g,x).replace(/OYH/g,y-6).replace(/OYE/g,y-9).replace(/OY/g,y);}
+  if(k==="box"){s+="<rect x='200' y='60' width='200' height='110' rx='8' fill='#9a7b4f' stroke='#5a3a1c' stroke-width='4'/><text x='255' y='120' font-size='20' fill='#2a1b0c'>dark, shut in</text><path d='M170 90q-12 15 0 30M430 90q12 15 0 30' stroke='#b42318' stroke-width='3' fill='none'/>";}
+  else if(k==="dry"){s+=ot(300,150)+"<text x='240' y='60' font-size='18' fill='#14202e'>nothing to do</text>";}
+  else if(k==="bath"||k==="tap"){
+    s+="<rect x='140' y='100' width='320' height='80' rx='20' fill='#ffffff' stroke='#8a96a6' stroke-width='4'/><rect x='150' y='120' width='300' height='56' rx='14' fill='#7fc1ea'/>";
+    s+=ot(300,125)+"<g fill='#bfe3f5'><circle cx='230' cy='96' r='6'/><circle cx='360' cy='90' r='7'/><circle cx='400' cy='104' r='5'/><circle cx='260' cy='80' r='4'/></g>";
+    if(k==="tap"){s+="<rect x='450' y='70' width='50' height='12' fill='#8a96a6'/><path d='M480 82v36' stroke='#7fc1ea' stroke-width='6'/><path d='M120 190q60 10 120 0t120 0t120 0t120 0' fill='none' stroke='#7fc1ea' stroke-width='5'/><text x='60' y='60' font-size='18' fill='#14202e'>water everywhere</text>";}
+  } else if(k==="ball"){s+=ot(260,150)+"<circle cx='370' cy='160' r='16' fill='#e11d48'/><path d='M310 165h30' stroke='#14202e' stroke-width='2' stroke-dasharray='4 4'/><text x='230' y='60' font-size='18' fill='#14202e'>push, roll, carry</text>";}
+  return s;
+}
+function render(){
+  var tb=$("log"); tb.innerHTML="";
+  SET.forEach(function(s){ if(seen[s.id]){var tr=document.createElement("tr"); var a=document.createElement("td"); a.textContent=s.n; var b=document.createElement("td"); b.textContent=s.r; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);} });
+}
+$("run").onclick=function(){
+  var s=SET.filter(function(x){return x.id===cur;})[0]; seen[s.id]=true;
+  $("room").innerHTML=scene(s.sc);
+  $("obs").innerHTML=""; var b=document.createElement("b"); b.textContent=s.n+": "; $("obs").appendChild(b); $("obs").appendChild(document.createTextNode(s.r+" Why: "+s.e));
+  render();
+  var n=Object.keys(seen).length; if(n===SET.length) $("obs").appendChild(document.createTextNode(" Log complete: the bath is where Mij's true nature shows, so it is where Maxwell learns most about him."));
+};
+$("rst").onclick=function(){seen={};render();$("room").innerHTML=scene("dry");$("obs").textContent="Pick a setup and press the button.";};
+pickUI(); $("room").innerHTML=scene("dry"); render();
+
+quiz([{"q": "What did Mij do when he found a bath of water?", "opts": ["Hid in a corner", "Plunged in, rolled, dived and splashed", "Refused to go near it", "Drank and slept"], "ans": 1, "why": "Water is his natural element, and his joy was immediate."}, {"q": "What did the bath teach Maxwell?", "opts": ["That otters dislike water", "That a good home for an otter must include water and play, not just food and shelter", "That baths are dangerous", "That Mij was ill"], "ans": 1, "why": "The bath shows what the animal really needs; the chapter treats it as the place where Mij's true nature shows."}, {"q": "How does the writer treat the flooded floors and the mess?", "opts": ["With anger", "With affection and humour, accepting them as the price of such a pet", "By selling the otter", "By ignoring Mij"], "ans": 1, "why": "The humour is affectionate, never cruel; Maxwell accepts the mess."}]);
+</script>
+</body>
+</html>

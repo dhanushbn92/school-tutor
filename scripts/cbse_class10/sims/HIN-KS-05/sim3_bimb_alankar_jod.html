@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>चित्र को सौंदर्य से जोड़िए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+.opt{width:100%}</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">चित्र को सौंदर्य से जोड़िए</h1>
+  <p class="goal" id="goal">छह पंक्ति-भावों को अतिशयोक्ति, रूपक, बिंब, वात्सल्य रस और मुहावरे से जोड़कर हर चुनाव का कारण समझिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 8px;font-size:.9rem">बाएँ से कोई चित्र/भाव चुनिए, फिर दाएँ से उसका काव्य-सौंदर्य चुनकर जोड़ दीजिए। सही जोड़ हरी रेखा से और गलत जोड़ लाल बिंदीदार रेखा से दिखेगा।</p>
+    <div id="box" style="position:relative">
+      <svg id="lines" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"></svg>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;position:relative">
+        <div id="left" class="grid"></div><div id="right" class="grid"></div></div></div>
+    <div class="row" style="margin-top:8px"><span class="readout" id="prog"></span><button id="reset">फिर से शुरू करें</button></div>
+    <div id="msg" class="note" aria-live="polite">पहले बाएँ से कोई पंक्ति-भाव चुनिए।</div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>हर जोड़ के बाद कारण लिखा आता है, सही हो या गलत।</li>
+      <li>दो अलग पंक्तियाँ एक ही अलंकार (अतिशयोक्ति) की हो सकती हैं।</li>
+      <li>रूपक में ‘जैसा’ जैसा शब्द नहीं आता; वहाँ कमल सीधे शिशु के लिए कहा गया है।</li>
+      <li>वात्सल्य रस भाव का नाम है, जबकि अलंकार और बिंब कहने के ढंग के नाम हैं।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var L=[
+ ["मुस्कान मृतक में भी प्राण फूँक दे","a","‘मृतक में जान डालना’ संभव नहीं है, पर भाव बढ़ाकर कहा गया है। बढ़ा-चढ़ाकर कहना अतिशयोक्ति है।"],
+ ["शिशु के छूते ही पत्थर पिघलकर जल हो जाए","a","पत्थर का पिघलना असंभव कल्पना है, जो कठोर हृदय के कोमल होने को बढ़ाकर कहती है: अतिशयोक्ति।"],
+ ["धूल-सने शिशु को कमल कहना","r","शिशु (उपमेय) में कमल (उपमान) का आरोप है, ‘जैसा’ जैसे शब्द के बिना: रूपक।"],
+ ["माँ की उँगली चूसता शिशु तिरछी नज़र से देख रहा है","b","यह आँखों के सामने पूरा दृश्य खड़ा करता है, इसलिए यह दृश्य-बिंब है।"],
+ ["पिता का स्नेह, शिशु के प्रति कोमलता और माँ के प्रति कृतज्ञता","v","संतान के प्रति स्नेह का स्थायी भाव वात्सल्य है और रस वात्सल्य रस।"],
+ ["‘आँखें चार होना’ (आँखों का मिल जाना)","m","यह लोक-प्रचलित वाक्यांश है जिसका अर्थ शब्दों से अलग है: मुहावरा।"]];
+var R=[["a","अतिशयोक्ति"],["r","रूपक"],["b","दृश्य-बिंब"],["v","वात्सल्य रस"],["m","मुहावरा"]];
+var sel=-1, done={}, okc=0, links=[];
+function nm(k){for(var i=0;i<R.length;i++) if(R[i][0]===k) return R[i][1];}
+function build(){
+  var l=$("left"), r=$("right"); l.innerHTML=""; r.innerHTML="";
+  L.forEach(function(it,i){var b=document.createElement("button"); b.id="L"+i; b.className="opt"+(sel===i?" sel":""); b.textContent=it[0]; b.disabled=!!done[i];
+    b.onclick=function(){sel=i; $("msg").className="note"; $("msg").textContent="चुनी हुई पंक्ति: "+it[0]+" — अब दाएँ से उसका सौंदर्य-तत्व चुनिए."; build(); lines();}; l.appendChild(b);});
+  R.forEach(function(it){var b=document.createElement("button"); b.id="R"+it[0]; b.className="opt"; b.textContent=it[1]; b.onclick=function(){pick(it[0]);}; r.appendChild(b);});
+  $("prog").textContent=okc+" / "+L.length+" जोड़ सही";
+}
+function pick(k){
+  var m=$("msg");
+  if(sel<0){m.className="note bad"; m.textContent="पहले बाएँ से कोई पंक्ति-भाव चुनिए."; return;}
+  var it=L[sel], good=it[1]===k;
+  links.push({i:sel,k:k,good:good});
+  if(good){done[sel]=1; okc++; m.className="note"; m.textContent="सही जोड़: "+nm(k)+". "+it[2]; sel=-1;
+    if(okc===L.length) m.textContent+=" सारे जोड़ पूरे! ध्यान दीजिए: एक ही कविता में अलग-अलग पंक्तियाँ अलग-अलग काव्य-गुण दिखाती हैं।";}
+  else{m.className="note bad"; m.textContent="यह जोड़ ("+nm(k)+") ठीक नहीं बैठता. "+it[2]+" सही उत्तर: "+nm(it[1])+".";}
+  build(); lines();
+  if(!good){setTimeout(function(){links=links.filter(function(x){return x.good;}); lines();},2500);}
+}
+function lines(){
+  var s=$("lines"), box=$("box").getBoundingClientRect(), h="";
+  s.setAttribute("viewBox","0 0 "+box.width+" "+box.height);
+  links.forEach(function(x){
+    var a=$("L"+x.i), b=$("R"+x.k); if(!a||!b) return;
+    var A=a.getBoundingClientRect(), B=b.getBoundingClientRect();
+    h+='<line x1="'+(A.right-box.left)+'" y1="'+(A.top+A.height/2-box.top)+'" x2="'+(B.left-box.left)+'" y2="'+(B.top+B.height/2-box.top)+'" stroke="'+(x.good?"#16803c":"#b42318")+'" stroke-width="3"'+(x.good?"":' stroke-dasharray="6 5"')+'/>';
+  });
+  s.innerHTML=h;
+}
+$("reset").onclick=function(){sel=-1;done={};okc=0;links=[];$("msg").className="note";$("msg").textContent="पहले बाएँ से कोई पंक्ति-भाव चुनिए।";build();lines();};
+window.addEventListener("resize",lines);
+build();
+
+quiz([{q: "‘दंतुरित मुस्कान’ कविता का स्थायी भाव और रस कौन-सा है?", opts: ["वीर रस", "वात्सल्य रस", "हास्य रस", "करुण रस"], ans: 1, why: "कविता में पिता का शिशु के प्रति स्नेह प्रधान है, इसलिए रस वात्सल्य है।"}, {q: "‘धूल-भरे शिशु को कमल कहना’ किसका उदाहरण है?", opts: ["अतिशयोक्ति", "पुनरुक्ति", "रूपक", "श्लेष"], ans: 2, why: "यहाँ शिशु पर कमल का आरोप है और ‘जैसा’ जैसा शब्द नहीं है, इसलिए रूपक।"}, {q: "माँ की उँगली चूसते और कनखी से देखते शिशु का वर्णन कौन-सा तत्व दिखाता है?", opts: ["दृश्य-बिंब", "अनुप्रास", "मुक्त छंद का नियम", "तुक"], ans: 0, why: "ऐसी पंक्तियाँ पाठक की आँखों के सामने जीवंत दृश्य खड़ा करती हैं, इसलिए ये बिंब हैं।"}]);
+</script>
+</body>
+</html>

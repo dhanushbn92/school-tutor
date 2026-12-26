@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the post-war economic order</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chain{list-style:none;margin:0;padding:0;display:grid;gap:0}
+  .chain li{position:relative;display:grid;grid-template-columns:34px 1fr;gap:8px;padding:8px 0}
+  .chain li::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:2px;background:var(--line)}
+  .chain li:first-child::before{top:50%}.chain li:last-child::before{bottom:50%}
+  .dot{z-index:1;width:34px;height:34px;border-radius:50%;background:var(--card);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+  .chain li.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .ph{font-size:.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+  .slotbtn{text-align:left;font-weight:500;width:100%;min-height:48px;line-height:1.5}
+  .slotbtn .blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--accent);font-weight:700;text-align:center}
+  .slotbtn.ok{background:var(--okbg);border-color:var(--ok)}
+  .slotbtn.ok .blank{border-bottom-color:var(--ok)}
+  .why{font-size:.8rem;color:var(--muted);margin-top:3px}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px dashed var(--line);border-radius:10px;margin-bottom:12px}
+  .tk{font-size:.84rem;min-height:44px}
+  .tk.sel{outline:3px solid var(--accent);background:var(--bg)}
+  #msg{margin-top:10px;font-size:.88rem;min-height:2.6em}
+  #msg.ok{color:var(--ok)}#msg.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the post-war economic order</h1>
+  <p class="goal" id="goal">Assemble the story of the post-war world economy by choosing the right term for each gap, in time order, and understand why each piece was needed.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="sub" style="margin:0 0 8px;font-size:.86rem;color:var(--muted)">Choose a term from the bank, then press the gap where it belongs. There are four extra terms that do not fit. <span class="readout" id="cnt"></span></p>
+    <div class="pool" id="pool" aria-label="Term bank"></div>
+    <ol class="chain" id="chain"></ol>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="rs">Start again</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The chain reads like a story: lessons, then new institutions, then the system they supported, then why it changed.</li>
+      <li>IMF and World Bank have different jobs: one deals with surpluses and deficits, the other with reconstruction.</li>
+      <li>The dollar is pegged to gold, and other currencies are pegged to the dollar: that is what 'fixed exchange rates' meant.</li>
+      <li>Four terms are traps: they sound right but belong to other chapters or to a different point of the story.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var SL=[
+ {ph:"Lessons",pre:"An industrial society based on mass production needs",post:", which in turn needs high and stable incomes and steady jobs.",a:"mass consumption",w:"The inter-war years showed that mass production needs mass consumption, and that needs steady jobs and incomes."},
+ {ph:"1944",pre:"In July 1944, representatives of 44 countries met at",post:"in New Hampshire, USA, to plan the post-war economy.",a:"Bretton Woods",w:"The conference at Bretton Woods set up the institutions and the system that followed."},
+ {ph:"1944",pre:"The",post:"was set up to deal with the external surpluses and deficits of its member countries.",a:"IMF",w:"The International Monetary Fund handles members' external surpluses and deficits."},
+ {ph:"1944",pre:"The",post:"(International Bank for Reconstruction and Development) was set up to finance post-war reconstruction.",a:"World Bank",w:"The World Bank financed reconstruction; the two together are the Bretton Woods twins."},
+ {ph:"The system",pre:"Under fixed exchange rates, national currencies were pegged to the",post:".",a:"US dollar",w:"Currencies were pegged to the US dollar."},
+ {ph:"The system",pre:"The dollar was in turn linked to",post:"at a fixed price.",a:"gold",w:"The dollar's link to gold at a fixed price anchored the system."},
+ {ph:"New states",pre:"Newly independent poor countries felt the IMF and World Bank were not meant for them and organised as the",post:", demanding a New International Economic Order.",a:"G-77",w:"The Group of 77 asked for control over resources, better market access and fairer raw material prices."},
+ {ph:"Change",pre:"In the 1960s the rising costs of US overseas involvement weakened the dollar, and from the mid-1970s",post:"exchange rates, decided by the market, came into use.",a:"floating",w:"Fixed rates collapsed; floating rates are set by the market."},
+ {ph:"Change",pre:"Industries shifted to low-wage Asian countries and",post:"increased their spread across the world.",a:"multinational companies",w:"MNCs spread as production moved to low-wage countries."},
+ {ph:"The 1990s",pre:"The former Soviet Union and its eastern European allies opened up, and",post:", India and Brazil began to open their economies, attracting investment with large labour forces and growing markets.",a:"China",w:"China, India and Brazil joined the world economy and integration deepened."}
+];
+var EXTRA=["mass production","fixed","Wall Street","silver"];
+var WHYX={"mass production":"Mass production is what the economy already had; the lesson was that it needs mass consumption to match.","fixed":"Fixed exchange rates were the Bretton Woods system itself; what replaced them in the mid-1970s was floating.","Wall Street":"Wall Street is the 1929 stock market crash, part of the Depression, not the 1944 conference.","silver":"Silver is from the pre-modern chapter section; the post-war dollar was linked to gold."};
+var fill=[], sel="", order=[];
+function shuffle(){ order=SL.map(function(s){return s.a;}).concat(EXTRA); for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;} }
+function used(t){return fill.indexOf(t)>=0;}
+function render(){
+  var pool=$("pool"); pool.innerHTML="";
+  order.forEach(function(t){
+    if(used(t)) return;
+    var b=document.createElement("button"); b.className="tk"+(sel===t?" sel":""); b.textContent=t;
+    b.onclick=function(){ sel=(sel===t?"":t); render(); }; pool.appendChild(b);
+  });
+  var ch=$("chain"); ch.innerHTML="";
+  var n=0;
+  SL.forEach(function(s,i){
+    var li=document.createElement("li"); var ok=!!fill[i]; if(ok){li.className="done";n++;}
+    var d=document.createElement("div"); d.className="dot"; d.textContent=ok?"✓":String(i+1); li.appendChild(d);
+    var c=document.createElement("div");
+    var ph=document.createElement("div"); ph.className="ph"; ph.textContent=s.ph; c.appendChild(ph);
+    var b=document.createElement("button"); b.className="slotbtn"+(ok?" ok":"");
+    b.setAttribute("aria-label","Gap "+(i+1)+": "+s.pre+" blank "+s.post);
+    b.appendChild(document.createTextNode(s.pre+" "));
+    var bl=document.createElement("span"); bl.className="blank"; bl.textContent= ok? s.a : "       "; b.appendChild(bl);
+    b.appendChild(document.createTextNode(" "+s.post));
+    b.onclick=function(){ drop(i); }; c.appendChild(b);
+    if(ok){ var w=document.createElement("div"); w.className="why"; w.textContent=s.w; c.appendChild(w); }
+    li.appendChild(c); ch.appendChild(li);
+  });
+  $("cnt").textContent="Filled "+n+" of "+SL.length;
+}
+function drop(i){
+  var m=$("msg");
+  if(fill[i]){ m.className="ok"; m.textContent="This gap is already filled."; return; }
+  if(!sel){ m.className="no"; m.textContent="First choose a term from the bank."; return; }
+  if(sel===SL[i].a){ fill[i]=sel; m.className="ok"; m.textContent="Yes. "+SL[i].w; sel=""; }
+  else {
+    var why= WHYX[sel] ? WHYX[sel] : "'"+sel+"' belongs elsewhere in the story: "+SL.filter(function(s){return s.a===sel;})[0].w;
+    m.className="no"; m.textContent="Not this gap. "+why;
+  }
+  render();
+  if(fill.filter(function(x){return x;}).length===SL.length){ m.className="ok"; m.textContent="Chain complete. Lessons from the inter-war years led to Bretton Woods, which led to a stable order; its end opened the way for floating rates, MNCs and new economies."; }
+}
+$("rs").onclick=function(){ fill=[]; sel=""; shuffle(); $("msg").textContent=""; render(); };
+shuffle(); render();
+quiz([
+  {q:"What was the job of the IMF?", opts:["To finance post-war reconstruction","To deal with the external surpluses and deficits of member countries","To set the price of salt","To run the G-77"], ans:1, why:"The World Bank financed reconstruction; the IMF dealt with members' external surpluses and deficits."},
+  {q:"Under the Bretton Woods system, what were currencies pegged to?", opts:["Silver","The US dollar, which was linked to gold at a fixed price","The Indian rupee","Each other by the market every day"], ans:1, why:"This was the fixed exchange rate system."},
+  {q:"Why did the Group of 77 (G-77) demand a New International Economic Order?", opts:["They felt the IMF and World Bank were not meant to help newly independent countries","They wanted fixed exchange rates to end","They wanted the Corn Laws back","They wanted a new telegraph"], ans:0, why:"They wanted real control of resources, better market access and fairer raw material prices."}
+]);
+</script>
+</body>
+</html>

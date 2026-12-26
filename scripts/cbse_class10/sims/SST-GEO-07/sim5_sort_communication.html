@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the channels of communication</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .cardx{border:2px solid var(--accent);border-radius:12px;padding:14px;text-align:center;background:var(--bg);margin:8px 0}
+  .cardx .nm{font-size:1.15rem;font-weight:700}.cardx .ds{font-size:.85rem;color:var(--muted)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .bins button{min-height:48px}
+  .fbk{min-height:3em;font-size:.88rem;margin-top:8px}.fbk .ok{color:var(--ok);font-weight:700}.fbk .no{color:var(--bad);font-weight:700}
+  .tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}
+  .tray div.b{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.82rem;min-height:70px}
+  .tray h4{margin:0 0 4px;font-size:.85rem}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:2px;background:var(--card);font-size:.78rem}
+  .stage button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .prog{font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the channels of communication</h1>
+  <p class="goal" id="goal">Sort ways of communicating into personal and mass communication, then sort postal items into first and second class mail.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row stage" role="group" aria-label="Round"><button id="r1" class="on" aria-pressed="true">Round 1: personal or mass?</button><button id="r2" aria-pressed="false">Round 2: first or second class mail?</button></div>
+    <p class="prog" id="prog" aria-live="polite"></p>
+    <div class="cardx"><div class="nm" id="nm"></div><div class="ds" id="ds"></div></div>
+    <div class="bins" id="bins" role="group" aria-label="Choose the group"></div>
+    <div class="fbk" id="fbk" aria-live="polite"></div>
+    <div class="tray" id="tray"></div>
+    <div class="row" style="margin-top:8px"><button id="reset">Restart this round</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Personal communication goes to a chosen person or a few; mass communication reaches many people at once.</li>
+      <li>The group boxes at the bottom fill as you sort, so you can compare them.</li>
+      <li>In Round 2, letters and cards are first class; book packets, registered newspapers and periodicals are second class.</li>
+      <li>Read the reason after every answer - it names the service.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var R={
+ 1:{bins:["Personal communication","Mass communication"],items:[
+  ["Letter",0,"A letter is meant for one person or a few, so it is personal."],["Telephone call",0,"A telephone connects two people: personal."],["Mobile phone",0,"A mobile call or message reaches a chosen person: personal."],["Email",0,"An email goes to the person you choose: personal."],
+  ["Radio programme (All India Radio / Akashvani)",1,"Radio broadcasts reach many people at once, in many languages."],["Television (Doordarshan)",1,"Doordarshan, one of the largest terrestrial networks, reaches a huge audience at once."],["Newspaper",1,"Newspapers and periodicals reach many readers, in many languages."],["Feature film",1,"Cinema reaches a large audience."],["Internet news website",1,"The internet is listed with mass communication: it reaches many people at once."]]},
+ 2:{bins:["First-class mail","Second-class mail"],items:[
+  ["Post card",0,"Cards and envelopes are treated as first-class mail."],["Envelope with a letter",0,"Cards and envelopes are first-class mail."],["Book packet",1,"Book packets, registered newspapers and periodicals are second-class mail."],["Registered newspaper",1,"Registered newspapers and periodicals are second-class mail."],["Periodical (magazine)",1,"Registered newspapers and periodicals are second-class mail."]]}
+};
+var rd=1, order=[], pos=0, score=0, bucket=[[],[]], locked=false;
+function setR(n){rd=n;$("r1").classList.toggle("on",n===1);$("r2").classList.toggle("on",n===2);$("r1").setAttribute("aria-pressed",n===1);$("r2").setAttribute("aria-pressed",n===2);start();}
+function start(){
+  var it=R[rd].items; order=[]; for(var i=0;i<it.length;i++) order.push(i);
+  var s=rd*5+3; for(var i=order.length-1;i>0;i--){s=(s*7+3)%(i+13);var j=s%(i+1);var t=order[i];order[i]=order[j];order[j]=t;}
+  pos=0; score=0; bucket=[[],[]]; locked=false; $("fbk").innerHTML="";
+  var b=$("bins"); b.innerHTML="";
+  R[rd].bins.forEach(function(n,i){var x=document.createElement("button");x.textContent=n;x.id="bin"+i;x.onclick=function(){place(i);};b.appendChild(x);});
+  show(); tray();
+}
+function show(){
+  var it=R[rd].items;
+  if(pos>=order.length){ $("nm").textContent="All sorted"; $("ds").textContent="You placed "+score+" of "+order.length+" correctly the first time."; $("prog").textContent=""; [0,1].forEach(function(i){$("bin"+i).disabled=true;}); return; }
+  $("nm").textContent=it[order[pos]][0]; $("ds").textContent="Which group does it belong to?"; $("prog").textContent="Item "+(pos+1)+" of "+order.length+" - correct so far: "+score;
+  [0,1].forEach(function(i){$("bin"+i).disabled=false;});
+}
+function place(i){
+  if(pos>=order.length) return; var it=R[rd].items[order[pos]], ok=it[1]===i;
+  if(ok){score++;}
+  bucket[it[1]].push(it[0]);
+  $("fbk").innerHTML="<span class='"+(ok?"ok":"no")+"'>"+(ok?"Correct.":"Not quite - it goes in "+R[rd].bins[it[1]]+".")+"</span> "+it[2];
+  pos++; show(); tray();
+}
+function tray(){
+  var t=$("tray"); t.innerHTML="";
+  R[rd].bins.forEach(function(n,i){var d=document.createElement("div");d.className="b";d.innerHTML="<h4></h4>";d.children[0].textContent=n;
+    bucket[i].forEach(function(x){var c=document.createElement("span");c.className="chip";c.textContent=x;d.appendChild(c);});t.appendChild(d);});
+}
+$("r1").onclick=function(){setR(1);}; $("r2").onclick=function(){setR(2);}; $("reset").onclick=start;
+start();
+
+quiz([
+ {
+  "q": "Which of these is mass communication?",
+  "opts": [
+   "A letter",
+   "A mobile phone call",
+   "Television or a newspaper",
+   "Email to a friend"
+  ],
+  "ans": 2,
+  "why": "Mass communication (radio, TV, newspapers, cinema, internet) reaches many people at once."
+ },
+ {
+  "q": "What was the six-digit PIN code introduced in 1972 for?",
+  "opts": [
+   "To make sorting of mail faster",
+   "To count mobile phones",
+   "To fix postage rates",
+   "To name villages"
+  ],
+  "ans": 0,
+  "why": "The Postal Index Number speeds up sorting."
+ },
+ {
+  "q": "Which pair is correct?",
+  "opts": [
+   "Cards and envelopes are second-class mail",
+   "Book packets and registered newspapers are second-class mail",
+   "Doordarshan is a radio channel",
+   "All India Radio is the national television channel"
+  ],
+  "ans": 1,
+  "why": "Cards and envelopes are first-class; book packets, registered newspapers and periodicals are second-class. Doordarshan is television."
+ }
+]);
+</script>
+</body>
+</html>

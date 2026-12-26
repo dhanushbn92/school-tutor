@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the AA proof</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#proof li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build a similarity proof</h1>
+<p class="goal" id="goal">Click the correct next statement to build the proof, step by step. Wrong statements are explained.</p>
+<div class="card">
+<h2>Try it</h2>
+<div class="row"><label for="ad">AD <input id="ad" type="number" min="1" max="20" value="3" style="width:64px;min-height:40px"></label><label for="ab">AB <input id="ab" type="number" min="2" max="40" value="8" style="width:64px;min-height:40px"></label><label for="bc">BC <input id="bc" type="number" min="1" max="60" value="12" style="width:64px;min-height:40px"></label><span style="font-size:.8rem;color:var(--muted)">(cm; AD must be less than AB)</span></div>
+<svg id="sv" class="stage" viewBox="0 0 400 190" role="img" aria-label="Triangle ABC with DE parallel to BC"></svg>
+<p>Given: DE is parallel to BC, D on AB and E on AC. Prove: triangle ADE ~ triangle ABC, and find DE.</p>
+<ol id="proof" style="min-height:40px"></ol>
+<div class="opts" id="pool" role="group" aria-label="Statements to choose from"></div>
+<p class="fb" id="fb" aria-live="polite"></p><button id="rs">Reset proof</button>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>A statement only fits when its reason is the right one: parallel lines give corresponding angles here.</li><li>Angle A is shared by both triangles, so two angle pairs are enough: AA.</li><li>The last line is calculated from your numbers: DE = BC x AD/AB.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var steps=[
+ "Since DE is parallel to BC and AB is a transversal, angle ADE = angle ABC (corresponding angles).",
+ "Since DE is parallel to BC and AC is a transversal, angle AED = angle ACB (corresponding angles).",
+ "Angle A is common to triangle ADE and triangle ABC.",
+ "Two angles of one triangle equal two angles of the other, so triangle ADE ~ triangle ABC by the AA criterion.",
+ "Corresponding sides are in proportion: AD/AB = AE/AC = DE/BC.",
+ "CALC"];
+var bad=[["Angle ADE = angle ACB, because they look alike.","D and C are not corresponding vertices (D corresponds to B), so these angles are not shown equal."],
+ ["AD = DB because D is the mid-point of AB.","Nothing in the problem says D is a mid-point; do not assume it."],
+ ["The triangles are congruent by SSS.","Only the angles are known to match; the sizes differ, so they are similar, not congruent."]];
+function nums(){var ad=+$("ad").value,ab=+$("ab").value,bc=+$("bc").value;return {ad:ad,ab:ab,bc:bc,ok:ad>0&&ab>ad&&bc>0};}
+function calc(){var n=nums();return n.ok?"So DE = BC x AD/AB = "+n.bc+" x "+n.ad+"/"+n.ab+" = "+(n.bc*n.ad/n.ab).toFixed(2)+" cm.":"Enter valid numbers (0 < AD < AB, BC > 0).";}
+function drawT(){var n=nums(),s=n.ok?n.ad/n.ab:0.4,A=[200,15],B=[40,170],C=[360,170],D=[A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s],E=[A[0]+(C[0]-A[0])*s,A[1]+(C[1]-A[1])*s];
+ $("sv").innerHTML='<polygon points="'+A+' '+B+' '+C+'" fill="#2563eb" fill-opacity=".1" stroke="#2563eb" stroke-width="2.5"/><line x1="'+D[0]+'" y1="'+D[1]+'" x2="'+E[0]+'" y2="'+E[1]+'" stroke="#16803c" stroke-width="4"/><g font-size="16" fill="currentColor"><text x="195" y="12">A</text><text x="22" y="182">B</text><text x="364" y="182">C</text><text x="'+(D[0]-20)+'" y="'+D[1]+'">D</text><text x="'+(E[0]+8)+'" y="'+E[1]+'">E</text></g>';}
+var prog=0;
+function pool(){var p=$("pool");p.innerHTML="";var list=[];steps.forEach(function(s,i){list.push({t:s==="CALC"?"Use the proportion to compute DE from the given lengths.":s,i:i});});bad.forEach(function(b,i){list.push({t:b[0],i:"b"+i});});
+ var perm=[3,7,0,8,5,2,6,1,4];perm.forEach(function(j){var c=list[j],used=typeof c.i==="number"&&c.i<prog;if(used)return;var b=document.createElement("button");b.className="opt";b.textContent=c.t;b.onclick=function(){pick(c.i);};p.appendChild(b);});}
+function pick(i){var f=$("fb");if(!nums().ok){f.className="fb no";f.textContent="Fix the numbers first.";return;}
+ if(i===prog){var li=document.createElement("li");li.textContent=steps[i]==="CALC"?calc():steps[i];$("proof").appendChild(li);prog++;f.className="fb ok";f.textContent=prog===steps.length?"Proof complete.":"Good. Now the next statement.";pool();}
+ else if(typeof i==="string"){f.className="fb no";f.textContent=bad[+i.slice(1)][1];}
+ else{f.className="fb no";f.textContent="True, but it does not come next: build the argument in order (angles first, then the criterion, then the ratio).";}}
+$("rs").onclick=function(){prog=0;$("proof").innerHTML="";$("fb").textContent="";pool();};
+["ad","ab","bc"].forEach(function(x){$(x).oninput=function(){drawT();$("rs").onclick();};});
+drawT();pool();
+quiz([{"q": "Why is angle ADE = angle ABC when DE is parallel to BC?", "opts": ["Corresponding angles on parallel lines", "They are vertically opposite", "Both are right angles", "AD = DB"], "ans": 0, "why": "AB cuts the parallels DE and BC, giving equal corresponding angles."}, {"q": "Triangles ADE and ABC share angle A. How many more equal angle pairs give AA?", "opts": ["None", "One", "Two", "Three"], "ans": 1, "why": "Two equal angle pairs are enough for AA; angle A is one, and ADE = ABC is the other."}, {"q": "AD = 3, AB = 8, BC = 12. DE = ?", "opts": ["4.5 cm", "32 cm", "8 cm", "9 cm"], "ans": 0, "why": "DE/BC = AD/AB, so DE = 12 x 3/8 = 4.5 cm."}]);
+</script>
+</body>
+</html>

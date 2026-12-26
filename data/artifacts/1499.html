@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link the Kodavus to their evidence</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cols{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px 18%}
+.cols button{text-align:left;font-weight:500;font-size:.85rem;width:100%}
+#lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node.sel{outline:3px solid var(--accent)}
+.node.linked{border-color:var(--accent)}
+.node.ok{background:var(--okbg);border-color:var(--ok)}
+.node.no{background:var(--badbg);border-color:var(--bad)}
+.col{display:grid;gap:8px;align-content:start}
+.res{font-size:.85rem;margin:3px 0}
+.res.ok{color:var(--ok)}.res.no{color:var(--bad)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Link the Kodavus to their evidence</h1>
+<p class="goal" id="goal">Connect each claim about the Kodavus to what the piece says, and tell proof from legend.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 8px;font-size:.9rem">The piece praises the Kodavus and backs it up with details. Tap a claim on the left, then the detail on the right that goes with it. Tap a linked claim again to remove its link. One right-hand card is a decoy.</p>
+<div class="cols" id="cols">
+ <svg id="lines" aria-hidden="true"></svg>
+ <div class="col" id="L"></div>
+ <div class="col" id="R"></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="primary" id="chk">Check links</button><button id="rst">Reset</button></div>
+<div id="res" aria-live="polite" style="margin-top:8px"></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>A blue line is your link; after Check it turns solid green when right and dashed red when wrong.</li><li>The decoy card claims proven history: the piece calls the origin story a belief.</li><li>Facts like firearms and generals are used as evidence for the word brave.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var L=[
+ "The right to carry firearms without a licence",
+ "General K. M. Cariappa",
+ "General K. S. Thimayya",
+ "Descended from Greeks or Arabs",
+ "Brave and hospitable"
+];
+var R=[
+ "A distinguished army chief from Coorg",
+ "A belief the piece passes on, not a proven fact",
+ "How the piece describes the people's character",
+ "Proven history that the piece confirms",
+ "A mark of their military history and the trust placed in them",
+ "The first Indian Commander-in-Chief of the Indian Army"
+];
+var ANS={0:4,1:5,2:0,3:1,4:2};
+var owner={}; Object.keys(ANS).forEach(function(k){owner[ANS[k]]=+k;});
+var link={}, sel=-1, graded=false, lb=[], rb=[];
+function build(){
+  var l=$("L"), r=$("R"); l.innerHTML=""; r.innerHTML=""; lb=[]; rb=[];
+  L.forEach(function(t,i){var b=document.createElement("button"); b.className="node"; b.textContent=t; b.onclick=function(){clickL(i);}; l.appendChild(b); lb.push(b);});
+  R.forEach(function(t,i){var b=document.createElement("button"); b.className="node"; b.textContent=t; b.onclick=function(){clickR(i);}; r.appendChild(b); rb.push(b);});
+  paint();
+}
+function clickL(i){
+  if(graded) return;
+  if(link[i]!==undefined && sel!==i){delete link[i]; sel=-1; paint(); return;}
+  sel=(sel===i)?-1:i; paint();
+}
+function clickR(j){
+  if(graded||sel<0) return;
+  Object.keys(link).forEach(function(k){if(link[k]===j) delete link[k];});
+  link[sel]=j; sel=-1; paint();
+}
+function paint(){
+  lb.forEach(function(b,i){b.className="node"+(sel===i?" sel":"")+(link[i]!==undefined?" linked":"");
+    b.setAttribute("aria-label",L[i]+(link[i]!==undefined?". Linked to: "+R[link[i]]:"")+(sel===i?". Selected":""));});
+  rb.forEach(function(b,j){var used=Object.keys(link).some(function(k){return link[k]===j;}); b.className="node"+(used?" linked":"");});
+  drawLines();
+}
+function drawLines(res){
+  var svg=$("lines"), box=$("cols").getBoundingClientRect(); svg.innerHTML="";
+  Object.keys(link).forEach(function(k){
+    var a=lb[k].getBoundingClientRect(), b=rb[link[k]].getBoundingClientRect();
+    var ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+    ln.setAttribute("x1",a.right-box.left); ln.setAttribute("y1",a.top+a.height/2-box.top);
+    ln.setAttribute("x2",b.left-box.left); ln.setAttribute("y2",b.top+b.height/2-box.top);
+    var good=graded&&ANS[k]===link[k], bad=graded&&ANS[k]!==link[k];
+    ln.setAttribute("stroke",good?"#16803c":bad?"#b42318":"#2563eb"); ln.setAttribute("stroke-width","3");
+    if(bad) ln.setAttribute("stroke-dasharray","6 4");
+    svg.appendChild(ln);
+  });
+}
+$("chk").onclick=function(){
+  var n=Object.keys(link).length, host=$("res"); host.innerHTML="";
+  if(n<L.length){host.textContent="Link all five claims first ("+n+" of 5 linked)."; return;}
+  graded=true; var ok=0;
+  L.forEach(function(t,i){
+    var p=document.createElement("div"); p.className="res";
+    if(link[i]===ANS[i]){ok++; p.classList.add("ok"); lb[i].classList.add("ok"); rb[link[i]].classList.add("ok"); p.textContent="Right: "+t+" goes with \""+R[link[i]]+"\".";}
+    else{
+      p.classList.add("no"); lb[i].classList.add("no"); rb[link[i]].classList.add("no");
+      var j=link[i], why;
+      if(j===3) why="The piece does not confirm the origin story; it is a belief or legend, not proof.";
+      else if(owner[j]!==undefined) why="That card belongs with \""+L[owner[j]]+"\".";
+      p.textContent="Not quite: "+t+" does not go with \""+R[j]+"\". "+why+" Correct match: \""+R[ANS[i]]+"\".";
+    }
+    host.appendChild(p);
+  });
+  var s=document.createElement("div"); s.className="res "+(ok===5?"ok":"no"); s.style.fontWeight="700"; s.textContent=ok+" of 5 correct."; host.appendChild(s);
+  drawLines();
+};
+$("rst").onclick=function(){link={};sel=-1;graded=false;$("res").innerHTML="";build();};
+window.addEventListener("resize",drawLines);
+build();
+
+quiz([{"q": "Why does the writer mention the right to carry firearms without a licence?", "opts": ["To warn visitors of danger", "To show the Kodavus' martial history and the trust placed in them", "To describe a festival", "To compare Coorg with Goa"], "ans": 1, "why": "It is evidence for the claim of bravery: a privilege linked to their history of military service."}, {"q": "How does the piece treat the idea that the Kodavus came from Greeks or Arabs?", "opts": ["As proven history", "As a belief or legend, not proof", "As a joke about visitors", "It does not mention it"], "ans": 1, "why": "It is presented as a tradition or legend, so a careful reader keeps it apart from fact."}, {"q": "Cariappa and Thimayya are mentioned mainly to", "opts": ["show that great army leaders came from this brave community", "explain how coffee is grown", "describe the river Kaveri", "show Portuguese influence"], "ans": 0, "why": "Two famous soldiers from Coorg support the description of the Kodavus as a martial people."}]);
+</script>
+</body>
+</html>

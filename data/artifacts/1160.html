@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant movement lab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin:6px 0}
+.sel button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--bg)}
+.sel button{text-align:left;font-weight:500}
+select{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
+.form div{display:flex;flex-direction:column;gap:2px}
+.msg{min-height:3.2em;font-size:.92rem;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.obs{font-size:.92rem;border-left:4px solid var(--accent);padding:4px 10px;background:var(--bg);margin:8px 0;min-height:3.4em}
+.lab{font-size:15px;fill:var(--ink)}
+.stem{fill:none;stroke:#3f9d4b;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.root{fill:none;stroke:#b98a55;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Plant movement lab</h1>
+  <p class="goal" id="goal">Run six plant experiments, watch the shoot, root, tendril or leaf respond, and decide whether each movement is tropic or nastic and which stimulus causes it.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px"><b>Step 1.</b> Choose an experiment.</p>
+    <div class="sel" id="sel" role="group" aria-label="Choose an experiment"></div>
+    <p class="goal" style="margin:8px 0 6px"><b>Step 2.</b> Run it (or drag the time slider) and watch the plant.</p>
+    <svg class="stage" id="sv" viewBox="0 0 600 320" role="img" aria-label="Picture of the chosen plant experiment, changing with time"></svg>
+    <div class="row"><button type="button" class="primary" id="run">Run</button><button type="button" id="rst">Reset</button>
+      <label for="tm">Time: <span class="readout" id="tv">0</span>%</label></div>
+    <input id="tm" type="range" min="0" max="100" step="1" value="0" aria-label="Time passed in the experiment, percent">
+    <div class="obs" id="obs" aria-live="polite"></div>
+    <p class="goal" style="margin:8px 0 6px"><b>Step 3.</b> Say what kind of movement it is.</p>
+    <div class="form">
+      <div><label for="f1">Is it a tropic or a nastic movement?</label><select id="f1"><option value="">Choose...</option><option value="tropic">Tropic (growth, direction set by the stimulus)</option><option value="nastic">Nastic (no growth, direction not set by the stimulus)</option></select></div>
+      <div><label for="f2">What is the stimulus?</label><select id="f2"><option value="">Choose...</option><option value="light">Light</option><option value="gravity">Gravity</option><option value="water">Water</option><option value="touch">Touch</option><option value="chemicals">Chemicals</option></select></div>
+      <div><label for="f3">Towards or away from the stimulus?</label><select id="f3"><option value="">Choose...</option><option value="pos">Towards it: positive</option><option value="neg">Away from it: negative</option><option value="mix">Shoot and root respond oppositely</option><option value="na">Not applicable (nastic)</option></select></div>
+      <div><label for="f4">Name it</label><select id="f4"><option value="">Choose...</option><option value="photo">Phototropism</option><option value="geo">Geotropism</option><option value="hydro">Hydrotropism</option><option value="chemo">Chemotropism</option><option value="thigmo">Thigmotropism</option><option value="nastic">Nastic movement (not a tropism)</option></select></div>
+    </div>
+    <div class="row"><button type="button" class="primary" id="chk">Check my answer</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In the light experiment the shoot bends towards the light, and the dots show more auxin on the shady side than on the lit side.</li>
+      <li>The root bends away from light, but down with gravity and towards water: the same organ can respond in different ways to different stimuli.</li>
+      <li>When the seedling is laid on its side, the shoot turns up and the root turns down at the same time: opposite responses to gravity.</li>
+      <li>The touch-me-not folds within seconds without any growth. Its direction does not depend on where the touch comes from, so it is nastic, not tropic.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var NS="http://www.w3.org/2000/svg", D=Math.PI/180;
+var X=[
+ {n:"Shoot in one-sided light",k:"tropic",s:"light",d:"pos",nm:"photo",why:"Light falls from one side. Auxin made at the tip moves to the shady side, those cells elongate more, so the shoot bends towards the light: positive phototropism."},
+ {n:"Root in one-sided light",k:"tropic",s:"light",d:"neg",nm:"photo",why:"Roots bend away from light: negative phototropism. The movement is by growth and its direction depends on the direction of the light."},
+ {n:"Seedling laid on its side",k:"tropic",s:"gravity",d:"mix",nm:"geo",why:"Shoots grow upwards (negative geotropism) and roots grow downwards (positive geotropism): the stimulus is gravity."},
+ {n:"Root near a wet patch",k:"tropic",s:"water",d:"pos",nm:"hydro",why:"A root grows towards a source of water: positive hydrotropism."},
+ {n:"Pea tendril meets a support",k:"tropic",s:"touch",d:"pos",nm:"thigmo",why:"After touching the support, the touched side grows less and the far side grows faster, so the tendril curls round it: thigmotropism."},
+ {n:"Touch-me-not plant touched",k:"nastic",s:"touch",d:"na",nm:"nastic",why:"The leaf folds and droops quickly because cells of the leaf-joint lose water and turgor. There is no growth and the direction does not depend on the touch: a nastic movement."}
+];
+var cur=0, raf=null;
+function pts(x,y,a0,L,bend,pw,N){var r=[[x,y]],i,f,a,st=L/N;for(i=1;i<=N;i++){f=i/N;a=(a0+bend*Math.pow(f,pw))*D;x+=st*Math.cos(a);y+=st*Math.sin(a);r.push([x,y]);}return r;}
+function path(p){return "M"+p.map(function(q){return q[0].toFixed(1)+" "+q[1].toFixed(1);}).join(" L");}
+function rays(side){var s="";for(var i=0;i<4;i++){var y=40+i*38;s+='<line x1="'+(side>0?560:40)+'" y1="'+y+'" x2="'+(side>0?470:130)+'" y2="'+(y+34)+'" stroke="#f59e0b" stroke-width="4"/>';}
+  return s+'<circle cx="'+(side>0?575:25)+'" cy="40" r="24" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><text class="lab" x="'+(side>0?520:50)+'" y="26">Light</text>';}
+function dotsAt(p,i0,i1,off,n,col){var s="",k;for(k=0;k<n;k++){var i=Math.round(i0+(i1-i0)*(n===1?0:k/(n-1)));var a=p[i],b=p[Math.min(i+1,p.length-1)];var dx=b[0]-a[0],dy=b[1]-a[1],l=Math.sqrt(dx*dx+dy*dy)||1;
+  var nx=-dy/l,ny=dx/l;var jitter=(k%2?5:-5);s+='<circle cx="'+(a[0]+nx*off+dx/l*jitter).toFixed(1)+'" cy="'+(a[1]+ny*off+dy/l*jitter).toFixed(1)+'" r="3.6" fill="#7c3aed"/>';}return s;}
+function scene(t){
+  var s="",p,e=cur,b;
+  if(e===0){
+    b=55*t; p=pts(300,230,-90,150+20*t,b,1.6,26);
+    s+='<rect x="0" y="230" width="600" height="90" fill="#8b6b4a" opacity=".55"/>'+rays(1);
+    s+='<path class="stem" d="'+path(p)+'"/><ellipse cx="'+p[26][0].toFixed(1)+'" cy="'+p[26][1].toFixed(1)+'" rx="22" ry="9" fill="#3f9d4b" transform="rotate('+(-90+b)+' '+p[26][0].toFixed(1)+' '+p[26][1].toFixed(1)+')"/>';
+    var nL=Math.round(5+7*t), nR=Math.max(1,Math.round(5-4*t));
+    s+=dotsAt(p,8,20,-14,nL,0)+dotsAt(p,8,20,14,nR,0);
+    s+='<text class="lab" x="30" y="150">Shady side: more auxin ('+nL+' dots)</text><text class="lab" x="30" y="172">Lit side: less auxin ('+nR+' dots)</text>';
+    s+='<text class="lab" x="30" y="300" style="fill:#fff">Purple dots = auxin (schematic)</text>';
+    return {svg:s,obs:"Bend of the shoot tip: "+b.toFixed(0)+" degrees towards the light. Auxin dots: "+nL+" on the shady (left) side and "+nR+" on the lit (right) side, so the shady cells elongate more."};
+  }
+  if(e===1){
+    b=40*t; p=pts(300,60,90,190,b,1.5,26);
+    s+=rays(1)+'<rect x="270" y="30" width="60" height="34" rx="6" fill="#3f9d4b"/><text class="lab" x="340" y="52">seed and shoot above</text>';
+    s+='<path class="root" d="'+path(p)+'"/>';
+    return {svg:s,obs:"The root tip turns "+b.toFixed(0)+" degrees away from the light (light comes from the right), so the root bends to the left: negative phototropism."};
+  }
+  if(e===2){
+    var bs=-80*t, br=-80*t;
+    p=pts(300,170,0,170,bs,1.4,26); var q=pts(300,170,180,140,br,1.4,26);
+    s+='<circle cx="300" cy="170" r="14" fill="#a16207" stroke="#451a03" stroke-width="2"/><path class="stem" d="'+path(p)+'"/><path class="root" d="'+path(q)+'"/>';
+    s+='<line x1="540" y1="80" x2="540" y2="170" stroke="var(--ink)" stroke-width="4"/><path d="M540 178 l-9 -14 h18z" fill="var(--ink)"/><text class="lab" x="470" y="70">Gravity</text>';
+    s+='<text class="lab" x="400" y="300">Shoot (green) , root (brown)</text>';
+    return {svg:s,obs:"Shoot turned "+(-bs).toFixed(0)+" degrees upwards (away from gravity) and root turned "+(-br).toFixed(0)+" degrees downwards (towards gravity)."};
+  }
+  if(e===3){
+    b=48*t; p=pts(330,50,90,230,b,1.3,26);
+    s+='<ellipse cx="110" cy="240" rx="90" ry="48" fill="#60a5fa" opacity=".55" stroke="#1d4ed8" stroke-width="2"/><text class="lab" x="62" y="245">Wet patch</text>';
+    s+='<rect x="300" y="24" width="60" height="30" rx="6" fill="#3f9d4b"/><path class="root" d="'+path(p)+'"/>';
+    return {svg:s,obs:"The root has turned "+b.toFixed(0)+" degrees towards the wet patch on the left: positive hydrotropism."};
+  }
+  if(e===4){
+    var n=2.5*Math.max(0,(t-0.3)/0.7);
+    s+='<rect x="400" y="20" width="14" height="290" rx="4" fill="#9ca3af" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="425" y="40">Support</text>';
+    var P=[[110,260],[160,240],[230,220]];
+    var reach=Math.min(1,t/0.3); var tipx=230+ (402-230)*reach;
+    var d="M110 270 L160 250 L230 232";
+    if(t<=0.3){d+=" L"+tipx.toFixed(1)+" "+(232-(232-205)*reach).toFixed(1);}
+    else{d+=" L402 205"; var m=Math.round(n*24),i;for(i=1;i<=m;i++){var ph=i/24*2*Math.PI*1;var xx=407+18*Math.sin(ph*1.0+Math.PI);d+=" L"+xx.toFixed(1)+" "+(205-i*3.2).toFixed(1);}}
+    s+='<path class="stem" style="stroke:#16a34a;stroke-width:6" d="'+d+'"/><text class="lab" x="40" y="300">Pea plant (tendril in green)</text>';
+    return {svg:s,obs:t<=0.3?"The tendril is growing towards the support and has not touched it yet.":"After touching, the tendril has made about "+n.toFixed(1)+" turns round the support. The side touching the support grows less and the far side grows faster."};
+  }
+  var fold=Math.min(1,t/0.35);
+  var ang=(25+ (-25-75)*fold)*D;
+  s+='<line x1="300" y1="300" x2="300" y2="120" stroke="#3f9d4b" stroke-width="10" stroke-linecap="round"/>';
+  [-1,1].forEach(function(sd){
+    var bx=300,by=135,ex=bx+sd*130*Math.cos(ang),ey=by-130*Math.sin(ang);
+    s+='<line x1="'+bx+'" y1="'+by+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="#3f9d4b" stroke-width="6" stroke-linecap="round"/>';
+    for(var k=1;k<=6;k++){var f=k/6.6,px=bx+(ex-bx)*f,py=by+(ey-by)*f;var sp=(1-fold)*16+1.5;
+      s+='<line x1="'+px.toFixed(1)+'" y1="'+(py-sp).toFixed(1)+'" x2="'+px.toFixed(1)+'" y2="'+(py+sp).toFixed(1)+'" stroke="#22c55e" stroke-width="5" stroke-linecap="round"/>';}
+    s+='<circle cx="'+bx+'" cy="'+by+'" r="'+(10-4*fold).toFixed(1)+'" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>';
+  });
+  s+='<text class="lab" x="330" y="108">Leaf-joint cells (blue): '+(fold<0.5?"full of water":"lost water")+'</text><text class="lab" x="30" y="30">&#9757; touch</text>';
+  return {svg:s,obs:"Leaf folded "+(fold*100).toFixed(0)+" percent. The cells of the leaf-joint lose water and turgor, so the leaf droops. No growth is involved, so it takes only seconds."};
+}
+function draw(){
+  var t=(+$("tm").value)/100; $("tv").textContent=$("tm").value;
+  var r=scene(t); $("sv").innerHTML=r.svg; $("obs").textContent=r.obs;
+}
+var sel=$("sel");
+X.forEach(function(x,i){var b=document.createElement("button");b.type="button";b.textContent=x.n;b.setAttribute("aria-pressed",i===0?"true":"false");
+  b.onclick=function(){cur=i;stop();$("tm").value=0;for(var j=0;j<sel.children.length;j++)sel.children[j].setAttribute("aria-pressed",j===i?"true":"false");["f1","f2","f3","f4"].forEach(function(id){$(id).value="";});$("msg").textContent="";$("msg").className="msg";draw();};
+  sel.appendChild(b);});
+function stop(){if(raf){cancelAnimationFrame(raf);raf=null;}}
+$("run").onclick=function(){
+  stop(); var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){$("tm").value=100;draw();return;}
+  $("tm").value=0; var t0=null;
+  function f(ts){if(t0===null)t0=ts;var u=Math.min(1,(ts-t0)/4500);$("tm").value=Math.round(u*100);draw();if(u<1)raf=requestAnimationFrame(f);else raf=null;}
+  raf=requestAnimationFrame(f);
+};
+$("rst").onclick=function(){stop();$("tm").value=0;draw();};
+$("tm").addEventListener("input",function(){stop();draw();});
+$("chk").onclick=function(){
+  var x=X[cur], a=[$("f1").value,$("f2").value,$("f3").value,$("f4").value], m=$("msg");
+  if(a.indexOf("")>=0){m.className="msg no";m.textContent="Answer all four questions first.";return;}
+  var c=[a[0]===x.k,a[1]===x.s,a[2]===x.d,a[3]===x.nm], n=0;c.forEach(function(v){if(v)n++;});
+  if(n===4){m.className="msg ok";m.textContent="All correct. "+x.why;}
+  else{var w=[];if(!c[0])w.push("tropic or nastic");if(!c[1])w.push("the stimulus");if(!c[2])w.push("the direction");if(!c[3])w.push("the name");
+    m.className="msg no";m.textContent=n+" of 4 right. Look again at "+w.join(", ")+". Hint: a movement by growth whose direction follows the stimulus is tropic; a quick movement from loss of water is nastic. "+x.why;}
+};
+draw();
+quiz([
+ {q:"A shoot bends towards a window. What is the reason?", opts:["Auxin collects on the lit side and slows growth there","Auxin collects on the shady side and makes those cells grow longer","The shoot loses water on the lit side","Roots pull the shoot towards the light"], ans:1, why:"Auxin moves to the shady side, those cells elongate more, and the shoot bends towards the light."},
+ {q:"The leaves of a touch-me-not fold when touched. This movement is...", opts:["Phototropism","Geotropism","A tropic movement caused by growth","A nastic movement caused by loss of turgor"], ans:3, why:"The folding is quick, needs no growth and does not depend on the direction of the touch, so it is nastic."},
+ {q:"Roots grow down into the soil whatever the position of the seed. This is...", opts:["Positive geotropism","Negative geotropism","Positive phototropism","Hydrotropism"], ans:0, why:"Roots grow towards gravity, which is positive geotropism."}
+]);
+
+</script>
+</body>
+</html>

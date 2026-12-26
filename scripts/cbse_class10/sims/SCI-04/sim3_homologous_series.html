@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore hydrocarbon series</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.kv{border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.kv small{display:block;color:var(--muted);font-size:.75rem}
+.kv b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.cap{font-size:.85rem;color:var(--muted);margin:4px 0 8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Explore hydrocarbon series</h1>
+  <p class="goal" id="goal">Change the number of carbon atoms in alkanes, alkenes and alkynes to see formulae, masses and isomers follow the general formulae.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="seg" id="series" role="group" aria-label="Choose a series"></div>
+    <label for="n">Number of carbon atoms, n: <span class="readout" id="nv">4</span></label>
+    <input id="n" type="range" min="1" max="10" step="1" value="4" aria-label="Number of carbon atoms">
+    <div class="grid" id="grid"></div>
+    <svg id="chain" class="stage" viewBox="0 0 600 120" role="img" aria-label="Carbon chain drawn for the chosen compound"></svg>
+    <p class="cap" id="cap"></p>
+    <svg id="plot" class="stage" viewBox="0 0 600 246" role="img" aria-label="Graph of molecular mass against number of carbon atoms"></svg>
+    <p class="cap">Graph of molecular mass (u) against n. Filled dot: your choice. Fainter dots: the other series.</p>
+    <div id="isobox" style="display:none">
+      <h2 style="font-size:.95rem;margin:8px 0">Structural isomers of this alkane</h2>
+      <div class="seg" id="isobtn" role="group" aria-label="Choose an isomer"></div>
+      <svg id="iso" class="stage" viewBox="0 0 600 170" role="img" aria-label="Skeleton of the chosen isomer"></svg>
+      <p class="cap" id="isocap"></p>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Formula and mass are computed from CnH2n+2, CnH2n and CnH2n-2, so they change with every step of the slider.</li>
+      <li>Each step adds one CH2 unit and the mass always rises by 14 u: the graph is a straight line.</li>
+      <li>Alkenes and alkynes start at 2 carbons because a double or triple bond needs two carbons.</li>
+      <li>At n = 4 and n = 5 you can see the different isomers: same formula, different skeleton.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg";
+var S={alk:{n:"Alkane",min:1,order:1},ene:{n:"Alkene",min:2,order:2},yne:{n:"Alkyne",min:2,order:3}};
+var cur="alk", ISO=[1,1,1,2,3,5,9,18,35,75];
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+function sub(s){return String(s).replace(/\d/g,function(d){return String.fromCharCode(8320+(+d));});}
+function hCount(t,n){return t==="alk"?2*n+2:t==="ene"?2*n:2*n-2;}
+function mass(t,n){return 12*n+hCount(t,n);}
+function pairs(t,n){return hCount(t,n)+(n-1)+(S[t].order-1);}
+function formula(t,n){var h=hCount(t,n);return "C"+(n>1?n:"")+"H"+h;}
+function gname(t,n){var r=["","meth","eth","prop","but","pent","hex","hept","oct","non","dec"][n];return r+(t==="alk"?"ane":t==="ene"?"ene":"yne");}
+function mk(){
+  var sb=$("series"); sb.innerHTML="";
+  Object.keys(S).forEach(function(k){var b=document.createElement("button");b.textContent=S[k].n+"s ("+(k==="alk"?"CnH2n+2":k==="ene"?"CnH2n":"CnH2n-2").replace(/n/g,"n")+")";b.setAttribute("aria-pressed",k===cur);b.onclick=function(){cur=k;upd();};sb.appendChild(b);});
+}
+function upd(){
+  mk();
+  var sl=$("n"); var mn=S[cur].min; sl.min=mn; if(+sl.value<mn)sl.value=mn;
+  var n=+sl.value; $("nv").textContent=n;
+  var m=mass(cur,n), prev=n>S[cur].min?mass(cur,n-1):null;
+  var g=$("grid"); g.innerHTML="";
+  [["Name",gname(cur,n)],["Molecular formula",sub(formula(cur,n))],["Molecular mass",m+" u"],["Step from previous member",prev===null?"first member":"+"+(m-prev)+" u (a CH2 unit)"],["Shared electron pairs",pairs(cur,n)],["Structural isomers (alkanes)",cur==="alk"?ISO[n-1]:"not counted here"]].forEach(function(kv){
+    var d=document.createElement("div");d.className="kv";d.innerHTML="<small>"+kv[0]+"</small><b></b>";d.lastChild.textContent=kv[1];g.appendChild(d);});
+  drawChain(n); drawPlot(n); isoInit(n);
+}
+function drawChain(n){
+  var s=$("chain"); s.innerHTML="";
+  var sp=520/Math.max(n-1,1), x0=n===1?300:40+ (0);
+  var pts=[];for(var i=0;i<n;i++){pts.push([n===1?300:40+i*sp*(n>1?1:0)+ (n>1?0:0),(i%2?78:42)]);}
+  if(n>1){for(var i=0;i<n;i++)pts[i][0]=40+i*(520/(n-1));}
+  var ords=[];for(var i=0;i<n-1;i++)ords.push(i===0?S[cur].order:1);
+  for(var i=0;i<n-1;i++){
+    var A=pts[i],B=pts[i+1],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),px=-dy/L,py=dx/L;
+    for(var k=0;k<ords[i];k++){var o=(k-(ords[i]-1)/2)*5;el(s,"line",{x1:A[0]+px*o,y1:A[1]+py*o,x2:B[0]+px*o,y2:B[1]+py*o,stroke:"var(--ink)","stroke-width":2.4});}
+  }
+  for(var i=0;i<n;i++){
+    var used=0;if(i>0)used+=ords[i-1];if(i<n-1)used+=ords[i];
+    var h=4-used;
+    el(s,"circle",{cx:pts[i][0],cy:pts[i][1],r:13,fill:"var(--accent)"});
+    var t=el(s,"text",{x:pts[i][0],y:pts[i][1]+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"var(--accent-ink)"});t.textContent="C";
+    var up=i%2?1:-1;
+    var t2=el(s,"text",{x:pts[i][0],y:pts[i][1]+(i%2?36:-20),"text-anchor":"middle","font-size":15,fill:"var(--ink)"});t2.textContent=h>0?"H"+(h>1?h:""):"";
+    if(h>1){t2.textContent="H"+String.fromCharCode(8320+h);}
+  }
+  $("cap").textContent="Each carbon makes four bonds in total; the label shows how many hydrogens are left on it. Total hydrogens: "+hCount(cur,n)+".";
+}
+function drawPlot(n){
+  var s=$("plot"); s.innerHTML="";
+  var X0=50,X1=580,Y0=200,Y1=15,MAXY=150;
+  function px(i){return X0+(i-1)*(X1-X0)/9;} function py(m){return Y0-(m/MAXY)*(Y0-Y1);}
+  el(s,"line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:"var(--muted)"});el(s,"line",{x1:X0,y1:Y0,x2:X0,y2:Y1,stroke:"var(--muted)"});
+  for(var i=1;i<=10;i++){var t=el(s,"text",{x:px(i),y:Y0+18,"text-anchor":"middle","font-size":14,fill:"var(--muted)"});t.textContent=i;}
+  [0,50,100,150].forEach(function(v){var t=el(s,"text",{x:X0-6,y:py(v)+5,"text-anchor":"end","font-size":14,fill:"var(--muted)"});t.textContent=v;el(s,"line",{x1:X0,y1:py(v),x2:X1,y2:py(v),stroke:"var(--line)"});});
+  var tx=el(s,"text",{x:315,y:242,"text-anchor":"middle","font-size":14,fill:"var(--muted)"});tx.textContent="n (carbon atoms)";
+  Object.keys(S).forEach(function(k){
+    var on=k===cur, pts=[];
+    for(var i=S[k].min;i<=10;i++)pts.push(px(i)+","+py(mass(k,i)));
+    el(s,"polyline",{points:pts.join(" "),fill:"none",stroke:on?"var(--accent)":"var(--muted)","stroke-width":on?2.5:1,opacity:on?1:.45});
+    for(var i=S[k].min;i<=10;i++){
+      if(on&&i===n)el(s,"circle",{cx:px(i),cy:py(mass(k,i)),r:8,fill:"var(--accent)",stroke:"var(--ink)","stroke-width":2});
+      else el(s,"circle",{cx:px(i),cy:py(mass(k,i)),r:on?3.5:2.5,fill:on?"var(--accent)":"var(--muted)",opacity:on?1:.5});
+    }
+  });
+}
+/* isomers: skeleton nodes and bonds, drawn in a plain way */
+var IS={4:[
+ {n:"butane",f:"CH3-CH2-CH2-CH3",p:[[120,100],[240,60],[360,100],[480,60]],e:[[0,1],[1,2],[2,3]]},
+ {n:"2-methylpropane",f:"CH3-CH(CH3)-CH3",p:[[200,110],[320,70],[440,110],[320,20]],e:[[0,1],[1,2],[1,3]]}],
+ 5:[
+ {n:"pentane",f:"CH3-CH2-CH2-CH2-CH3",p:[[80,100],[200,60],[320,100],[440,60],[540,100]],e:[[0,1],[1,2],[2,3],[3,4]]},
+ {n:"2-methylbutane",f:"CH3-CH(CH3)-CH2-CH3",p:[[100,100],[220,60],[340,100],[460,60],[220,12]],e:[[0,1],[1,2],[2,3],[1,4]]},
+ {n:"2,2-dimethylpropane",f:"CH3-C(CH3)2-CH3",p:[[200,115],[320,75],[440,115],[320,18],[200,35]],e:[[0,1],[1,2],[1,3],[1,4]]}]};
+var isoSel=0;
+function isoInit(n){
+  var box=$("isobox");
+  if(cur!=="alk"||!IS[n]){box.style.display="none";return;}
+  box.style.display="block"; if(isoSel>=IS[n].length)isoSel=0;
+  var bt=$("isobtn"); bt.innerHTML="";
+  IS[n].forEach(function(x,i){var b=document.createElement("button");b.textContent=x.n;b.setAttribute("aria-pressed",i===isoSel);b.onclick=function(){isoSel=i;isoInit(n);};bt.appendChild(b);});
+  var d=IS[n][isoSel], s=$("iso"); s.innerHTML="";
+  d.e.forEach(function(e){el(s,"line",{x1:d.p[e[0]][0],y1:d.p[e[0]][1],x2:d.p[e[1]][0],y2:d.p[e[1]][1],stroke:"var(--ink)","stroke-width":3});});
+  d.p.forEach(function(p,i){el(s,"circle",{cx:p[0],cy:p[1],r:14,fill:"var(--accent)"});var t=el(s,"text",{x:p[0],y:p[1]+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"var(--accent-ink)"});t.textContent="C";});
+  $("isocap").textContent=d.n+": "+d.f+" - the same formula "+sub(formula("alk",n))+" and mass "+mass("alk",n)+" u, but a different arrangement of carbon atoms (hydrogens not drawn).";
+}
+$("n").addEventListener("input",upd);
+upd();
+
+quiz([
+ {q:"What is the molecular formula of the alkane with 6 carbon atoms, and its mass?",opts:["C6H12, 84 u","C6H14, 86 u","C6H14, 84 u","C6H10, 82 u"],ans:1,why:"CnH2n+2 with n = 6 gives C6H14; mass = 6 x 12 + 14 x 1 = 86 u."},
+ {q:"Moving from one member of a homologous series to the next, the mass changes by:",opts:["12 u","16 u","14 u (a CH2 unit)","It varies randomly"],ans:2,why:"Successive members differ by CH2 = 12 + 2 = 14 u, so the graph is a straight line."},
+ {q:"Butane and 2-methylpropane are both C4H10. They are:",opts:["The same compound","Structural isomers with different properties","Members of different homologous series","Alkenes"],ans:1,why:"Same formula, different carbon arrangement: structural isomers (for example, different boiling points)."}
+]);
+</script>
+</body>
+</html>

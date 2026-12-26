@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>विधा और रचनाएँ पहचानो</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;margin:4px 6px 4px 0;text-align:left}
+  .chip.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+  .bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bin h3{font-size:.9rem;margin:0 0 6px}
+  .msg{font-size:.9rem;min-height:2.6em;margin:8px 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .bar{height:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+  .bar>div{height:100%;background:var(--accent);transition:width .4s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">विधा और रचनाएँ पहचानो</h1>
+  <p class="goal" id="goal">आत्मकथा, जीवनी और संस्मरण का भेद समझिए और मन्नू भंडारी की रचनाओं को उनकी श्रेणी में रखिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <div class="row" role="group" aria-label="खेल चुनिए">
+      <button id="m0" class="primary">विधा पहचानो</button>
+      <button id="m1">रचनाएँ पहचानो</button>
+      <button id="rs">फिर से शुरू</button>
+    </div>
+    <p class="msg" id="hint">पहले नीचे से एक कथन या नाम चुनिए, फिर उसकी सही श्रेणी वाले डिब्बे का बटन दबाइए।</p>
+    <div id="pool" role="group" aria-label="छाँटने की सामग्री"></div>
+    <div class="bins" id="bins"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <p class="readout" id="prog"></p>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice"><li>हर सही छँटाई के बाद डिब्बे में ✔ के साथ वाक्य जुड़ जाता है और गिनती बढ़ती है।</li><li>गलत डिब्बे पर संकेत मिलता है कि वह कथन किसका है और क्यों।</li><li>‘मैं’ में स्वयं कहना आत्मकथा की पहचान है; दूसरे का जीवन जीवनी है।</li><li>विधा और रचनाओं के दोनों खेल ‘फिर से शुरू’ से दोबारा खेले जा सकते हैं।</li></ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var SETS=[
+ {cats:["आत्मकथा","जीवनी","संस्मरण"],items:[
+  {t:"लेखक अपने जीवन की कहानी ‘मैं’ में स्वयं कहता है।",c:0,why:"उत्तम पुरुष में अपना जीवन स्वयं कहना आत्मकथा की पहचान है।"},
+  {t:"एक लेखक किसी और व्यक्ति के जीवन की कथा लिखता है।",c:1,why:"जीवन किसी और का है और लिखने वाला कोई अन्य है, इसलिए यह जीवनी है।"},
+  {t:"जीवन के किसी विशेष व्यक्ति या घटना को याद करके लिखना।",c:2,why:"किसी खास व्यक्ति या घटना की स्मृति संस्मरण कहलाती है।"},
+  {t:"लेखिका अपनी हीन भावना भी ईमानदारी से स्वीकारती हैं।",c:0,why:"अपनी कमज़ोरी खुद स्वीकारना आत्मकथा की सच्चाई की कसौटी है।"},
+  {t:"शीला अग्रवाल की स्मृतियों को विशेष रूप से याद करना।",c:2,why:"किसी विशेष व्यक्ति को याद करने में संस्मरण का रस आता है।"},
+  {t:"किसी महापुरुष का जीवन-चरित, तीसरे व्यक्ति के रूप में लिखा गया।",c:1,why:"स्वयं के बजाय दूसरे के जीवन की कथा जीवनी है।"}]},
+ {cats:["उपन्यास","कहानी-संग्रह","नाटक / आत्मकथा"],items:[
+  {t:"आपका बंटी",c:0,why:"‘आपका बंटी’ मन्नू भंडारी का उपन्यास है।"},
+  {t:"महाभोज",c:0,why:"‘महाभोज’ भी उनका उपन्यास है।"},
+  {t:"मैं हार गई",c:1,why:"यह उनका कहानी-संग्रह है।"},
+  {t:"एक प्लेट सैलाब",c:1,why:"यह भी कहानी-संग्रह है।"},
+  {t:"बिना दीवारों के घर",c:2,why:"यह नाटक-श्रेणी की रचना है।"},
+  {t:"एक कहानी यह भी",c:2,why:"यह उनकी आत्मकथा है, जिसका अंश हमारे पाठ में है।"}]}];
+var cur=0, sel=-1, placed=[], tries=0;
+function setMode(m){cur=m;sel=-1;placed=[];tries=0;
+ $("m0").className=m==0?"primary":"";$("m1").className=m==1?"primary":"";
+ $("msg").textContent="";$("msg").className="msg";render();}
+function render(){
+ var S=SETS[cur], pool=$("pool"), bins=$("bins"); pool.innerHTML="";bins.innerHTML="";
+ S.items.forEach(function(it,i){ if(placed.indexOf(i)>=0) return;
+  var b=document.createElement("button"); b.className="chip"+(sel===i?" sel":""); b.textContent=it.t;
+  b.setAttribute("aria-pressed",sel===i?"true":"false");
+  b.onclick=function(){sel=i;render();}; pool.appendChild(b);});
+ S.cats.forEach(function(c,k){
+  var d=document.createElement("div"); d.className="bin";
+  var h=document.createElement("h3"); h.textContent=c; d.appendChild(h);
+  var go=document.createElement("button"); go.textContent="यहाँ रखें: "+c; go.className="primary";
+  go.onclick=function(){drop(k);}; d.appendChild(go);
+  S.items.forEach(function(it,i){ if(placed.indexOf(i)>=0 && it.c===k){
+   var p=document.createElement("div"); p.className="chip done"; p.style.padding="4px 8px"; p.style.fontSize=".85rem"; p.textContent="✔ "+it.t; d.appendChild(p);}});
+  bins.appendChild(d);});
+ $("prog").textContent="सही छँटे: "+placed.length+" / "+S.items.length+"   (कोशिशें: "+tries+")";
+ if(placed.length===S.items.length){$("msg").textContent="बहुत बढ़िया, सब सही छँट गए।";$("msg").className="msg ok";}
+}
+function drop(k){
+ var S=SETS[cur], m=$("msg");
+ if(sel<0){m.textContent="पहले ऊपर से कोई कथन या नाम चुनिए।";m.className="msg no";return;}
+ var it=S.items[sel]; tries++;
+ if(it.c===k){placed.push(sel);m.textContent="सही। "+it.why;m.className="msg ok";sel=-1;}
+ else{m.textContent="अभी नहीं। यह ‘"+S.cats[k]+"’ नहीं है। संकेत: "+it.why;m.className="msg no";}
+ render();
+}
+$("m0").onclick=function(){setMode(0);};$("m1").onclick=function(){setMode(1);};$("rs").onclick=function(){setMode(cur);};
+setMode(0);
+
+quiz([
+ {q:"‘एक कहानी यह भी’ को आत्मकथा क्यों कहा जाता है?",opts:["क्योंकि इसे किसी और ने लिखा है","क्योंकि लेखिका अपने ही जीवन की बातें ‘मैं’ में कहती हैं","क्योंकि इसमें केवल शीला अग्रवाल का जीवन है","क्योंकि यह एक उपन्यास है"],ans:1,why:"आत्मकथा में लेखक स्वयं उत्तम पुरुष में अपना जीवन कहता है।"},
+ {q:"जीवनी और आत्मकथा में मुख्य अंतर क्या है?",opts:["जीवनी हमेशा छोटी होती है","जीवनी में कोई अन्य लेखक किसी और का जीवन लिखता है","जीवनी में कल्पना ही होती है","कोई अंतर नहीं है"],ans:1,why:"जीवनी में लिखने वाला और जिसका जीवन है, दोनों अलग होते हैं।"},
+ {q:"‘आपका बंटी’ मन्नू भंडारी की किस प्रकार की रचना है?",opts:["आत्मकथा","नाटक","उपन्यास","कहानी-संग्रह"],ans:2,why:"‘आपका बंटी’ उनका उपन्यास है।"}]);
+</script>
+</body>
+</html>

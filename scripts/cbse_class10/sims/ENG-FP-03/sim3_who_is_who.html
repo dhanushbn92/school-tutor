@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Actions to Characters</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .nd{cursor:pointer}.nd:focus-visible rect{stroke:var(--accent);stroke-width:4}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link Actions to Characters</h1>
+  <p class="goal" id="goal">Draw links from eight actions and traits to Ausable, Fowler or Max, and learn the reason behind each.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">Click an action or trait on the left, then the character it belongs to on the right. A line is drawn; green means correct.</p>
+    <svg id="stage" class="stage" viewBox="0 0 640 420" role="img" aria-label="Eight actions on the left to connect to Ausable, Fowler or Max on the right"></svg>
+    <p class="fb" id="f3" aria-live="polite" style="min-height:2.6em">Choose an item on the left.</p>
+    <div class="row"><button id="rs">Reset</button><span class="readout" id="sc">0 of 8 linked correctly</span></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Green solid lines are correct; red dashed lines are wrong and the message names the right character.</li>
+      <li>Notice that three actions point to Ausable but they show different things: mind, calm and planning.</li>
+      <li>Fowler's three links trace his arc: let down, helpless, then admiring.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var C=["Ausable","Fowler","Max"];
+var I=[
+ ["Looks sluggish and sleepy but thinks fast",0,"Ausable's lazy surface hides a sharp, shrewd mind."],
+ ["Keeps his voice level with a pistol pointed at him",0,"His calm is part of the trick; a relaxed speaker is believed."],
+ ["Expects a thrilling spy and is first let down",1,"Fowler is the romantic young writer who judges by appearance."],
+ ["Frightened and helpless, can only watch",1,"Fowler is an observer, not a participant."],
+ ["Ends up admiring the calm, clever agent",1,"His arc runs from disappointment to admiration."],
+ ["Enters with a pass-key and holds a pistol",2,"Max is the armed rival, the uninvited midnight visitor."],
+ ["Trusts what he cannot check and panics at the knock",2,"Max reacts while Ausable thinks; he lacks presence of mind."],
+ ["Ordered wine and glasses, giving a reason for the knock",0,"Ausable used the ordered wine to make the bluff convincing."]];
+var link={}, cur=null, svg=$("stage"), NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function words(t,n){var w=t.split(" "),l1="",l2="";w.forEach(function(x){if((l1+" "+x).length<=n&&!l2)l1=(l1+" "+x).trim();else l2=(l2+" "+x).trim();});return [l1,l2];}
+function draw(){svg.innerHTML="";
+ I.forEach(function(it,i){var y=8+i*50;var g=el("g",{"class":"nd",tabindex:"0",role:"button","aria-label":"Action: "+it[0]},svg);
+  var st=link[i]!==undefined?(link[i]===it[1]?"#16803c":"#b42318"):"#5b6b7d";
+  el("rect",{x:6,y:y,width:360,height:42,rx:8,fill:cur===i?"#dbeafe":"#ffffff",stroke:cur===i?"#2563eb":st,"stroke-width":cur===i?3:2},g);
+  var w=words(it[0],46);var t=el("text",{x:14,y:y+18,"font-size":13,fill:"#14202e"},g);t.textContent=w[0];
+  var t2=el("text",{x:14,y:y+35,"font-size":13,fill:"#14202e"},g);t2.textContent=w[1];
+  var mark=el("text",{x:350,y:y+26,"font-size":18,"text-anchor":"end",fill:st},g);mark.textContent=link[i]===undefined?"":(link[i]===it[1]?"✓":"✗");
+  function go(){cur=i;$("f3").className="fb";$("f3").textContent="Now choose a character for: "+it[0];draw();}
+  g.addEventListener("click",go);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
+ C.forEach(function(c,k){var y=40+k*120;var g=el("g",{"class":"nd",tabindex:"0",role:"button","aria-label":"Character: "+c},svg);
+  el("rect",{x:470,y:y,width:160,height:56,rx:10,fill:"#2563eb"},g);var t=el("text",{x:550,y:y+35,"font-size":20,"font-weight":700,"text-anchor":"middle",fill:"#ffffff"},g);t.textContent=c;
+  function go(){assign(k);}g.addEventListener("click",go);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
+ for(var i2 in link){var yy=29+i2*50,k2=link[i2],ok=link[i2]===I[i2][1];el("line",{x1:366,y1:yy,x2:470,y2:68+k2*120,stroke:ok?"#16803c":"#b42318","stroke-width":3,"stroke-dasharray":ok?"0":"6 5"},svg);}}
+function assign(k){var f=$("f3");if(cur===null){f.className="fb";f.textContent="Choose an item on the left first.";return;}
+ var it=I[cur];link[cur]=k;
+ if(k===it[1]){f.className="fb ok";f.textContent="Correct: "+C[k]+". "+it[2];}
+ else{f.className="fb no";f.textContent="Not "+C[k]+". It is "+C[it[1]]+". "+it[2];}
+ cur=null;var c=0;I.forEach(function(x,i){if(link[i]===x[1])c++;});$("sc").textContent=c+" of 8 linked correctly"+(c===8?" - all linked!":"");draw();}
+$("rs").onclick=function(){link={};cur=null;$("f3").className="fb";$("f3").textContent="Choose an item on the left.";$("sc").textContent="0 of 8 linked correctly";draw();};
+draw();
+
+quiz([
+ {q:"Which phrase suits Max best in an exam answer?", opts:["He was stupid","He was overconfident and lacked presence of mind when his plan met a surprise","He was brave and calm","He was a harmless waiter"], ans:1, why:"The chapter advises against calling Max stupid; he was armed and determined but easily deceived."},
+ {q:"What is Fowler's emotional journey?", opts:["From admiration to disappointment","From fear to anger","From disappointment, through fright, to admiration","He does not change at all"], ans:2, why:"He is let down, frightened and helpless, then won over by Ausable's calm wit."},
+ {q:"What does the contrast between Ausable and Max show?", opts:["Weapons always win","Presence of mind and a clever mind can beat force","Appearances never deceive","Fowler is the real hero"], ans:1, why:"Max reacts, Ausable thinks: the unarmed man wins by words and calm, not by force."}
+]);
+</script>
+</body>
+</html>

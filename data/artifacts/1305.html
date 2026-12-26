@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melt it and recast it</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.9rem;margin-top:8px;font-variant-numeric:tabular-nums;min-height:5.5em}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.dots{display:flex;gap:6px;margin:6px 0}
+.dot{width:26px;height:8px;border-radius:4px;background:var(--line)}
+.dot.on{background:var(--accent)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Melt it and recast it</h1>
+  <p class="goal" id="goal">Step through melting a solid and recasting it into many pieces, and see that the volume stays the same while the surface area does not.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><label for="sc">Problem</label>
+      <select id="sc" class="inp"><option value="0">Sphere into small spheres</option><option value="1">Cylinder into cones</option><option value="2">Sphere drawn into a wire</option></select></div>
+    <svg id="pad" class="stage" viewBox="0 0 420 250" role="img" aria-label="A solid on the left, and on the right the pieces it is recast into" style="max-width:560px;margin:6px auto"></svg>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="row">
+      <button id="back">Back</button><button id="step" class="primary">Next step</button><button id="play">Play</button><button id="reset">Reset</button>
+      <span id="stepTxt" class="readout"></span>
+    </div>
+    <div class="calc" id="calc" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>At the melting step the shape turns orange but its volume number does not change: that is the conservation idea.</li><li>The number of pieces is never counted by looking: it comes from dividing the big volume by one small volume (pi cancels each time).</li><li>In the last step the surface-area bars are different, so volume is conserved but surface area is not.</li><li>Try each problem: the pieces are tiny spheres, cones, or one very long thin wire.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,step=0,timer=null,sc=0;
+function f(x){return (Math.round(x*100)/100).toString();}
+var SC=[
+ {name:"sphere",big:"Sphere of radius 6 cm",V:function(){return 4/3*PI*216;},Vf:"(4/3) pi (6)&sup3; = 288 pi",
+  SA:function(){return 4*PI*36;},saf:"4 pi r&sup2;",
+  small:"Small sphere of radius 1.5 cm",v:function(){return 4/3*PI*3.375;},vf:"(4/3) pi (1.5)&sup3; = 4.5 pi",
+  sa1:function(){return 4*PI*2.25;},unit:"spheres",wire:false},
+ {name:"cyl",big:"Cylinder of radius 3 cm and height 5 cm",V:function(){return PI*9*5;},Vf:"pi (3)&sup2;(5) = 45 pi",
+  SA:function(){return 2*PI*3*(3+5);},saf:"2 pi r (r + h)",
+  small:"Cone of radius 1.5 cm and height 4 cm",v:function(){return PI*2.25*4/3;},vf:"(1/3) pi (1.5)&sup2;(4) = 3 pi",
+  sa1:function(){var l=Math.sqrt(2.25+16);return PI*1.5*(l+1.5);},unit:"cones",wire:false},
+ {name:"wire",big:"Sphere of radius 3 cm",V:function(){return 4/3*PI*27;},Vf:"(4/3) pi (3)&sup3; = 36 pi",
+  SA:function(){return 4*PI*9;},saf:"4 pi r&sup2;",
+  small:"Wire of diameter 0.2 cm (radius 0.1 cm)",v:function(){return PI*0.01;},vf:"cross-section pi (0.1)&sup2; = 0.01 pi per cm of length",
+  sa1:function(){return 2*PI*0.1*(0.1+3600);},unit:"cm of wire",wire:true}
+];
+var NSTEP=6;
+function N(){var S=SC[sc];return S.V()/S.v();}
+function draw(){
+  var S=SC[sc],svg=$("pad");clear(svg);var acc=cv("--accent"),ink=cv("--ink"),warn=cv("--warn"),card=cv("--card"),mut=cv("--muted"),t;
+  var fill=step>=1?"#ea8a1a":acc;
+  // left solid
+  if(step<=2||true){
+    var show=step<=3;
+    if(show||step>=1){
+      if(S.name==="cyl"){
+        el("rect",{x:50,y:70,width:80,height:100,fill:fill,"fill-opacity":step>=1?.55:.3,stroke:ink,"stroke-width":2.5},svg);
+        el("ellipse",{cx:90,cy:70,rx:40,ry:12,fill:fill,"fill-opacity":.45,stroke:ink,"stroke-width":2},svg);
+        el("ellipse",{cx:90,cy:170,rx:40,ry:12,fill:fill,"fill-opacity":.45,stroke:ink,"stroke-width":2},svg);
+      }else{
+        el("circle",{cx:90,cy:120,r:S.name==="wire"?42:60,fill:fill,"fill-opacity":step>=1?.55:.3,stroke:ink,"stroke-width":2.5},svg);
+      }
+    }
+  }
+  t=el("text",{x:90,y:215,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent=(step>=1?"Molten ":"")+S.big.toLowerCase().replace(/^./,function(c){return c.toUpperCase();});
+  t=el("text",{x:90,y:231,"text-anchor":"middle","font-size":12,fill:mut},svg);t.textContent="V = "+f(S.V())+" cm³";
+  el("line",{x1:165,y1:120,x2:195,y2:120,stroke:ink,"stroke-width":2},svg);
+  // right: pieces
+  var n=Math.round(N());
+  if(step>=2){
+    if(step===2){drawOne(svg,S,320,110,fill,ink);t=el("text",{x:320,y:215,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent=S.small;t=el("text",{x:320,y:231,"text-anchor":"middle","font-size":12,fill:mut},svg);t.textContent="one piece: v = "+f(S.v())+" cm³"+(S.wire?" per cm":"");}
+    if(step===3){t=el("text",{x:320,y:100,"text-anchor":"middle","font-size":15,fill:ink,"font-weight":700},svg);t.textContent=f(S.V())+" / "+f(S.v());t=el("text",{x:320,y:128,"text-anchor":"middle","font-size":22,fill:warn,"font-weight":700},svg);t.textContent="= "+(S.wire?f(N())+" cm":n+" "+S.unit);}
+    if(step===4){
+      if(S.wire){el("line",{x1:215,y1:120,x2:410,y2:120,stroke:"#ea8a1a","stroke-width":5,"stroke-linecap":"round"},svg);t=el("text",{x:312,y:150,"text-anchor":"middle","font-size":13,fill:ink},svg);t.textContent="one long thin wire, "+f(N())+" cm = "+f(N()/100)+" m (not to scale)";}
+      else{
+        var cols=Math.ceil(Math.sqrt(n*1.5)),rows=Math.ceil(n/cols),i;
+        for(i=0;i<n;i++){var cxp=215+((i%cols)+0.5)*(195/cols),cyp=40+(Math.floor(i/cols)+0.5)*(150/rows),rr=Math.min(195/cols,150/rows)*0.38;
+          if(S.name==="sphere")el("circle",{cx:cxp,cy:cyp,r:rr,fill:"#ea8a1a","fill-opacity":.7,stroke:ink},svg);
+          else el("polygon",{points:(cxp-rr)+","+(cyp+rr)+" "+(cxp+rr)+","+(cyp+rr)+" "+cxp+","+(cyp-rr),fill:"#ea8a1a","fill-opacity":.7,stroke:ink},svg);}
+        t=el("text",{x:312,y:215,"text-anchor":"middle","font-size":13,fill:ink,"font-weight":700},svg);t.textContent=n+" "+S.unit+" cast";
+      }
+    }
+    if(step===5){
+      var A0=S.SA(),A1=S.wire?S.sa1():n*S.sa1(),mx=Math.max(A0,A1),h0=A0/mx*140,h1=A1/mx*140;
+      el("line",{x1:225,y1:200,x2:410,y2:200,stroke:ink,"stroke-width":2},svg);
+      el("rect",{x:245,y:200-h0,width:60,height:h0,fill:acc,"fill-opacity":.6,stroke:ink},svg);
+      el("rect",{x:335,y:200-h1,width:60,height:h1,fill:"#ea8a1a","fill-opacity":.7,stroke:ink},svg);
+      t=el("text",{x:275,y:194-h0,"text-anchor":"middle","font-size":12,fill:ink,"font-weight":700},svg);t.textContent=f(A0);
+      t=el("text",{x:365,y:194-h1,"text-anchor":"middle","font-size":12,fill:ink,"font-weight":700},svg);t.textContent=f(A1);
+      t=el("text",{x:275,y:216,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent="before";
+      t=el("text",{x:365,y:216,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent="after";
+      t=el("text",{x:312,y:236,"text-anchor":"middle","font-size":11,fill:mut},svg);t.textContent="total surface area, cm²";
+    }
+  }
+}
+function drawOne(svg,S,cx,cy,fill,ink){
+  if(S.name==="sphere")el("circle",{cx:cx,cy:cy,r:22,fill:fill,"fill-opacity":.6,stroke:ink,"stroke-width":2},svg);
+  else if(S.name==="cyl")el("polygon",{points:(cx-30)+","+(cy+34)+" "+(cx+30)+","+(cy+34)+" "+cx+","+(cy-34),fill:fill,"fill-opacity":.6,stroke:ink,"stroke-width":2},svg);
+  else el("line",{x1:cx-70,y1:cy,x2:cx+70,y2:cy,stroke:fill,"stroke-width":5,"stroke-linecap":"round"},svg);
+}
+function caption(){
+  var S=SC[sc],n=Math.round(N()),V=S.V(),h="";
+  if(step===0)h="<b>1. The solid.</b> "+S.big+". Its volume is "+S.Vf+" = "+f(V)+" cm&sup3; (pi = 22/7).";
+  if(step===1)h="<b>2. Melt it.</b> The metal changes shape but none is lost, so the volume is still "+f(V)+" cm&sup3;. (Ignoring wastage.)";
+  if(step===2)h="<b>3. One new piece.</b> "+S.small+": "+S.vf+(S.wire?"":" = "+f(S.v())+" cm&sup3;")+".";
+  if(step===3)h="<b>4. Divide.</b> "+(S.wire?"Length of wire = volume of sphere / cross-section = "+f(V)+" / "+f(S.v())+" = "+f(N())+" cm":"Number of pieces = big volume / small volume = "+f(V)+" / "+f(S.v())+" = "+n+" "+S.unit)+".";
+  if(step===4)h="<b>5. Cast.</b> "+(S.wire?"The sphere is drawn into a wire "+f(N()/100)+" m long.":"The metal makes "+n+" "+S.unit+" in all.")+" Total new volume = "+f(S.wire?N()*S.v():n*S.v())+" cm&sup3;, equal to the old volume.";
+  if(step===5){var A0=S.SA(),A1=S.wire?S.sa1():n*S.sa1();h="<b>6. Surface area is not conserved.</b> Before: "+S.saf+" = "+f(A0)+" cm&sup2;. After: "+f(A1)+" cm&sup2; ("+f(A1/A0)+" times as much). Volume stays the same, surface area changes.";}
+  $("calc").innerHTML=h;$("stepTxt").textContent="Step "+(step+1)+" of "+NSTEP;
+  var d=$("dots");clear(d);for(var i=0;i<NSTEP;i++){var e=document.createElement("div");e.className="dot"+(i<=step?" on":"");d.appendChild(e);}
+}
+function show(){draw();caption();}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+$("step").onclick=function(){stop();if(step<NSTEP-1)step++;show();};
+$("back").onclick=function(){stop();if(step>0)step--;show();};
+$("reset").onclick=function(){stop();step=0;show();};
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(step>=NSTEP-1)step=0;show();$("play").textContent="Pause";
+  timer=setInterval(function(){if(step<NSTEP-1){step++;show();}else stop();},2200);
+};
+$("sc").addEventListener("change",function(){stop();sc=+$("sc").value||0;if(!SC[sc])sc=0;step=0;show();});
+show();
+quiz([
+ {q:"A metal sphere of radius 6 cm is melted into small spheres of radius 1.5 cm. How many are made?",opts:["4","16","64","256"],ans:2,why:"Number = (6/1.5) cubed = 4 cubed = 64, found by dividing the volumes."},
+ {q:"When a solid is melted and recast, which quantity is conserved?",opts:["Surface area","Volume","Both","Neither"],ans:1,why:"The amount of metal stays the same, so volume is conserved; the total surface area usually changes."},
+ {q:"A sphere of volume 36 pi cm3 is drawn into a wire of cross-section 0.01 pi cm2. The length of the wire is",opts:["36 cm","360 cm","3600 cm","36000 cm"],ans:2,why:"Length = volume / cross-section = 36 pi / (0.01 pi) = 3600 cm = 36 m."}
+]);
+
+</script>
+</body>
+</html>

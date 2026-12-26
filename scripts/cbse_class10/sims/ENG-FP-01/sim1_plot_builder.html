@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the story in order</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the story in order</h1>
+  <p class="goal" id="goal">Put nine events of the story in order and see how each one causes the next.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="tag">Click an event below to add it to your timeline. Click a placed event to send it back. Then press Check.</p>
+    <h2>Events to place</h2><div id="pool" class="box" aria-label="Events still to place"></div>
+    <h2 style="margin-top:10px">Your timeline</h2><ol id="line" class="box" aria-label="Your timeline" style="padding-left:30px"></ol>
+    <div class="row"><button class="primary" id="chk">Check order</button><button id="undo">Undo last</button><button id="rst">Reset</button></div>
+    <p class="msg" id="m" aria-live="polite"></p>
+    <ol id="chain"></ol>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Each wrong spot is marked with a cross; the first mistake is explained, and correct spots are ticked.</li><li>When the whole order is right, a cause-and-effect chain appears: each event leads to the next one.</li><li>Most of the action is a change in the dog's body and in the owner's belief, not a dramatic event.</li><li>The gifts arrive while Tricki is away, after he has begun to recover and before the reunion.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var EV=[
+ {t:"Mrs Pumphrey phones Herriot in great worry: Tricki is lazy, breathless and off his food.",n:"Her worry brings the vet to the house."},
+ {t:"Herriot examines Tricki and finds a fat, wheezing, bored dog who is over-fed and never exercised.",n:"Now he knows the cause, he must act on it."},
+ {t:"Herriot decides Tricki must be taken away for treatment; Mrs Pumphrey, upset, agrees because she trusts him.",n:"Away from her, the plain diet and exercise can begin."},
+ {t:"The first days are hard: Tricki sulks, dislikes plain food and has to exercise.",n:"Hunger and routine slowly wear down the sulking."},
+ {t:"Hunger, exercise and play with the other dogs make Tricki lean and lively.",n:"While he recovers, the owner cannot stop trying to help."},
+ {t:"Mrs Pumphrey keeps sending eggs, wine and other treats; the dog does not get them.",n:"When he is fit she is called to collect him."},
+ {t:"Mrs Pumphrey collects a slim, bouncing Tricki and is overjoyed.",n:"She does not know the method, so she invents an explanation."},
+ {t:"She announces that it was a triumph of surgery, though no operation happened.",n:"She has made a mistake, and the vet knows it."},
+ {t:"Herriot says nothing, accepts the praise, and enjoys the fame and the gifts.",n:"The reader enjoys the gap between belief and truth."}
+];
+var shuffled=[3,7,1,5,0,8,2,6,4], placed=[];
+function clearMsg(){$("m").textContent=""; $("m").className="msg"; $("chain").innerHTML="";}
+function render(){
+  var pool=$("pool"), line=$("line"); pool.innerHTML=""; line.innerHTML="";
+  shuffled.forEach(function(i){ if(placed.indexOf(i)<0){
+    var b=document.createElement("button"); b.className="chip"; b.textContent=EV[i].t;
+    b.onclick=function(){placed.push(i); clearMsg(); render();}; pool.appendChild(b);}});
+  if(!pool.children.length) pool.textContent="All events placed. Press Check order.";
+  placed.forEach(function(i,k){
+    var li=document.createElement("li"); var b=document.createElement("button"); b.className="chip";
+    b.textContent=EV[i].t; b.setAttribute("aria-label","Position "+(k+1)+": "+EV[i].t+" (click to remove)");
+    b.onclick=function(){placed.splice(k,1); clearMsg(); render();};
+    li.appendChild(b); line.appendChild(li);});
+}
+$("undo").onclick=function(){placed.pop(); clearMsg(); render();};
+$("rst").onclick=function(){placed=[]; clearMsg(); render();};
+$("chk").onclick=function(){
+  var m=$("m"), ch=$("chain"); ch.innerHTML="";
+  if(placed.length<EV.length){m.className="msg no"; m.textContent="Place all nine events first ("+placed.length+" of 9 placed)."; return;}
+  var wrong=[], lis=$("line").children;
+  placed.forEach(function(e,k){ var b=lis[k].firstChild;
+    if(e===k){b.className="chip done"; b.textContent="\u2713 "+EV[e].t;}
+    else{b.className="chip bad"; b.textContent="\u2717 "+EV[e].t; wrong.push(k);} });
+  if(!wrong.length){
+    m.className="msg ok"; m.textContent="Correct. Each event below causes the one after it.";
+    EV.forEach(function(e,k){var li=document.createElement("li"); li.textContent=e.t+(k<8?" So: "+e.n:" That completes the joke."); ch.appendChild(li);});
+  } else {
+    var k=wrong[0];
+    m.className="msg no"; m.textContent=wrong.length+" event(s) are in the wrong place. The first mistake is position "+(k+1)+". Hint: "+(k>0?"the event before it leads on like this: "+EV[k-1].n:"the story starts with the call.");
+  }
+};
+render();
+
+quiz([{"q": "Why does Herriot decide to take Tricki away from his own home?", "opts": ["Mrs Pumphrey's love would keep undoing any treatment", "Tricki needs a major operation", "Mrs Pumphrey asks him to keep the dog", "The house is too far from the town"], "ans": 0, "why": "At home the rich food and no exercise would continue, so plain diet and exercise were only possible at the vet's."}, {"q": "Which event comes straight after Tricki becomes lean and lively?", "opts": ["Mrs Pumphrey phones Herriot", "Herriot keeps quiet", "The gifts of eggs and wine keep coming", "The hard first days"], "ans": 2, "why": "The gifts arrive while Tricki is away and recovering, before the reunion."}, {"q": "What makes the final events funny?", "opts": ["Tricki gets worse again", "Mrs Pumphrey credits surgery that never happened and the vet says nothing", "Herriot performs a real operation", "Mrs Pumphrey refuses to take her dog"], "ans": 1, "why": "The cure was diet and exercise, but the owner believes in a dramatic operation."}]);
+</script>
+</body>
+</html>

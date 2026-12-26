@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the best mode</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .sc{font-weight:700}.sub{color:var(--muted);font-size:.88rem;margin:2px 0 8px}
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px}
+  .modes button{min-height:48px}.modes button.pick{outline:3px solid var(--accent)}
+  .modes button.best{background:var(--okbg);border-color:var(--ok)}.modes button.bad{background:var(--badbg);border-color:var(--bad)}
+  #res{margin-top:10px;font-size:.88rem}#res .ok{color:var(--ok);font-weight:700}#res .no{color:var(--warn);font-weight:700}
+  .prof{display:grid;gap:3px;margin-top:8px;font-size:.78rem}.pr{display:grid;grid-template-columns:130px 1fr 18px;gap:6px;align-items:center}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+  .tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.78rem;margin-right:4px}
+  .barr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.barr button.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+  .small{font-size:.82rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Pick the best mode</h1>
+  <p class="goal" id="goal">Choose road, rail, air or pipeline for six transport jobs, compare mode profiles and see why air matters in difficult terrain but is limited in the north-east.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="small" id="prog" aria-live="polite"></p>
+    <div class="sc" id="sc"></div><div class="sub" id="sub"></div>
+    <div class="modes" id="modes" role="group" aria-label="Choose a mode of transport"></div>
+    <div id="res" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="next" class="primary" disabled>Next job</button><button id="reset">Start again</button></div>
+    <h3 style="margin:16px 0 4px;font-size:.92rem">Why is the north-east so poorly served by air?</h3>
+    <p class="small" style="margin:0">Click each barrier to see how it affects airports and air services there.</p>
+    <div class="barr" id="barr" role="group" aria-label="Barriers in the north-east"></div>
+    <div class="hint small" id="bhint" aria-live="polite" style="margin-top:6px;min-height:2.4em"></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Heavy, bulky, steady loads favour rail or pipeline; short, small, door-to-door jobs favour road.</li>
+      <li>Air wins when speed, perishability or difficult terrain matter, even though it costs more and carries little.</li>
+      <li>The profile bars (illustrative) show each mode's trade-off between speed, cost, capacity, reach and door-to-door service.</li>
+      <li>The north-east barrier buttons explain why air services remain limited there.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var MODES=["Road","Rail","Air","Pipeline"];
+/* profile 0-5, illustrative: speed, low cost for this load, capacity, reaches difficult terrain, door-to-door */
+var DIM=["Speed","Low cost per load","Carrying capacity","Reaches difficult terrain","Door-to-door"];
+var PROF={Road:[3,4,2,4,5],Rail:[3,4,5,2,2],Air:[5,1,1,5,2],Pipeline:[2,5,4,2,1]};
+var JOBS=[
+ {t:"5,000 tonnes of coal, 1,200 km",s:"Heavy, bulky and not urgent.",best:"Rail",why:"Rail is the cheapest for heavy bulk goods over long distances (waterways too, where available). Air is costly and carries small quantities; road carries much less load than rail.",bad:{Air:"Air is costly and cannot carry such quantities."}},
+ {t:"A box of fresh flowers, 1,500 km in two days",s:"Perishable and valuable.",best:"Air",why:"Fastest mode: a journey that takes days by surface takes hours by air. Perishable goods are a main use of air transport.",bad:{Rail:"Too slow for flowers that must arrive fresh in two days.",Road:"Too slow over 1,500 km."}},
+ {t:"A small parcel to a village 20 km away",s:"Short distance, small load.",best:"Road",why:"Roads are economical for short distances and small loads, and give door-to-door service with low loading and unloading cost.",bad:{Air:"Air is costly and needs an airport.",Rail:"The village may have no station; loading at both ends adds cost."}},
+ {t:"Relief supplies to a flood-hit hill district whose roads are cut",s:"Urgent; ground routes are broken.",best:"Air",why:"Air transport is important for relief during floods and earthquakes and can reach difficult terrain. Pawan Hans helicopters serve inaccessible areas.",bad:{Road:"The roads are cut off by the flood.",Rail:"Rail lines are also cut off and few reach hill areas."}},
+ {t:"Crude oil from an oilfield to a refinery 1,000 km away, every day, all year",s:"A liquid moved steadily in large volume.",best:"Pipeline",why:"Pipelines have a high initial cost but minimal running costs, no trans-shipment losses and work all year with little supervision.",bad:{Air:"Air carries small quantities at high cost.",Road:"Tanker lorries carry far less and cost more per tonne."}},
+ {t:"Urgent mail for a remote hill post in the north-east",s:"Small, urgent, difficult terrain.",best:"Air",why:"Air transport is important for mail and for terrain such as high mountains, dreary forests and deserts, where surface routes are slow.",bad:{Rail:"There is little railway in such terrain.",Pipeline:"Pipelines carry liquids, gas or slurry, not mail."}}
+];
+var BARR=[
+ ["Hills and mountains","Hilly terrain makes it hard to find and build suitable airports, which is one reason the air network is poorly developed."],
+ ["Dense forests","Forest cover makes building runways and access roads hard."],
+ ["Many rivers and floods","Floods damage airfields and cut off road links to airports."],
+ ["International borders","Borders with other countries limit where air routes can run, so the network stays thin."],
+ ["Small loads and high cost","Air transport is costly and carries small quantities, so thin traffic does not pay for many routes. Helicopter services (Pawan Hans) serve the inaccessible areas."]
+];
+var ji=0, picked="", pts=0, done=0;
+function show(){
+  var j=JOBS[ji]; picked=""; $("next").disabled=true; $("res").innerHTML="";
+  $("prog").textContent="Job "+(ji+1)+" of "+JOBS.length+" - good choices so far: "+pts+" of "+done;
+  $("sc").textContent="You run the transport desk: "+j.t; $("sub").textContent=j.s+" Choose the best mode.";
+  var m=$("modes"); m.innerHTML="";
+  MODES.forEach(function(x){var b=document.createElement("button");b.textContent=x;b.id="m_"+x;b.onclick=function(){choose(x);};m.appendChild(b);});
+}
+function choose(x){
+  if(picked) return; picked=x; var j=JOBS[ji]; done++; var ok=x===j.best; if(ok) pts++;
+  MODES.forEach(function(k){var b=$("m_"+k);b.disabled=true;if(k===j.best)b.classList.add("best");if(k===x)b.classList.add("pick");if(k===x&&!ok)b.classList.add("bad");});
+  var h="<div class='"+(ok?"ok":"no")+"'>"+(ok?"Best choice: "+x+".":"You chose "+x+". The best mode here is "+j.best+".")+"</div>";
+  if(!ok&&j.bad[x]) h+="<p>"+j.bad[x]+"</p>";
+  h+="<p>"+j.why+"</p><div class='small'>Illustrative profile of "+x+" (0 to 5):</div><div class='prof'>";
+  DIM.forEach(function(d,i){h+="<div class='pr'><span>"+d+"</span><span class='bar'><i style='width:"+(PROF[x][i]*20)+"%'></i></span><span>"+PROF[x][i]+"</span></div>";});
+  h+="</div>"; if(!ok){h+="<div class='small' style='margin-top:6px'>Profile of "+j.best+":</div><div class='prof'>";
+    DIM.forEach(function(d,i){h+="<div class='pr'><span>"+d+"</span><span class='bar'><i style='width:"+(PROF[j.best][i]*20)+"%'></i></span><span>"+PROF[j.best][i]+"</span></div>";}); h+="</div>";}
+  $("res").innerHTML=h;
+  $("prog").textContent="Job "+(ji+1)+" of "+JOBS.length+" - good choices so far: "+pts+" of "+done;
+  if(ji<JOBS.length-1) $("next").disabled=false; else $("res").innerHTML+="<p class='ok'>All jobs done: "+pts+" of "+JOBS.length+" best choices.</p>";
+}
+$("next").onclick=function(){if(ji<JOBS.length-1){ji++;show();}};
+$("reset").onclick=function(){ji=0;pts=0;done=0;show();};
+(function(){var b=$("barr");BARR.forEach(function(x){var btn=document.createElement("button");btn.textContent=x[0];btn.onclick=function(){
+  Array.prototype.forEach.call(b.children,function(c){c.classList.remove("on");});btn.classList.add("on");$("bhint").textContent=x[0]+": "+x[1];};b.appendChild(btn);});})();
+show();
+
+quiz([
+ {
+  "q": "For which job is air transport the best choice?",
+  "opts": [
+   "5,000 tonnes of coal",
+   "Perishable flowers, mail, or relief supplies after a flood",
+   "A parcel to a nearby village",
+   "Crude oil to a refinery"
+  ],
+  "ans": 1,
+  "why": "Air is fastest and reaches difficult terrain, though it is costly and carries small quantities."
+ },
+ {
+  "q": "Which statement about air transport is correct?",
+  "opts": [
+   "It is the cheapest mode and carries the largest loads",
+   "It is the fastest mode but costly and carries small quantities",
+   "It was nationalised in 1853",
+   "It cannot cross mountains"
+  ],
+  "ans": 1,
+  "why": "Air transport covers difficult terrain with ease, but it is costly and limited in quantity. It was nationalised in 1953."
+ },
+ {
+  "q": "Why is the air network in the north-east poorly developed?",
+  "opts": [
+   "Hills, forests, rivers, floods and international borders",
+   "Too many airports already exist",
+   "Aeroplanes cannot fly there",
+   "There are no people"
+  ],
+  "ans": 0,
+  "why": "These barriers make airports and routes hard to build; helicopter services reach inaccessible areas."
+ }
+]);
+</script>
+</body>
+</html>

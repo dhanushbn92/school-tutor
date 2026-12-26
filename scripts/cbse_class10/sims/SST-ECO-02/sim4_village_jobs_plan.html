@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan jobs for a farm family</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .case{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+  .case .row button{flex:1 1 140px}
+  .chk{display:flex;align-items:flex-start;gap:8px;min-height:40px;font-size:.88rem;color:var(--ink);padding:4px 0}
+  .chk input{width:20px;height:20px;margin-top:2px}
+  .facts{background:var(--okbg);border:1px solid var(--ok);border-radius:10px;padding:8px 12px;font-size:.85rem;margin-top:8px}
+  .tag{display:inline-block;background:var(--badbg);color:var(--bad);border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Plan jobs for a farm family</h1>
+  <p class="goal" id="goal">Diagnose kinds of unemployment, then choose measures and see how much labour is still idle.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.88rem"><b>Step 1. Diagnose.</b> What kind of unemployment is each case?</p>
+    <div id="cases"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <p style="margin:0 0 6px;font-size:.88rem"><b>Step 2. You advise the village.</b> A family of 5 farms 2 hectares, but the work needs only 3 people. <span class="tag">Illustrative numbers</span> Tick the measures you would adopt.</p>
+    <label class="chk"><input type="checkbox" id="m1"><span><b>Irrigation:</b> a well or canal lets the family grow a second crop (adds the work of 1 person).</span></label>
+    <label class="chk"><input type="checkbox" id="m2"><span><b>Agro-based industry:</b> a cold-storage or food-processing unit gives 1 family member a job.</span></label>
+    <label class="chk"><input type="checkbox" id="m3"><span><b>Education and tourism services:</b> training leads 1 family member to a job as a teacher's aide or a guide.</span></label>
+    <label class="chk"><input type="checkbox" id="m4"><span><b>MGNREGA:</b> the household is guaranteed up to 100 days of work in the year (100/365 of one person's year).</span></label>
+    <svg id="bar" class="stage" viewBox="0 0 600 120" role="img" aria-label="Stacked bar of the family's five person-years of labour"></svg>
+    <p class="fb" id="res" aria-live="polite" style="color:var(--ink)"></p>
+    <div class="facts" id="facts" hidden></div>
+    <div class="row" style="margin-top:8px"><button id="reset">Reset choices</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With nothing ticked, the grey 'idle' part is 2 person-years: the hidden unemployment.</li>
+      <li>Irrigation adds farm work; agro-industry and services take family labour off the farm into jobs.</li>
+      <li>MGNREGA adds only a thin amber slice - it is an assured safety net of up to 100 days, not a full year.</li>
+      <li>If you tick everything, there is more work than family labour: the problem flips from idle labour to labour shortage.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var CASES=[
+ {t:"Five family members all work on a 2-hectare plot that needs only 3. If 2 left, output would not fall.",c:0,
+  w:["Correct: this is disguised unemployment (also called underemployment). The work looks shared, but two people are not really needed.","Not quite. Seasonal unemployment means no work in some months; here everyone appears to work all year.","Not quite. The workers are not casual day-workers; the unemployment is hidden inside a shared family job, which is disguised unemployment."]},
+ {t:"A farmer has no work on the field between harvesting and the next sowing.",c:1,
+  w:["Not quite. Disguised unemployment is hidden inside apparent work; here there is simply no work for some months.","Correct: seasonal unemployment - people cannot find jobs during some months of the year.","Not quite. The problem is no work for whole months, not a few work days scattered through each month."]},
+ {t:"A casual worker in a town gets work on only some days of each month.",c:2,
+  w:["Not quite. Disguised unemployment is hidden inside shared work on a plot or shop.","Not quite. Seasonal unemployment is whole months without work, not scattered days.","Correct: the worker works below potential and earns a low income - underemployment, as with casual workers or vending carts."]}
+];
+var OPT=["Disguised unemployment","Seasonal unemployment","Casual work on only some days"];
+function buildCases(){
+  var h="";
+  CASES.forEach(function(c,i){
+    h+='<div class="case"><div>'+(i+1)+'. '+c.t+'</div><div class="row" style="margin-top:6px">';
+    OPT.forEach(function(o,k){h+='<button data-i="'+i+'" data-k="'+k+'">'+o+'</button>';});
+    h+='</div><div class="fb" id="cf'+i+'" aria-live="polite"></div></div>';
+  });
+  $("cases").innerHTML=h;
+  document.querySelectorAll("#cases button").forEach(function(b){
+    b.onclick=function(){
+      var i=+b.getAttribute("data-i"),k=+b.getAttribute("data-k"),f=$("cf"+i);
+      f.className="fb "+(k===CASES[i].c?"ok":"no");f.textContent=CASES[i].w[k];
+    };
+  });
+}
+function plan(){
+  var farm=3+($("m1").checked?1:0),jobs=($("m2").checked?1:0)+($("m3").checked?1:0),mg=$("m4").checked?100/365:0;
+  var idle=5-farm-jobs-mg,surplus=0;
+  if(idle<0){surplus=-idle;idle=0;}
+  var parts=[["Farm work",farm,"#2563eb"],["Other jobs",jobs,"#16803c"],["MGNREGA days",mg,"#b45309"],["Idle (hidden)",idle,"#8896a6"]];
+  var s="",x=10,W=580/5;
+  parts.forEach(function(p,i){
+    var w=p[1]*W;
+    if(w>0){s+='<rect x="'+x+'" y="10" width="'+w+'" height="44" fill="'+p[2]+'" opacity="'+(i===3?.5:1)+'" stroke="#fff"'+(i===3?' stroke-dasharray="5 3"':'')+'/>';}
+    x+=w;
+  });
+  parts.forEach(function(p,i){
+    s+='<text x="'+(10+(i%2)*300)+'" y="'+(80+Math.floor(i/2)*22)+'" font-size="14" fill="currentColor">'+p[0]+': '+(Math.round(p[1]*100)/100)+' person-years</text>';
+  });
+  $("bar").innerHTML=s;
+  var msg="Idle labour: "+(Math.round(idle*100)/100)+" of 5 person-years. ";
+  if(!$("m1").checked&&!$("m2").checked&&!$("m3").checked&&!$("m4").checked) msg+="With no measure, 2 of the 5 are not needed on the farm: this is the underemployment the chapter describes.";
+  else if(idle>0) msg+="Better, but some family labour is still unused. ";
+  if(idle===0&&surplus===0) msg+="Everyone's labour is now used.";
+  if(surplus>0) msg+="There is now more work than family members ("+(Math.round(surplus*100)/100)+" person-years extra): hired help or higher incomes could follow.";
+  if($("m1").checked) msg+=" Irrigation adds farm work, and building wells and canals is itself a source of work.";
+  $("res").textContent=msg;
+  var f=$("facts");
+  if($("m4").checked){f.hidden=false;f.textContent="MGNREGA 2005: a legal right to work for rural households in notified areas - up to 100 days a year; an unemployment allowance if work is not given; work should create assets that raise future production (roads, ponds, soil and water conservation); at least one-third of beneficiaries must be women. It is a right, not charity.";}
+  else f.hidden=true;
+}
+["m1","m2","m3","m4"].forEach(function(id){$(id).addEventListener("change",plan);});
+$("reset").onclick=function(){["m1","m2","m3","m4"].forEach(function(id){$(id).checked=false;});plan();};
+buildCases();plan();
+
+quiz([
+ {
+  "q": "On a 2-hectare plot that needs 3 people, 5 family members work. If 2 leave for other jobs, what happens to farm output?",
+  "opts": [
+   "It falls by two-fifths",
+   "It does not fall",
+   "It doubles",
+   "It becomes zero"
+  ],
+  "ans": 1,
+  "why": "Only 3 people were really needed. The other two are disguised unemployed, so output stays the same."
+ },
+ {
+  "q": "How does irrigation reduce underemployment?",
+  "opts": [
+   "It lets farmers grow more crops a year, so more labour is needed",
+   "It removes the need for farming",
+   "It makes seasons disappear",
+   "It pays farmers for staying idle"
+  ],
+  "ans": 0,
+  "why": "With a well or canal a second or third crop can be grown, which needs more labour in the year."
+ },
+ {
+  "q": "What does MGNREGA, 2005 guarantee?",
+  "opts": [
+   "A permanent government job",
+   "Up to 100 days of work a year for rural households, or an unemployment allowance",
+   "A free farm for every household",
+   "A job for every urban worker"
+  ],
+  "ans": 1,
+  "why": "It is a legal right to work for up to 100 days in notified rural areas; if work is not given, an allowance is paid."
+ }
+]);
+</script>
+</body>
+</html>

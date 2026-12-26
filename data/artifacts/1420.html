@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be Anne: answer the essays</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Be Anne: answer the essays</h1>
+<p class="goal" id="goal">Decide how Anne answers three punishment essays and see how her wit wins her teacher over.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">You are Anne. Mr Keesing keeps giving you essays for chatting. Decide how to answer each one and see what follows.</p>
+<p class="pill" id="st">Essay 1 of 3</p> <span class="pill" id="wit">Wit points: 0</span>
+<h3 id="ti" style="margin:8px 0 2px;font-size:1rem"></h3><p id="sit" style="margin:4px 0"></p>
+<div id="opts"></div><div class="msg" id="msg" aria-live="polite"></div><button id="rst">Start again</button>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Wit points rise only for choices that match what the text says Anne did.</li><li>Each wrong choice explains why it does not fit Anne or the story.</li><li>The third essay needs a friend's help, not copying.</li><li>The result is a teacher who joins the joke.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var S=[
+{ti:"Essay 1: 'A Chatterbox'",s:"After several warnings, Mr Keesing sets you an extra homework essay on this title. What do you write?",o:[
+{t:"Three pages arguing that talking is a female trait you will try to control but never cure, since your mother talks as much as you do.",g:1,r:"Witty and honest. This is what Anne did, and Mr Keesing laughed."},
+{t:"Refuse to write it.",g:0,r:"Refusing would only deepen his annoyance; Anne turned the punishment into a chance for fun instead."},
+{t:"Write one sad line promising never to talk.",g:0,r:"Not Anne's way: she used humour and argument, and she did not promise to stop."}]},
+{ti:"Essay 2: 'An Incorrigible Chatterbox'",s:"You keep talking, so he gives you a second essay with this title. What now?",o:[
+{t:"Do the essay in your own cheerful style again.",g:1,r:"Anne did it, and Mr Keesing laughed again."},
+{t:"Hand in the old essay again.",g:0,r:"It would not have been a fresh answer; Anne wrote a new one."},
+{t:"Stop talking forever and skip the essay.",g:0,r:"Anne could not cure her talking, so this was unrealistic and Mr Keesing would still expect the work."}]},
+{ti:"Essay 3: 'Quack, Quack, Quack, Said Mistress Chatterbox'",s:"A third essay! You must be clever this time. Who can help you?",o:[
+{t:"Ask a classmate who is good at poetry and write the whole essay in verse about a family of ducks.",g:2,r:"Exactly what Anne did. The class laughed, Mr Keesing took the joke in good spirit, read it aloud and never punished her for talking again."},
+{t:"Copy a poem from a book.",g:0,r:"Not what the story says; Anne's win came from her own wit with a friend's help."},
+{t:"Write a rude reply.",g:0,r:"That would have upset him. Anne's humour won him over without insulting him."}]}];
+var i=0,w=0,done=false;
+function show(){
+ var o=$("opts");o.textContent="";$("wit").textContent="Wit points: "+w;
+ if(done){$("st").textContent="Done";$("ti").textContent="Mr Keesing makes jokes about it himself";$("sit").textContent="Anne turned each punishment into a game. It shows her wit, resilience and good relations with a teacher, in a time that was far from ordinary.";return;}
+ $("st").textContent="Essay "+(i+1)+" of 3";$("ti").textContent=S[i].ti;$("sit").textContent=S[i].s;
+ S[i].o.forEach(function(op){var b=document.createElement("button");b.className="item";b.textContent=op.t;b.onclick=function(){pick(op);};o.appendChild(b);});
+}
+function pick(op){
+ $("msg").textContent=(op.g>0?"Good choice. ":"Not quite. ")+op.r;
+ if(op.g>0){w+=op.g;i++;if(i>=3)done=true;}
+ show();
+}
+$("rst").onclick=function(){i=0;w=0;done=false;$("msg").textContent="";show();};
+show();
+quiz([{"q": "What is the order of the three essay titles?", "opts": ["A Chatterbox, An Incorrigible Chatterbox, Quack Quack Quack Said Mistress Chatterbox", "An Incorrigible Chatterbox, A Chatterbox, Quack Quack", "Quack Quack first, then the other two", "A Chatterbox only"], "ans": 0, "why": "The titles run from plain to incorrigible to the verse essay."}, {"q": "How did Anne finally win over Mr Keesing?", "opts": ["By promising silence", "By writing the third essay in verse about ducks with a poet friend's help", "By copying", "By complaining to the head"], "ans": 1, "why": "Her wit turned a punishment into a joke he enjoyed."}, {"q": "What does the episode show about Anne's character?", "opts": ["She was cruel", "She was witty, resourceful and resilient", "She had no friends", "She disliked school"], "ans": 1, "why": "She turned punishment into a game and refused to be crushed."}]);
+</script>
+</body>
+</html>

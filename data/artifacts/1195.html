@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure angles at a mirror</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:3em;margin:6px 0}
+  input[type=number]{font:inherit;min-height:40px;width:90px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .tally{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:6px 0}
+  .chk{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:.88rem;color:var(--ink)}
+  .chk input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Measure angles at a mirror</h1>
+  <p class="goal" id="goal">Read the angle of incidence from the normal with a protractor, predict the angle of reflection, then see where a plane mirror puts your image.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.9rem"><b>Part A. Protractor.</b> The protractor is centred on the point of incidence and reads 0 at the normal. Read the angle between the incident ray and the normal.</p>
+    <svg id="stageA" class="stage" viewBox="0 0 900 290" role="img" aria-label="A plane mirror along the bottom, a dashed normal, a protractor centred on the point of incidence and an incident ray coming from the upper left."></svg>
+    <div class="row" style="margin:8px 0">
+      <label for="ai">Angle of incidence i (degrees): <input id="ai" type="number" min="0" max="90" step="1" inputmode="numeric"></label>
+      <label for="ar">Angle of reflection r (degrees): <input id="ar" type="number" min="0" max="90" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="row"><button class="primary" id="chkA">Check and show reflected ray</button><button id="newA">New ray</button><button id="resetA">Reset score</button></div>
+    <div class="msg" id="msgA" aria-live="polite">Read the protractor, then type your readings.</div>
+    <div class="tally"><span>Rays read correctly: <b class="readout" id="sc">0</b> of <b class="readout" id="tot">0</b></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <p style="margin:0 0 6px;font-size:.9rem"><b>Part B. Plane mirror image.</b> Move yourself towards or away from the mirror.</p>
+    <label for="dist">Your distance from the mirror: <span class="readout" id="dv">2</span> m</label>
+    <input id="dist" type="range" min="0.5" max="4.5" step="0.5" value="2" aria-label="Your distance from the plane mirror in metres">
+    <label class="chk"><input type="checkbox" id="rev"> Print the word reversed on the vehicle</label>
+    <svg id="stageB" class="stage" viewBox="0 0 900 220" role="img" aria-label="A person in front of a plane mirror and the dashed image the same distance behind it, with the word AMBULANCE and its laterally inverted image."></svg>
+    <div class="msg" id="msgB" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Count the angle from the normal, not from the mirror surface. A ray that is 30 degrees from the surface has i = 60 degrees.</li><li>The reflected ray always leaves at the same angle on the other side of the normal: r = i, and all three lines lie in one plane.</li><li>A ray along the normal has i = 0, so it comes straight back along its own path.</li><li>In Part B the image is always as far behind the mirror as you are in front, so the gap between you and your image is twice your distance. The image is virtual: rays only appear to come from it.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var I=0,revealed=false,sc=0,tot=0,answered=false;
+function rad(a){return a*Math.PI/180;}
+function drawA(){
+  var Px=450,Py=240,R=150,h='';
+  h+='<rect x="150" y="240" width="600" height="14" fill="#94a3b8"/>';
+  for(var x=160;x<750;x+=20)h+='<line x1="'+x+'" y1="254" x2="'+(x-10)+'" y2="266" stroke="#5b6b7d"/>';
+  h+='<text x="760" y="252" font-size="14" fill="currentColor">mirror</text>';
+  h+='<path d="M'+(Px-R)+' '+Py+' A'+R+' '+R+' 0 0 1 '+(Px+R)+' '+Py+'" fill="rgba(37,99,235,0.07)" stroke="#2563eb" stroke-width="2"/>';
+  for(var a=-90;a<=90;a+=5){var big=(a%10===0),r1=R,r2=R-(big?18:10),s=Math.sin(rad(a)),c=Math.cos(rad(a));
+    h+='<line x1="'+(Px+r1*s)+'" y1="'+(Py-r1*c)+'" x2="'+(Px+r2*s)+'" y2="'+(Py-r2*c)+'" stroke="#2563eb" stroke-width="'+(big?2:1)+'"/>';
+    if(a%10===0&&Math.abs(a)<90)h+='<text x="'+(Px+(R-32)*s)+'" y="'+(Py-(R-32)*c+4)+'" text-anchor="middle" font-size="12" fill="currentColor">'+Math.abs(a)+'</text>';}
+  h+='<line x1="'+Px+'" y1="'+Py+'" x2="'+Px+'" y2="30" stroke="currentColor" stroke-dasharray="7 5"/><text x="'+(Px+8)+'" y="40" font-size="14" fill="currentColor">normal (0)</text>';
+  var ix=Px-230*Math.sin(rad(I)),iy=Py-230*Math.cos(rad(I));
+  h+='<line x1="'+ix+'" y1="'+iy+'" x2="'+Px+'" y2="'+Py+'" stroke="#b45309" stroke-width="3"/><text x="'+(ix-6)+'" y="'+(iy-6)+'" font-size="14" fill="#b45309" text-anchor="end">incident ray</text>';
+  if(revealed){var rx=Px+230*Math.sin(rad(I)),ry=Py-230*Math.cos(rad(I));
+    h+='<line x1="'+Px+'" y1="'+Py+'" x2="'+rx+'" y2="'+ry+'" stroke="#16803c" stroke-width="3"/><text x="'+(rx+6)+'" y="'+(ry-6)+'" font-size="14" fill="#16803c">reflected ray</text>';}
+  h+='<circle cx="'+Px+'" cy="'+Py+'" r="5" fill="currentColor"/>';
+  $("stageA").innerHTML=h;
+}
+function newRay(){
+  I=(Math.random()<0.12)?0:(5*(2+Math.floor(Math.random()*15)));
+  revealed=false;answered=false;$("ai").value="";$("ar").value="";$("msgA").textContent="Read the protractor, then type your readings.";drawA();
+}
+function check(){
+  var a=$("ai").value,b=$("ar").value;
+  if(a===""||b===""){$("msgA").textContent="Type both readings first. For r, use the law of reflection.";return;}
+  var ai=+a,ar=+b,okI=Math.abs(ai-I)<=3,okR=Math.abs(ar-I)<=3;
+  revealed=true;drawA();
+  if(!answered){answered=true;tot++;if(okI&&okR)sc++;}
+  $("sc").textContent=sc;$("tot").textContent=tot;
+  var m=[];
+  if(okI)m.push("Your i is good (the ray is at "+I+" degrees to the normal)."); else m.push("The incident ray is at "+I+" degrees to the normal; read from the normal, not from the mirror (you may have read "+(90-I)+", the angle with the surface).");
+  if(okR)m.push("Your r is good: r = i = "+I+" degrees."); else m.push("The law of reflection says r = i, so r = "+I+" degrees, on the other side of the normal.");
+  if(I===0)m.push("With i = 0 the ray goes straight back along its own path.");
+  $("msgA").textContent=m.join(" ");
+}
+$("chkA").onclick=check;$("newA").onclick=newRay;$("resetA").onclick=function(){sc=0;tot=0;$("sc").textContent=0;$("tot").textContent=0;newRay();};
+function drawB(){
+  var d=+$("dist").value,rev=$("rev").checked,mx=450,k=80,ox=mx-d*k,ix=mx+d*k;$("dv").textContent=d;
+  function fig(x,dash){var s=dash?' stroke-dasharray="6 4"':'',st='stroke="currentColor" stroke-width="3" fill="none"'+s;
+    return '<circle cx="'+x+'" cy="90" r="14" '+st+'/><line x1="'+x+'" y1="104" x2="'+x+'" y2="150" '+st+'/><line x1="'+(x-18)+'" y1="122" x2="'+(x+18)+'" y2="122" '+st+'/><line x1="'+x+'" y1="150" x2="'+(x-14)+'" y2="180" '+st+'/><line x1="'+x+'" y1="150" x2="'+(x+14)+'" y2="180" '+st+'/>';}
+  var h='<rect x="446" y="20" width="8" height="170" fill="#94a3b8"/><rect x="454" y="20" width="60" height="170" fill="rgba(148,163,184,0.15)"/>';
+  h+='<line x1="'+ox+'" y1="200" x2="'+ix+'" y2="200" stroke="#b45309" stroke-width="2"/><text x="'+mx+'" y="216" text-anchor="middle" font-size="14" fill="#b45309">you to image = '+(2*d)+' m</text>';
+  h+=fig(ox,false)+fig(ix,true);
+  h+='<text x="'+ox+'" y="18" text-anchor="middle" font-size="14" fill="currentColor">you</text><text x="'+ix+'" y="18" text-anchor="middle" font-size="14" fill="currentColor">image (virtual)</text>';
+  var tx=Math.min(ox,mx-70);
+  h+='<text transform="translate('+tx+',70) scale('+(rev?-1:1)+',1)" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">AMBULANCE</text>';
+  h+='<text transform="translate('+(2*mx-tx)+',70) scale('+(rev?1:-1)+',1)" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">AMBULANCE</text>';
+  $("stageB").innerHTML=h;
+  $("msgB").textContent="Object distance = "+d+" m, image distance = "+d+" m behind the mirror, so you and your image are "+(2*d)+" m apart. "+(rev?"The word printed in reverse is read correctly in the mirror, as a driver sees it in the rear-view mirror.":"The image is laterally inverted: the word looks reversed. Tick the box to print it reversed.");
+}
+$("dist").addEventListener("input",drawB);$("rev").addEventListener("change",drawB);
+newRay();drawB();
+quiz([
+ {q:"A ray makes 30 degrees with the mirror surface. What is the angle of incidence?", opts:["30 degrees","60 degrees","90 degrees","0 degrees"], ans:1, why:"Angles are measured from the normal, which is 90 degrees to the surface: i = 90 - 30 = 60 degrees."},
+ {q:"You stand 2 m in front of a plane mirror. How far is your image from you?", opts:["2 m","4 m","1 m","It depends on your height"], ans:1, why:"The image is 2 m behind the mirror, so the distance between you and the image is 2 + 2 = 4 m."},
+ {q:"Why is AMBULANCE printed reversed on the front of the vehicle?", opts:["To save paint","A plane mirror laterally inverts it, so a driver reads it correctly in the rear-view mirror","The image is real","So pedestrians cannot read it"], ans:1, why:"Reversal by the mirror cancels the printed reversal, so the word reads normally in the mirror."}
+]);
+</script>
+</body>
+</html>

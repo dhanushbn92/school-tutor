@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crack the triangle</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .inp{font:inherit;width:100%;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}
+  .cell{border:1px solid var(--line);border-radius:10px;padding:8px}
+  .cell.good{border-color:var(--ok);background:var(--okbg)}
+  .cell.bad{border-color:var(--bad);background:var(--badbg)}
+  .cell .w{font-size:.82rem;margin-top:4px;overflow-wrap:anywhere}
+  .given{font-size:1.15rem;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+  .msg{margin-top:8px;font-size:.92rem;min-height:2.6em;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Crack the triangle</h1>
+  <p class="goal" id="goal">Given just one trigonometric ratio of an acute angle A, rebuild the right triangle with Pythagoras and fill in the other five ratios over five rounds.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><b id="round" aria-live="polite"></b><span id="stars" aria-live="polite"></span></div>
+    <div class="given" id="given"></div>
+    <svg id="tri" class="stage" viewBox="0 0 440 250" role="img" aria-label="Right triangle ABC with the right angle at B showing the two sides known from the given ratio" style="max-width:520px;margin:0 auto"></svg>
+    <div class="row" style="margin-top:6px"><button id="reveal">Reveal the missing side</button></div>
+    <div class="msg" id="side" aria-live="polite"></div>
+    <p class="goal" style="margin:8px 0 0">Type each ratio as a fraction such as 15/17 (a decimal to 2 or 3 places also works).</p>
+    <div class="grid" id="cells"></div>
+    <div class="row" style="margin-top:10px"><button id="check" class="primary">Check my answers</button><button id="next" disabled>Next round</button><button id="reset">Restart</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>One ratio gives two sides of a right triangle, and Pythagoras gives the third: that is all you ever need.</li>
+      <li>The reciprocal pairs always multiply to 1: sin A × cosec A, cos A × sec A and tan A × cot A.</li>
+      <li>tan A is always sin A divided by cos A, and cot A is cos A divided by sin A.</li>
+      <li>The triples 3-4-5, 5-12-13, 8-15-17, 7-24-25 and 20-21-29 give neat fractions, so look out for them.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg";
+var TR=[[3,4,5],[5,12,13],[8,15,17],[7,24,25],[20,21,29]];
+var NAMES=["sin","cos","tan","cosec","sec","cot"];
+var round=0,TOTAL=5,prob=null,stars=0,revealed=false,solved=false,tries=0,checkedOnce=false;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function g(a,b){while(b){var t=a%b;a=b;b=t;}return a;}
+function fr(n,d){var k=g(n,d);return (n/k)+"/"+(d/k);}
+function gen(){
+  var t=TR[ri(0,TR.length-1)],o,a,h=t[2];
+  if(Math.random()<.5){o=t[0];a=t[1];}else{o=t[1];a=t[0];}
+  var kind=ri(0,5);
+  var num=[o,a,o,h,h,a][kind],den=[h,h,a,o,a,o][kind];
+  return {o:o,a:a,h:h,kind:kind,num:num,den:den};
+}
+function val(k){var p=prob;return [p.o/p.h,p.a/p.h,p.o/p.a,p.h/p.o,p.h/p.a,p.a/p.o][k];}
+function frac(k){var p=prob;return [[p.o,p.h],[p.a,p.h],[p.o,p.a],[p.h,p.o],[p.h,p.a],[p.a,p.o]][k];}
+function why(k){
+  var p=prob,f=frac(k);
+  var s=["opp/hyp = "+p.o+"/"+p.h,"adj/hyp = "+p.a+"/"+p.h,"opp/adj = "+p.o+"/"+p.a+" (= sin A / cos A)","hyp/opp = "+p.h+"/"+p.o+" (= 1/sin A)","hyp/adj = "+p.h+"/"+p.a+" (= 1/cos A)","adj/opp = "+p.a+"/"+p.o+" (= cos A / sin A)"][k];
+  return NAMES[k]+" A = "+s;
+}
+function parse(s){
+  s=String(s).trim().replace(/\s+/g,"");
+  if(!s)return null;
+  if(s.indexOf("/")>0){var q=s.split("/");if(q.length!==2)return null;var n=+q[0],d=+q[1];if(isNaN(n)||isNaN(d)||d===0)return null;return {v:n/d,n:n,d:d};}
+  var v=+s;if(isNaN(v))return null;return {v:v};
+}
+function okAns(k,s){
+  var x=parse(s);if(!x)return false;var f=frac(k);
+  if(x.n!==undefined)return x.n*f[1]===x.d*f[0];
+  return Math.abs(x.v-val(k))<0.006;
+}
+function drawTri(){
+  var svg=$("tri");while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var ink=css("--ink"),acc=css("--accent"),warn=css("--warn"),ok=css("--ok");
+  var p=prob,sc=190/Math.max(p.o,p.a),A=[60,225],B=[60+p.a*sc,225],C=[60+p.a*sc,225-p.o*sc];
+  el("rect",{x:0,y:0,width:440,height:250,fill:css("--card")},svg);
+  el("polygon",{points:A+" "+B+" "+C,fill:acc,"fill-opacity":.1,stroke:acc,"stroke-width":3},svg);
+  el("path",{d:"M"+(B[0]-12)+","+B[1]+" L"+(B[0]-12)+","+(B[1]-12)+" L"+B[0]+","+(B[1]-12),fill:"none",stroke:ink,"stroke-width":1.5},svg);
+  function T(x,y,s,c,a){var t=el("text",{x:x,y:y,"font-size":15,fill:c,"font-weight":700,"text-anchor":a||"middle"},svg);t.textContent=s;}
+  var known=[[1,1,0],[0,1,1],[1,0,1]][p.kind%3]; // which of o,a,h are known
+  // kind 0,3 -> o,h known; 1,4 -> a,h; 2,5 -> o,a
+  var kn={0:[1,0,1],3:[1,0,1],1:[0,1,1],4:[0,1,1],2:[1,1,0],5:[1,1,0]}[p.kind];
+  T(B[0]+8,(B[1]+C[1])/2,"opposite BC = "+(kn[0]||revealed?p.o:"?"),warn,"end");
+  T((A[0]+B[0])/2,B[1]+20,"adjacent AB = "+(kn[1]||revealed?p.a:"?"),ok);
+  T((A[0]+C[0])/2-6,(A[1]+C[1])/2-8,"hypotenuse AC = "+(kn[2]||revealed?p.h:"?"),acc,"end");
+  T(A[0]-8,A[1]+4,"A",ink,"end");T(B[0]+8,B[1]+18,"B",ink,"start");T(C[0]+8,C[1]-4,"C",ink,"start");
+}
+function build(){
+  var host=$("cells");host.innerHTML="";
+  for(var k=0;k<6;k++){
+    var c=document.createElement("div");c.className="cell";c.id="c"+k;
+    var lab=document.createElement("label");lab.setAttribute("for","in"+k);lab.textContent=NAMES[k]+" A";
+    var inp=document.createElement("input");inp.className="inp";inp.id="in"+k;inp.type="text";inp.setAttribute("autocomplete","off");
+    var w=document.createElement("div");w.className="w";w.id="w"+k;
+    if(k===prob.kind){inp.value=prob.num+"/"+prob.den;inp.disabled=true;w.textContent="Given.";}
+    c.appendChild(lab);c.appendChild(inp);c.appendChild(w);host.appendChild(c);
+  }
+}
+function say(id,t,c){var m=$(id);m.textContent=t;m.className="msg "+(c||"");}
+function load(){
+  prob=gen();revealed=false;solved=false;tries=0;checkedOnce=false;
+  $("round").textContent="Round "+(round+1)+" of "+TOTAL;$("stars").textContent="   Stars: "+stars;
+  $("given").textContent="Given: "+NAMES[prob.kind]+" A = "+prob.num+"/"+prob.den+"   (A is an acute angle, right angle at B)";
+  $("next").disabled=true;say("msg","");say("side","");build();drawTri();
+}
+$("reveal").onclick=function(){
+  if(!prob)return;revealed=true;var p=prob,s;
+  var kn={0:"o",3:"o",1:"a",4:"a",2:"h",5:"h"}[p.kind];
+  if(kn==="a")s="Adjacent AB = √("+p.h+"² - "+p.o+"²) = √("+(p.h*p.h)+" - "+(p.o*p.o)+") = √"+(p.a*p.a)+" = "+p.a+". (Given only opp and hyp.)";
+  else if(kn==="o")s="Opposite BC = √("+p.h+"² - "+p.a+"²) = √("+(p.h*p.h)+" - "+(p.a*p.a)+") = √"+(p.o*p.o)+" = "+p.o+". (Given only adj and hyp.)";
+  else s="Hypotenuse AC = √("+p.o+"² + "+p.a+"²) = √("+(p.o*p.o)+" + "+(p.a*p.a)+") = √"+(p.h*p.h)+" = "+p.h+".";
+  say("side",s);drawTri();
+};
+$("check").onclick=function(){
+  if(!prob||solved)return;
+  tries++;var all=true;
+  for(var k=0;k<6;k++){
+    if(k===prob.kind)continue;
+    var good=okAns(k,$("in"+k).value),c=$("c"+k);
+    c.className="cell "+(good?"good":"bad");
+    $("w"+k).textContent=good?"Correct: "+why(k):(tries>=2||true?"Not quite. Use "+why(k)+".":"");
+    if(!good)all=false;
+  }
+  if(all){
+    solved=true;var earned=(tries===1&&!revealed);if(earned)stars++;
+    say("msg","All five are right"+(earned?" on the first check with no hint: +1 star.":".")+" Notice sin²A + cos²A = "+(Math.round((Math.pow(prob.o/prob.h,2)+Math.pow(prob.a/prob.h,2))*1000)/1000)+".","ok");
+    $("stars").textContent="   Stars: "+stars;
+    if(round===TOTAL-1){$("round").textContent="Mission complete";say("msg","Finished all "+TOTAL+" rounds with "+stars+" first-try stars.","ok");}
+    else $("next").disabled=false;
+  }else say("msg","Some answers need another look. Reveal the missing side if you are stuck, fix the red boxes and check again.","no");
+};
+$("next").onclick=function(){if(round<TOTAL-1){round++;load();}};
+$("reset").onclick=function(){round=0;stars=0;load();};
+window.addEventListener("resize",function(){if(prob)drawTri();});
+load();
+quiz([
+ {q:"If cos A = 8/17, what is sin A for acute A?",opts:["8/15","15/17","17/15","9/17"],ans:1,why:"Adjacent 8, hypotenuse 17, so opposite = √(289 - 64) = 15 and sin A = 15/17."},
+ {q:"If tan A = 4/3, what is cot A, and what is sin A?",opts:["cot A = 3/4, sin A = 4/5","cot A = 4/3, sin A = 3/5","cot A = 3/4, sin A = 3/5","cot A = 4/5, sin A = 3/4"],ans:0,why:"cot A = 1/tan A = 3/4; the triangle 3-4-5 has opposite 4 and hypotenuse 5, so sin A = 4/5."},
+ {q:"Which of these is always true for an acute angle A?",opts:["sin A + cos A = 1","tan A = cos A / sin A","tan A = sin A / cos A","sec A < 1"],ans:2,why:"tan A = opp/adj = (opp/hyp) / (adj/hyp) = sin A / cos A; sec A is hyp/adj, which is greater than 1."}
+]);
+</script>
+</body>
+</html>

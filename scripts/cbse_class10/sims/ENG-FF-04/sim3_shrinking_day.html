@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch Anne's day shrink</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Watch Anne's day shrink</h1>
+<p class="goal" id="goal">Switch on the anti-Jewish rules one by one and see how hours and everyday activities were taken away.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Switch the rules on one by one (as they were applied) and watch Anne's ordinary day shrink.</p>
+<div class="row" id="rules" role="group" aria-label="Rules"></div>
+<p class="goal">Hours outdoors and shop hours are computed from the rules.</p>
+<svg class="stage" viewBox="0 0 400 70" role="img" aria-label="24-hour bar showing curfew and shopping hours"><g id="hrs"></g><text x="4" y="64" font-size="10" fill="currentColor">0h</text><text x="190" y="64" font-size="10" fill="currentColor">12h</text><text x="375" y="64" font-size="10" fill="currentColor">24h</text></svg>
+<div class="pill" id="out"></div> <div class="pill" id="shop"></div>
+<ul id="acts" style="padding-left:20px"></ul>
+<div class="row"><button id="all">Switch all on</button><button id="rst">Reset</button></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The curfew bar turns 8 p.m. to 6 a.m. red and the outdoor hours fall from 24 to 14.</li><li>The shop window shrinks to 2 hours (3 to 5 p.m.).</li><li>Each activity turns from allowed to not allowed with the rule that caused it.</li><li>No single rule seems huge, yet all together they isolate a whole community.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var RU=[
+{k:"star",t:"Yellow star must be worn",a:null},
+{k:"bike",t:"Hand in bicycles",a:["Cycle to school","Cycle to a friend's house"]},
+{k:"tram",t:"No trams or cars",a:["Take the tram into town"]},
+{k:"shop",t:"Shop only 3-5 p.m., only in shops marked 'Jewish'",a:["Shop at any time of day","Buy bread at an ordinary shop"]},
+{k:"hair",t:"Only Jewish hairdressers",a:["Visit any hairdresser"]},
+{k:"curfew",t:"No going out 8 p.m. to 6 a.m.",a:["Walk out at night","Visit a friend in the evening"]},
+{k:"ent",t:"No theatres, cinemas or entertainment",a:["See a film at the cinema"]},
+{k:"sport",t:"No swimming pools, tennis courts, hockey fields",a:["Swim at the pool","Play tennis"]}];
+var on={};
+var rw=$("rules");RU.forEach(function(r){var l=document.createElement("label");l.style.cssText="display:flex;align-items:center;gap:6px;min-height:40px";var c=document.createElement("input");c.type="checkbox";c.onchange=function(){on[r.k]=c.checked;draw();};l.appendChild(c);l.appendChild(document.createTextNode(r.t));rw.appendChild(l);});
+function draw(){
+ var h=$("hrs");h.textContent="";var ns="http://www.w3.org/2000/svg";
+ function rect(a,b,col){var e=document.createElementNS(ns,"rect");e.setAttribute("x",10+380*a/24);e.setAttribute("y",20);e.setAttribute("width",380*(b-a)/24);e.setAttribute("height",24);e.setAttribute("fill",col);h.appendChild(e);}
+ rect(0,24,"#cfe9d6");
+ var out=24;
+ if(on.curfew){rect(0,6,"#b42318");rect(20,24,"#b42318");out=14;}
+ if(on.shop){rect(15,17,"#2563eb");}
+ $("out").textContent="Hours you may be outdoors: "+out;
+ $("shop").textContent=on.shop?"Shop hours: 2 (3 to 5 p.m.)":"Shop hours: any time";
+ var u=$("acts");u.textContent="";
+ RU.forEach(function(r){if(!r.a)return;r.a.forEach(function(x){var li=document.createElement("li");li.textContent=x+": "+(on[r.k]?"NOT allowed ("+r.t.toLowerCase()+")":"allowed");li.style.color=on[r.k]?"var(--bad)":"var(--ok)";u.appendChild(li);});});
+ var n=Object.keys(on).filter(function(k){return on[k];}).length;
+ if(n===RU.length){var li=document.createElement("li");li.textContent="Every rule is on: everyday life has shrunk piece by piece - the effect of the list.";u.appendChild(li);}
+}
+function setAll(v){var cs=rw.querySelectorAll("input");RU.forEach(function(r,i){on[r.k]=v;cs[i].checked=v;});draw();}
+$("all").onclick=function(){setAll(true);};$("rst").onclick=function(){setAll(false);};setAll(false);
+quiz([{"q": "With the curfew rule on, how many hours of the day can a Jewish person be outdoors?", "opts": ["24", "14", "10", "8"], "ans": 1, "why": "Not allowed from 8 p.m. to 6 a.m. leaves 6 a.m. to 8 p.m., which is 14 hours."}, {"q": "Why does Anne state the rules in a short, matter-of-fact way?", "opts": ["She did not mind them", "The plain list makes the injustice stand out more", "She was copying a newspaper", "She was joking"], "ans": 1, "why": "There is no outcry, only a dry list, which makes it powerful."}, {"q": "What is the overall effect of the rules?", "opts": ["They reduced freedom step by step to isolate and humiliate a community", "They protected Jews", "They were laws of nature", "They only affected shopping"], "ans": 0, "why": "The rules shrank everyday life piece by piece."}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a salt</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:700px){.two{grid-template-columns:1fr 1fr}}
+  .ions{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;align-items:center;margin:8px 0;padding:8px;border:1px dashed var(--line);border-radius:10px}
+  .ion{min-width:46px;height:46px;padding:0 8px;border-radius:23px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;text-align:center;line-height:1.05;background:var(--card)}
+  .ion.cat{background:#fde8e6;color:#7a1b12}
+  .ion.an{background:#e3edff;color:#12307a;border-radius:10px}
+  .step{display:inline-flex;align-items:center;gap:6px;margin-right:12px}
+  .step b{min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
+  .msg{min-height:2.8em;font-size:.92rem;margin:8px 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}.msg.info{color:var(--warn)}
+  .eq{font-size:1.05rem;font-weight:700;margin:6px 0;word-break:break-word}
+  table.bal{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+  table.bal th,table.bal td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+  .sw{display:inline-block;width:16px;height:16px;border:1px solid var(--muted);border-radius:4px;vertical-align:-3px;margin-right:6px}
+  .shelf{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+  .chips button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .stage{width:100%;display:block}
+  .hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build a salt</h1>
+  <p class="goal" id="goal">Combine an acid and a base, balance the charges to build the salt's formula, find out if its solution is acidic, basic or neutral, and meet salts made from common salt.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin:0 0 6px"><b>Part A. Build the formula.</b> Choose the acid and the base, then add ions until the charges cancel.</p>
+    <div class="row">
+      <label for="acid">Acid:</label><select id="acid" aria-label="Choose the acid"></select>
+      <label for="base">Base:</label><select id="base" aria-label="Choose the base"></select>
+    </div>
+    <div class="two">
+      <div><span class="step"><span id="lc">Cation</span>
+        <button type="button" id="cm" aria-label="One fewer cation">-</button><b id="ncv">1</b><button type="button" id="cp" aria-label="One more cation">+</button></span></div>
+      <div><span class="step"><span id="la">Anion</span>
+        <button type="button" id="am" aria-label="One fewer anion">-</button><b id="nav">1</b><button type="button" id="ap" aria-label="One more anion">+</button></span></div>
+    </div>
+    <div class="ions" id="ions" role="img" aria-label="The ions you have picked: round red ones are positive, rounded blue squares are negative"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <p class="eq" id="eq"></p>
+    <div id="bal"></div>
+    <p id="phline" class="msg" aria-live="polite"></p>
+    <div class="row"><button id="add" class="primary" type="button" disabled>Add this salt to my shelf</button><button id="clr" type="button">Clear shelf</button></div>
+    <p class="goal" style="margin:8px 0 0">My salt shelf and its families</p>
+    <ul class="shelf" id="shelf"><li>Empty.</li></ul>
+
+    <hr class="hr">
+    <p class="goal" style="margin:0 0 6px"><b>Part B. Water of crystallisation.</b> Heat a hydrated salt and watch the water leave the crystal.</p>
+    <div class="row"><label for="hyd">Salt:</label>
+      <select id="hyd" aria-label="Choose a hydrated salt"><option value="cu">Copper sulphate pentahydrate</option><option value="gy">Gypsum</option></select>
+      <button id="rewet" type="button">Add water</button></div>
+    <label for="heat">Heating: <span class="readout" id="hv">0</span>%</label>
+    <input id="heat" type="range" min="0" max="100" step="5" value="0" aria-label="Amount of heating in percent">
+    <svg class="stage" id="cry" viewBox="0 0 600 150" role="img" aria-label="Six crystals with dots for the water molecules inside"></svg>
+    <p class="msg" id="hmsg" aria-live="polite"></p>
+
+    <hr class="hr">
+    <p class="goal" style="margin:0 0 6px"><b>Part C. Chemicals from common salt.</b> Choose one to see how it is made and what it is used for.</p>
+    <div class="chips" id="prod"></div>
+    <p class="eq" id="peq"></p>
+    <div id="pbal"></div>
+    <p class="msg" id="puse"></p>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The salt formula appears only when the positive and negative charges add up to zero; that is why sulphate (2&minus;) needs two sodium ions (1+ each).</li>
+      <li>A strong acid with a strong base gives a neutral salt solution, a strong acid with a weak base gives an acidic one, and a weak acid with a strong base gives a basic one.</li>
+      <li>The shelf groups your salts into families: the same parent acid (such as chloride) or the same parent base (such as sodium).</li>
+      <li>Heating removes the water of crystallisation: blue copper sulphate crystals lose the water and turn white, and adding water brings the blue back.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- chemistry helpers: formula text -> atom counts, subscript display ---- */
+var SUB="\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+function pretty(f){
+  var out="", afterDot=false, i=0, c;
+  while(i<f.length){
+    c=f[i];
+    if(c==="."){ out+="\u00B7"; afterDot=true; i++; continue; }
+    if(afterDot && /[0-9\/]/.test(c)){
+      var m=f.slice(i).match(/^[0-9\/]+/)[0]; out+=(m==="1/2"?"\u00BD":m); i+=m.length; afterDot=false; continue;
+    }
+    afterDot=false;
+    if(/[0-9]/.test(c)){ out+=SUB[+c]; i++; continue; }
+    out+=c; i++;
+  }
+  return out;
+}
+function parseGroup(s){
+  var stack=[{}], i=0;
+  while(i<s.length){
+    var c=s[i];
+    if(c==="("){ stack.push({}); i++; }
+    else if(c===")"){
+      i++; var n=s.slice(i).match(/^[0-9]+/); var k=n?+n[0]:1; if(n) i+=n[0].length;
+      var top=stack.pop(), base=stack[stack.length-1];
+      for(var e in top) base[e]=(base[e]||0)+top[e]*k;
+    } else if(/[A-Z]/.test(c)){
+      var el=c; i++; if(i<s.length && /[a-z]/.test(s[i])){ el+=s[i]; i++; }
+      var m=s.slice(i).match(/^[0-9]+/); var q=m?+m[0]:1; if(m) i+=m[0].length;
+      var b=stack[stack.length-1]; b[el]=(b[el]||0)+q;
+    } else i++;
+  }
+  return stack[0];
+}
+function atomsOf(f){
+  var tot={}, parts=f.split(".");
+  parts.forEach(function(p,idx){
+    var mult=1;
+    if(idx>0){ var mm=p.match(/^([0-9]+\/[0-9]+|[0-9]+)/); if(mm){ var v=mm[0]; mult=(v.indexOf("/")>0)?(+v.split("/")[0]/+v.split("/")[1]):+v; p=p.slice(v.length);} }
+    var g=parseGroup(p); for(var e in g) tot[e]=(tot[e]||0)+g[e]*mult;
+  });
+  return tot;
+}
+/* side: [[coef, "formula"], ...] */
+function sideAtoms(side){
+  var t={}; side.forEach(function(x){ var a=atomsOf(x[1]); for(var e in a) t[e]=(t[e]||0)+a[e]*x[0]; }); return t;
+}
+function balanceInfo(L,R){
+  var a=sideAtoms(L), b=sideAtoms(R), els={}, k;
+  for(k in a) els[k]=1; for(k in b) els[k]=1;
+  var rows=[], ok=true;
+  Object.keys(els).sort().forEach(function(e){ var x=a[e]||0, y=b[e]||0; var same=Math.abs(x-y)<1e-9; if(!same) ok=false; rows.push({el:e,l:x,r:y,same:same}); });
+  return {rows:rows, ok:ok};
+}
+function eqText(L,R,arrow){
+  function side(s){ return s.map(function(x){ var c=x[0]===1?"":(x[0]===1.5?"1\u00BD ":x[0]+" "); return c+pretty(x[1]); }).join(" + "); }
+  return side(L)+" "+(arrow||"\u2192")+" "+side(R);
+}
+function balanceTable(L,R){
+  var bi=balanceInfo(L,R), h='<table class="bal"><tr><th>Atom</th><th>Left</th><th>Right</th><th></th></tr>';
+  bi.rows.forEach(function(r){ h+="<tr><td>"+r.el+"</td><td>"+r.l+"</td><td>"+r.r+"</td><td>"+(r.same?"equal \u2713":"not equal \u2717")+"</td></tr>"; });
+  return h+"</table>";
+}
+
+var ACIDS=[
+ {id:"HCl",f:"HCl",sym:"Cl",poly:false,q:1,strong:true,name:"chloride",h:"hydrochloric acid"},
+ {id:"H2SO4",f:"H2SO4",sym:"SO4",poly:true,q:2,strong:true,name:"sulphate",h:"sulphuric acid"},
+ {id:"HNO3",f:"HNO3",sym:"NO3",poly:true,q:1,strong:true,name:"nitrate",h:"nitric acid"},
+ {id:"CH3COOH",f:"CH3COOH",sym:"CH3COO",poly:true,q:1,strong:false,name:"acetate",h:"acetic acid"},
+ {id:"H2CO3",f:"H2CO3",sym:"CO3",poly:true,q:2,strong:false,name:"carbonate",h:"carbonic acid"}
+];
+var BASES=[
+ {id:"NaOH",f:"NaOH",sym:"Na",poly:false,q:1,strong:true,name:"sodium",nh3:false,fam:"Sodium"},
+ {id:"KOH",f:"KOH",sym:"K",poly:false,q:1,strong:true,name:"potassium",nh3:false,fam:"Potassium"},
+ {id:"CaOH2",f:"Ca(OH)2",sym:"Ca",poly:false,q:2,strong:true,name:"calcium",nh3:false,fam:"Calcium"},
+ {id:"NH3",f:"NH3",sym:"NH4",poly:true,q:1,strong:false,name:"ammonium",nh3:true,fam:"Ammonium"}
+];
+function gcd(a,b){ return b?gcd(b,a%b):a; }
+function part(sym,poly,n){ return n===1?sym:(poly?"("+sym+")"+n:sym+n); }
+function charge(q,s){ return q+(s>0?"+":"−"); }
+var A=$("acid"), B=$("base"), nc=1, na=1, shelf=[];
+ACIDS.forEach(function(a){ var o=document.createElement("option"); o.value=a.id; o.textContent=pretty(a.f)+" ("+a.h+")"; A.appendChild(o); });
+BASES.forEach(function(b){ var o=document.createElement("option"); o.value=b.id; o.textContent=pretty(b.f)+(b.nh3?" (ammonia)":""); B.appendChild(o); });
+function cur(){ return {a:ACIDS[A.selectedIndex], b:BASES[B.selectedIndex]}; }
+function sup(q,s){ return (q>1?"²³".charAt(q-2):"")+(s>0?"⁺":"⁻"); }
+function drawIons(c){
+  var h=$("ions"); h.innerHTML="";
+  function ion(cls,txt){ var d=document.createElement("div"); d.className="ion "+cls; d.textContent=txt; h.appendChild(d); }
+  var i; for(i=0;i<nc;i++) ion("cat",pretty(c.b.sym)+sup(c.b.q,1));
+  for(i=0;i<na;i++) ion("an",pretty(c.a.sym)+sup(c.a.q,-1));
+}
+function saltFormula(c,x,y){
+  var cat=part(c.b.sym,c.b.poly,x), an=part(c.a.sym,c.a.poly,y);
+  return (c.a.sym==="CH3COO"&&c.b.q===1)?an+cat:cat+an;
+}
+function lcm(a,b){ return a*b/gcd(a,b); }
+function equation(c){
+  var a=c.a,b=c.b, salt=saltFormula(c, a.q/gcd(a.q,b.q), b.q/gcd(a.q,b.q));
+  if(b.nh3) return {L:[[a.q,"NH3"],[1,a.f]],P:[[1,salt]]};
+  var L=lcm(a.q,b.q);
+  return {L:[[L/a.q,a.f],[L/b.q,b.f]],P:[[1,salt],[L,"H2O"]]};
+}
+function kindOf(c){
+  if(c.a.strong&&c.b.strong) return "neutral"; if(c.a.strong&&!c.b.strong) return "acidic"; if(!c.a.strong&&c.b.strong) return "basic"; return "unknown";
+}
+function msg(t,cls){ var m=$("msg"); m.textContent=t; m.className="msg "+(cls||""); }
+function clearResult(){ $("eq").textContent=""; $("bal").innerHTML=""; $("phline").textContent=""; }
+function update(){
+  var c=cur(); $("ncv").textContent=nc; $("nav").textContent=na;
+  $("lc").textContent=pretty(c.b.sym)+sup(c.b.q,1)+" ions (charge +"+c.b.q+" each):"; $("la").textContent=pretty(c.a.sym)+sup(c.a.q,-1)+" ions (charge −"+c.a.q+" each):";
+  drawIons(c);
+  var tot=nc*c.b.q-na*c.a.q;
+  var calc="Charge: "+nc+" × (+"+c.b.q+") + "+na+" × (−"+c.a.q+") = "+(tot>0?"+":"")+tot.toString().replace("-","−")+". ";
+  var ok=(tot===0), g=gcd(nc,na);
+  if(!ok) msg(calc+(tot>0?"Too much positive charge: add anions.":"Too much negative charge: add cations."),"info");
+  else if(g>1) msg(calc+"The charges cancel, but you can write the same salt with smaller numbers (divide both by "+g+").","info");
+  else msg(calc+"The charges cancel in the simplest ratio.","ok");
+  $("add").disabled=!(ok&&g===1);
+  if(ok&&g===1){
+    var e=equation(c), f=saltFormula(c,nc,na);
+    $("eq").textContent=eqText(e.L,e.P); $("bal").innerHTML=balanceTable(e.L,e.P);
+    var k=kindOf(c), col=k==="neutral"?["#3aa655","green"]:k==="acidic"?["#ee6a2c","orange-red"]:k==="basic"?["#2f7fd0","blue"]:["#c9ced4","not decided here"];
+    $("phline").innerHTML='<span class="sw" style="background:'+col[0]+'"></span>'+pretty(f)+' ('+c.b.name+' '+c.a.name+') in water is <b>'+(k==="unknown"?"not decided by these rules":k)+'</b>'+(k==="neutral"?" (pH about 7)":k==="acidic"?" (pH below 7)":k==="basic"?" (pH above 7)":"")+': '+(c.a.strong?"strong":"weak")+' acid + '+(c.b.strong?"strong":"weak")+' base. Universal indicator: '+col[1]+'.';
+    $("phline").className="msg";
+  } else clearResult();
+}
+function reset(){ nc=1; na=1; update(); }
+A.onchange=reset; B.onchange=reset;
+$("cp").onclick=function(){ if(nc<4){ nc++; update(); } }; $("cm").onclick=function(){ if(nc>1){ nc--; update(); } };
+$("ap").onclick=function(){ if(na<4){ na++; update(); } }; $("am").onclick=function(){ if(na>1){ na--; update(); } };
+$("add").onclick=function(){
+  var c=cur(), f=saltFormula(c,nc,na);
+  if(!shelf.some(function(s){return s.f===f;})) shelf.push({f:f,an:c.a.name,cat:c.b.name,fam:c.b.fam});
+  paintShelf();
+};
+$("clr").onclick=function(){ shelf=[]; paintShelf(); };
+function paintShelf(){
+  var u=$("shelf"); u.innerHTML="";
+  if(!shelf.length){ u.innerHTML="<li>Empty.</li>"; return; }
+  shelf.forEach(function(s){ var li=document.createElement("li"); li.textContent=pretty(s.f)+" - "+s.cat+" "+s.an; u.appendChild(li); });
+  var byAn={}, byCat={};
+  shelf.forEach(function(s){ (byAn[s.an]=byAn[s.an]||[]).push(s.f); (byCat[s.fam]=byCat[s.fam]||[]).push(s.f); });
+  Object.keys(byAn).forEach(function(k){ if(byAn[k].length>1){ var li=document.createElement("li"); li.innerHTML="<b>"+k.charAt(0).toUpperCase()+k.slice(1)+" family</b> (same parent acid): "+byAn[k].map(pretty).join(", "); u.appendChild(li); } });
+  Object.keys(byCat).forEach(function(k){ if(byCat[k].length>1){ var li=document.createElement("li"); li.innerHTML="<b>"+k+" family</b> (same parent base): "+byCat[k].map(pretty).join(", "); u.appendChild(li); } });
+}
+update();
+
+/* ---- Part B ---- */
+var HYD={
+ cu:{n0:5,n1:0,name:"copper sulphate",f0:"CuSO4.5H2O",f1:"CuSO4"},
+ gy:{n0:2,n1:0.5,name:"gypsum",f0:"CaSO4.2H2O",f1:"CaSO4.1/2H2O"}
+};
+function drawCry(){
+  var h=HYD[$("hyd").value], t=+$("heat").value/100, n=h.n0-(h.n0-h.n1)*t;
+  $("hv").textContent=Math.round(t*100);
+  var col=$("hyd").value==="cu"?"rgb("+Math.round(60+185*t)+","+Math.round(120+125*t)+","+Math.round(215+30*t)+")":"#efece3";
+  var T=Math.round(n*6), svg="", i;
+  for(i=0;i<6;i++) svg+='<rect x="'+(20+i*95)+'" y="20" width="80" height="80" rx="6" fill="'+col+'" stroke="#334155" stroke-width="2"/>';
+  for(i=0;i<T;i++){
+    var u=i%6, k=Math.floor(i/6), x=20+u*95+16+(k%3)*24, y=20+22+Math.floor(k/3)*28;
+    svg+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#9fd3f5" stroke="#1d4ed8" stroke-width="1.5"/><text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" font-size="8" font-weight="700" fill="#14202e">H2O</text>';
+  }
+  svg+='<text x="300" y="130" text-anchor="middle" font-size="14" fill="'+getComputedStyle(document.documentElement).getPropertyValue("--ink")+'">water per formula unit: '+(Math.round(n*100)/100)+'</text>';
+  $("cry").innerHTML=svg;
+  var shown=t===0?h.f0:(t===1?h.f1:(h.f1.split(".")[0]+"|"+(Math.round(n*100)/100)));
+  var m; shown=shown.indexOf("|")>0?pretty(shown.split("|")[0])+"·"+shown.split("|")[1]+"H₂O":pretty(shown);
+  if($("hyd").value==="cu") m=shown+": "+(t===0?"blue crystals, with 5 water molecules in the crystal.":t===1?"all the water is gone and the powder is white. Add water and it turns blue again.":"the blue fades as the water leaves.");
+  else m=shown+": "+(t===1?"plaster of Paris, CaSO₄·½H₂O, made by heating gypsum at 373 K (100 °C). Mixed with water it hardens to gypsum again.":(t===0?"gypsum, CaSO₄·2H₂O. Heat it to 373 K to lose 1½ water molecules per unit and make plaster of Paris.":"partly dehydrated: gypsum is losing water on the way to plaster of Paris."));
+  $("hmsg").textContent=m;
+}
+$("hyd").onchange=function(){ $("heat").value=0; drawCry(); };
+$("heat").addEventListener("input",drawCry);
+$("rewet").onclick=function(){ var was=+$("heat").value; $("heat").value=0; drawCry(); if(was>0) $("hmsg").textContent+=" (Water added: the crystal takes the water back.)"; };
+drawCry();
+
+/* ---- Part C ---- */
+var PR=[
+ {n:"Sodium hydroxide, chlorine and hydrogen",arrow:"— electricity →",L:[[2,"NaCl"],[2,"H2O"]],P:[[2,"NaOH"],[1,"Cl2"],[1,"H2"]],use:"Chlor-alkali process (electrolysis of brine). NaOH is used in soap making; Cl₂ in PVC and disinfectants; H₂ as fuel and in fertilisers."},
+ {n:"Bleaching powder",arrow:"→",L:[[1,"Ca(OH)2"],[1,"Cl2"]],P:[[1,"CaOCl2"],[1,"H2O"]],use:"Used to bleach cotton and paper and to disinfect drinking water."},
+ {n:"Baking soda",arrow:"→",L:[[1,"NaCl"],[1,"H2O"],[1,"NH3"],[1,"CO2"]],P:[[1,"NaHCO3"],[1,"NH4Cl"]],use:"Used in baking (heat releases CO₂ so cakes rise), as a mild antacid and in fire extinguishers."},
+ {n:"Washing soda",arrow:"→",L:[[1,"Na2CO3"],[10,"H2O"]],P:[[1,"Na2CO3.10H2O"]],use:"Sodium carbonate decahydrate has 10 molecules of water of crystallisation. Used in detergents to soften hard water, and in the glass and paper industries."},
+ {n:"Plaster of Paris",arrow:"— heat at 373 K →",L:[[1,"CaSO4.2H2O"]],P:[[1,"CaSO4.1/2H2O"],[1.5,"H2O"]],use:"Heating gypsum gives plaster of Paris, which hardens to gypsum when mixed with water: used for casts, moulds and decorative work."}
+];
+PR.forEach(function(p,i){
+  var b=document.createElement("button"); b.type="button"; b.textContent=p.n; b.id="pb"+i;
+  b.onclick=function(){ PR.forEach(function(x,k){ $("pb"+k).className=(k===i)?"on":""; });
+    $("peq").textContent=eqText(p.L,p.P,p.arrow); $("pbal").innerHTML=balanceTable(p.L,p.P); $("puse").textContent=p.use; };
+  $("prod").appendChild(b);
+});
+quiz([
+ {q:"NH₄Cl is made from HCl (a strong acid) and NH₃ (a weak base). Is its solution acidic, basic or neutral?", opts:["Acidic, pH below 7","Basic, pH above 7","Neutral, pH 7","It has no pH"], ans:0, why:"A salt of a strong acid and a weak base is acidic. Only strong acid with strong base gives a neutral salt."},
+ {q:"Blue copper sulphate crystals are heated until the colour goes. What has happened?", opts:["They have lost their water of crystallisation and turned white","They have gained water","They have turned into a base","They have become neutral"], ans:0, why:"CuSO₄·5H₂O is blue because of its 5 water molecules; without them it is white, and adding water brings the blue back."},
+ {q:"Electrolysis of brine (NaCl solution) is the chlor-alkali process. Which set is formed?", opts:["NaOH, Cl₂ and H₂","Na₂CO₃ and CO₂","CaOCl₂ and H₂O","NaHCO₃ and NH₄Cl"], ans:0, why:"2NaCl + 2H₂O gives 2NaOH + Cl₂ + H₂: sodium hydroxide, chlorine and hydrogen."}
+]);
+</script>
+</body>
+</html>

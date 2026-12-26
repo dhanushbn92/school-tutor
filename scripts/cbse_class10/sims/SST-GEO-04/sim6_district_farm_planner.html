@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>District farm planner</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sub{color:var(--muted);font-size:.85rem;margin:0 0 8px}
+  .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px}
+  .m{font-size:.82rem}.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .case{font-weight:700;margin:6px 0}
+  .opts2{display:grid;gap:6px}.o2{text-align:left;font-weight:500}.o2.pick{outline:3px solid var(--accent)}
+  .res{font-size:.88rem;margin-top:8px;min-height:2em}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">District farm planner</h1>
+  <p class="goal" id="goal">Make four seasonal decisions as an agriculture officer and see the effect on food output, soil and water, and farm income.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="sub">You are the district agriculture officer. Three meters track the outcome of your choices (illustrative scores out of 10).</p>
+    <div id="meters" class="meters"></div>
+    <div class="case" id="case"></div>
+    <div id="opts" class="opts2"></div>
+    <div id="res" class="res" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="next" class="primary" disabled>Next season</button><button id="reset">Start again</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The same choice can help one meter and hurt another: more chemicals raise output but lower soil and water health.</li>
+      <li>Support prices and procurement raise income security and feed the PDS.</li>
+      <li>Diversification, efficient irrigation and organic methods raise soil and water health.</li>
+      <li>All three meters matter, which is what sustainable farming and food security together ask for.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var M=[["Food output","o","Do we grow enough?"],["Soil and water health","s","Can the land keep producing?"],["Farm income security","i","Can small farmers afford to farm?"]];
+var R=[
+ {t:"Season 1. Groundwater is falling and soil is tired after years of only rice and wheat.",
+  o:[["Add more chemical fertiliser and pump more water for the same crops",{o:1,s:-2,i:0},"Output rises a little, but heavy fertiliser and water use harm soil and water, as in parts of the Green Revolution areas."],
+     ["Encourage crop diversification: pulses, oilseeds, millets, fruit and vegetables",{o:0,s:2,i:1},"Reducing dependence on rice and wheat and rotating pulses rebuilds soil and spreads income risk."],
+     ["Do nothing this season",{o:-1,s:-1,i:0},"Doing nothing leaves the problems to grow."]]},
+ {t:"Season 2. A bumper harvest pushes market prices down, and small farmers fear a loss.",
+  o:[["Government buys foodgrain at the Minimum Support Price and stores it for the Public Distribution System",{o:0,s:0,i:3},"MSP protects farmers from sharp price falls, and procurement feeds the PDS, so food is also available and affordable."],
+     ["Tell farmers to sell quickly to whichever trader pays",{o:0,s:0,i:-2},"Without support, farmers sell at harvest-time lows, with little storage or marketing facility."],
+     ["Ask farmers to borrow more and wait",{o:0,s:0,i:-1},"More debt without a price floor adds to the burden."]]},
+ {t:"Season 3. The monsoon is weak and irrigation is inadequate.",
+  o:[["Install drip and sprinkler systems",{o:1,s:2,i:1},"Efficient irrigation saves water and cuts dependence on the monsoon."],
+     ["Flood the fields with more tubewell water",{o:1,s:-2,i:-1},"Short-term output, but groundwater drops further and costs rise."],
+     ["Wait for the rain",{o:-2,s:0,i:-1},"Monsoon dependence is a challenge; waiting risks crop loss and debt."]]},
+ {t:"Season 4. Pests are spreading and the soil is losing its health.",
+  o:[["Organic manure, compost and biological pest control, with careful use of fertiliser",{o:0,s:3,i:1},"Organic farming and careful fertiliser use support sustainable farming."],
+     ["Heavier doses of pesticides and fertiliser",{o:1,s:-2,i:-1},"Output may rise now, but soil degradation grows."],
+     ["Leave the fields fallow",{o:-2,s:1,i:-1},"Soil rests, but food output and income fall."]]}
+];
+var st, r, chosen;
+function clamp(v){return Math.max(0,Math.min(10,v));}
+function meters(){var h=$("meters"); h.innerHTML=""; M.forEach(function(m){var d=document.createElement("div"); d.className="m"; d.innerHTML=m[0]+": <b>"+st[m[1]]+"</b>/10 <span class='sub'>("+m[2]+")</span><div class='bar'><i style='width:"+st[m[1]]*10+"%'></i></div>"; h.appendChild(d);});}
+function show(){
+  meters(); chosen=false; $("res").textContent=""; $("next").disabled=true;
+  var o=$("opts"); o.innerHTML="";
+  if(r>=R.length){
+    $("case").textContent="Review";
+    var tot=st.o+st.s+st.i;
+    $("res").innerHTML="<b>Final scores: output "+st.o+", soil and water "+st.s+", income security "+st.i+".</b> "+(st.s>=7&&st.i>=7&&st.o>=5?"A balanced plan: you grew food, protected the land and supported farmers. Food security means growing enough and making it available and affordable.":"Try again with a different mix. Sustainable farming needs output, healthy soil and water, and fair prices together.");
+    $("next").textContent="Start again"; $("next").disabled=false; return;
+  }
+  $("next").textContent="Next season";
+  $("case").textContent=R[r].t;
+  R[r].o.forEach(function(op){
+    var b=document.createElement("button"); b.className="o2"; b.textContent=op[0];
+    b.onclick=function(){
+      if(chosen) return; chosen=true; b.classList.add("pick");
+      st.o=clamp(st.o+op[1].o); st.s=clamp(st.s+op[1].s); st.i=clamp(st.i+op[1].i);
+      var eff="Output "+sg(op[1].o)+", soil and water "+sg(op[1].s)+", income "+sg(op[1].i)+" (illustrative).";
+      $("res").innerHTML="<b>"+eff+"</b> "+op[2]; meters(); $("next").disabled=false;
+    };
+    o.appendChild(b);
+  });
+}
+function sg(v){return v>0?"+"+v:(v<0?"\u2212"+Math.abs(v):"0");}
+function start(){st={o:5,s:5,i:5}; r=0; show();}
+$("next").onclick=function(){ if(r>=R.length){start();} else {r++; show();} };
+$("reset").onclick=start;
+start();
+
+quiz([
+ {q:"Why does the fall in agriculture's share of GDP, while its share of employment stays high, matter?", opts:["Farmers are becoming rich","Many people share a relatively small amount of income, which explains rural poverty and low incomes","Agriculture no longer needs workers","Industry has stopped growing"], ans:1, why:"A large workforce dividing a shrinking share of national income means low incomes in farming."},
+ {q:"Which pair are practices for sustainable farming?", opts:["Drip irrigation and organic manure","Burning forests and more chemicals","Only rice and wheat everywhere","Flood irrigation of every field"], ans:0, why:"Drip and sprinkler irrigation save water and organic manure, compost and biological pest control protect soil; diversification also helps."},
+ {q:"Food security means:", opts:["Growing enough food only","Making sure food is both grown enough and available and affordable to all","Exporting all foodgrain","Using only imported food"], ans:1, why:"India uses the Public Distribution System and buying at the MSP to make food available and affordable as well as sufficient."}
+]);
+</script>
+</body>
+</html>

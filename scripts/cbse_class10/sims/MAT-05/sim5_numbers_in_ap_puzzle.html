@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the hidden AP</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums;font-weight:600;background:var(--card)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:96px}
+  table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Find the hidden AP</h1>
+  <p class="goal" id="goal">Use the clever choice a - d, a, a + d (or a - 3d, a - d, a + d, a + 3d) to find numbers in AP from a given sum and product.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="note" id="goal2"></p>
+    <div class="row"><button id="am" aria-label="Decrease a">a - 1</button><span class="readout" id="av"></span><button id="ap" aria-label="Increase a">a + 1</button>
+    <button id="dm" aria-label="Decrease d">d - 1</button><span class="readout" id="dv"></span><button id="dp" aria-label="Increase d">d + 1</button></div>
+    <div class="bars" id="chips" aria-live="polite"></div>
+    <p class="readout" id="cmp" aria-live="polite"></p>
+    <p class="note" id="msg" aria-live="polite"></p>
+    <div class="row"><button id="rst">Reset level</button><button id="nxt" class="primary" disabled>Next level</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Changing a moves the sum by 3a (or 4a) but d cancels out, so fix the sum first.</li><li>Once the sum is right, only d changes the product: try d = 1, 2, 3.</li><li>With four terms the common difference is 2d, because the terms are a - 3d, a - d, a + d, a + 3d.</li><li>The chips, sum and product are recomputed from a and d on every move.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var LV=[{k:3,a:4,d:2},{k:3,a:7,d:3},{k:4,a:8,d:1}],lv=0,a=0,d=0,moves=0;
+function terms(k,a,d){return k===3?[a-d,a,a+d]:[a-3*d,a-d,a+d,a+3*d];}
+function sp(T){return {s:T.reduce(function(u,v){return u+v;},0),p:T.reduce(function(u,v){return u*v;},1)};}
+function load(){var L=LV[lv];a=1;d=1;moves=0;var t=sp(terms(L.k,L.a,L.d));
+  $("goal2").textContent="Level "+(lv+1)+" of "+LV.length+": find "+L.k+" numbers in AP with sum "+t.s+" and product "+t.p+". They are written "+(L.k===3?"a - d, a, a + d":"a - 3d, a - d, a + d, a + 3d")+".";
+  $("nxt").disabled=true;upd();}
+function upd(){var L=LV[lv],T=terms(L.k,a,d),t=sp(T),g=sp(terms(L.k,L.a,L.d));
+  $("av").textContent="a = "+a;$("dv").textContent="d = "+d;
+  $("chips").innerHTML=T.map(function(v){return "<span class='chip'>"+v+"</span>";}).join("");
+  $("cmp").textContent="Sum "+t.s+" (target "+g.s+")   Product "+t.p+" (target "+g.p+")";
+  var win=t.s===g.s&&t.p===g.p&&d>0;
+  var hint=t.s!==g.s?(t.s<g.s?"The sum is too small. The d's cancel in the sum, so only a moves it.":"The sum is too big. The d's cancel in the sum, so only a moves it."):(t.p===g.p?"":"The sum is right. Now only d changes the product.");
+  $("msg").textContent=win?"Solved in "+moves+" moves! Numbers: "+T.join(", ")+". (Taking d as negative gives the same numbers in reverse order.)":hint;
+  $("nxt").disabled=!(win&&lv<LV.length-1);
+}
+function mv(f){f();moves++;upd();}
+$("am").onclick=function(){mv(function(){a--;});};$("ap").onclick=function(){mv(function(){a++;});};
+$("dm").onclick=function(){mv(function(){if(d>1)d--;});};$("dp").onclick=function(){mv(function(){d++;});};
+$("rst").onclick=load;$("nxt").onclick=function(){if(lv<LV.length-1){lv++;load();}};
+load();
+quiz([
+{q:"Why choose a - d, a, a + d for three numbers in AP with a given sum?",opts:["The d's cancel in the sum, leaving 3a","It makes the product zero","It makes d equal to 1","Any other choice is wrong"],ans:0,why:"(a - d) + a + (a + d) = 3a, so the sum gives a directly."},
+{q:"For the four terms a - 3d, a - d, a + d, a + 3d, the common difference is:",opts:["d","2d","3d","4d"],ans:1,why:"(a - d) - (a - 3d) = 2d."},
+{q:"Three numbers in AP have sum 15 and product 80. With the middle number 5, (5 - d)(5)(5 + d) = 80 gives d squared equal to:",opts:["9","16","25","3"],ans:0,why:"25 - d^2 = 16, so d^2 = 9 and the numbers are 2, 5, 8."}
+]);
+</script>
+</body>
+</html>

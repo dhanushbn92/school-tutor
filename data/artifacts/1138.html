@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lay pipelines, read the rails</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .lw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+  @media (max-width:640px){.lw{grid-template-columns:1fr}}
+  svg.map{width:100%;max-width:560px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+  .land{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+  .pl{stroke:var(--accent);stroke-width:3.5;fill:none}.br{stroke:var(--warn);stroke-width:2.5;fill:none;stroke-dasharray:6 4}
+  .st circle{fill:var(--muted);stroke:var(--card);stroke-width:2}.st.in circle{fill:var(--ok)}
+  .st text{font-size:10px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .bank{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .bank button.used{opacity:.45}
+  .hint{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:.86rem;min-height:70px;margin-top:6px}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+  .small{font-size:.8rem;color:var(--muted)}
+  .tcard{border-top:1px solid var(--line);padding:8px 0}.tcard .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .tcard button.right{background:var(--okbg);border-color:var(--ok)}.tcard button.wrong{background:var(--badbg);border-color:var(--bad)}
+  .why{font-size:.82rem;margin-top:3px}.why.ok{color:var(--ok)}.why.no{color:var(--bad)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Lay pipelines, read the rails</h1>
+  <p class="goal" id="goal">Build three Indian pipeline routes stop by stop on a schematic map, then judge which terrain gets a dense or sparse railway network.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <h3 style="margin:0 0 4px;font-size:.92rem">Part 1. Lay a pipeline, stop by stop</h3>
+    <div class="row tabs" role="group" aria-label="Choose pipeline" id="tabs"></div>
+    <div class="lw" style="margin-top:8px">
+      <div>
+        <svg class="map" id="map" viewBox="0 0 380 380" role="img" aria-label="Schematic map of India showing pipeline stops and the laid pipeline"></svg>
+        <div class="small">Schematic, not to scale. Positions are approximate. Solid line: main pipeline. Dashed: branch.</div>
+      </div>
+      <div>
+        <div class="hint" id="hint" aria-live="polite"></div>
+        <div class="small" style="margin-top:6px">Click the stops in the order the pipeline passes them, starting from the source:</div>
+        <div class="bank" id="bank" role="group" aria-label="Stops"></div>
+        <div style="margin-top:8px"><button id="undo">Undo last stop</button> <button id="reset">Start this pipeline again</button></div>
+      </div>
+    </div>
+    <h3 style="margin:16px 0 4px;font-size:.92rem">Part 2. Where is the railway network dense or sparse?</h3>
+    <div id="rail"></div>
+    <div class="small" id="rscore" aria-live="polite"></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The line grows only when you pick the next correct stop; a wrong pick explains what is off.</li>
+      <li>Pipelines start at oilfields or gas fields and end at refineries, fertiliser factories and big thermal power plants.</li>
+      <li>In Part 2, a dense network goes with level land, many people and rich farms; sparse networks go with relief, desert, forest, rivers and floods.</li>
+      <li>Pipelines are costly to lay but cheap to run; railways are cheaper to lay on plains.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+function X(lon){return (lon-66.5)*11.5;} function Y(lat){return (38-lat)*11.5;}
+var OUT=[[74.5,37],[77,35.5],[79,34],[78.5,32.5],[80,30.5],[81,30],[84,28.5],[88,27.5],[89,28],[92,27.8],[95,28.3],[97,28],[96,27],[95.2,26],[94.5,24],[93.5,22.5],[92.3,22.5],[92,24.5],[91,25.2],[89.8,25.5],[89,26.3],[88.5,25],[88.2,24.5],[89,22],[88,21.6],[87,21.2],[86.5,20],[85,19.3],[84,18],[82.5,16.5],[80.2,15.5],[80.1,13.5],[80.3,13],[79.8,11.5],[79.8,10.3],[78.2,8.9],[77.5,8.1],[76.5,9],[75.5,11.5],[74.8,13],[74,15.5],[73.2,17.5],[72.8,19.5],[72.7,21],[72.5,22],[70,21],[69,22.3],[70.5,22.9],[68.5,23.5],[68.2,23.8],[70,24.2],[71,24.5],[70.1,25.7],[69.5,26.5],[70.5,28],[71.8,28.5],[72.8,31],[74.3,32],[74.6,34],[75.8,35.5]];
+var PL=[
+ {n:"Upper Assam to Kanpur (crude oil)",stops:[["Naharkatiya (Upper Assam oilfield)",95.3,27.3],["Guwahati",91.7,26.2],["Barauni",86.0,25.4],["Allahabad",81.8,24.9],["Kanpur",80.3,26.6]],
+  br:[["Barauni",86.0,25.4],["Rajbandh",87.3,23.7],["Haldia",88.3,22.0]],
+  t:"The first part ran from Naharkatiya in Assam to Barauni in Bihar. From there the line goes on via Allahabad to Kanpur in Uttar Pradesh, and a branch runs to Haldia via Rajbandh."},
+ {n:"Salaya to Jalandhar (crude oil)",stops:[["Salaya (Gujarat)",69.6,22.3],["Viramgam",72.0,23.3],["Mathura",77.7,27.2],["Delhi",77.0,28.5],["Sonipat",76.4,29.6],["Jalandhar (Punjab)",75.6,31.3]],br:[],
+  t:"From Salaya in Gujarat to Jalandhar in Punjab via Viramgam, Mathura, Delhi and Sonipat, with branches to Chaksu and other places."},
+ {n:"Hazira to Jagdishpur (natural gas)",stops:[["Hazira (Gujarat)",72.6,21.1],["Vijaipur (Madhya Pradesh)",77.3,24.4],["Jagdishpur (Uttar Pradesh)",81.9,26.4]],br:[],
+  t:"This gas pipeline runs from Hazira in Gujarat to Jagdishpur in Uttar Pradesh via Vijaipur in Madhya Pradesh, with branches to Kota, Babrala and other places. It serves fertiliser factories and thermal power plants."}
+];
+var cur=0, done=[], NS="http://www.w3.org/2000/svg", svg=$("map");
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function shuffle(n,seed){var a=[];for(var i=0;i<n;i++)a.push(i);var s=seed;for(var i=n-1;i>0;i--){s=(s*7+3)%(i+1+11);var j=s%(i+1);var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function tabs(){var t=$("tabs");t.innerHTML="";PL.forEach(function(p,i){var b=document.createElement("button");b.textContent=p.n;if(i===cur)b.className="on";b.setAttribute("aria-pressed",i===cur);b.onclick=function(){cur=i;done=[];render();};t.appendChild(b);});}
+function render(){
+  tabs(); var p=PL[cur], order=shuffle(p.stops.length,cur+2);
+  $("hint").textContent="Start with the source of the pipeline. Build the route and a note will appear.";
+  var bank=$("bank"); bank.innerHTML="";
+  order.forEach(function(k){var b=document.createElement("button");b.textContent=p.stops[k][0];b.id="s"+k;b.onclick=function(){add(k);};bank.appendChild(b);});
+  drawMap(); sync();
+}
+function sync(){var p=PL[cur];p.stops.forEach(function(s,k){var b=$("s"+k);var u=done.indexOf(k)>=0;b.classList.toggle("used",u);b.disabled=u;});}
+function add(k){
+  var p=PL[cur], want=done.length;
+  if(k===want){done.push(k); var last=(done.length===p.stops.length);
+    $("hint").innerHTML=last?"<span class='good'>Pipeline complete.</span> "+esc(p.t):"<span class='good'>Yes.</span> "+esc(p.stops[k][0])+" is stop "+(want+1)+". Next: continue along the line.";
+  } else {
+    $("hint").innerHTML="<span class='bad'>Not yet.</span> "+(want===0?"A pipeline starts at the oilfield or refinery side - the source.":"After "+esc(p.stops[want-1][0])+" the next stop is a different place.")+" Think of the direction the oil or gas travels.";
+  }
+  drawMap(); sync();
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function drawMap(){
+  var p=PL[cur]; svg.innerHTML="";
+  el("path",{d:"M"+OUT.map(function(q){return X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1);}).join(" L")+" Z","class":"land"},svg);
+  if(done.length>1) el("polyline",{points:done.map(function(k){return X(p.stops[k][1])+","+Y(p.stops[k][2]);}).join(" "),"class":"pl"},svg);
+  if(done.length===p.stops.length && p.br.length) el("polyline",{points:p.br.map(function(s){return X(s[1])+","+Y(s[2]);}).join(" "),"class":"br"},svg);
+  p.stops.forEach(function(s,k){
+    var g=el("g",{"class":"st"+(done.indexOf(k)>=0?" in":""),transform:"translate("+X(s[1])+","+Y(s[2])+")"},svg);
+    el("circle",{r:6},g);
+    if(done.indexOf(k)>=0){var t=el("text",{x:9,y:-6},g);t.textContent=s[0].replace(/ \(.*\)/,"");}
+  });
+  if(done.length===p.stops.length) p.br.forEach(function(s,k){if(k>0){var g=el("g",{"class":"st in",transform:"translate("+X(s[1])+","+Y(s[2])+")"},svg);el("circle",{r:5},g);var t=el("text",{x:9,y:4},g);t.textContent=s[0];}});
+}
+$("undo").onclick=function(){done.pop();$("hint").textContent="Last stop removed.";drawMap();sync();};
+$("reset").onclick=function(){done=[];$("hint").textContent="Start with the source of the pipeline.";drawMap();sync();};
+render();
+
+var T=[
+ {n:"Northern plains",a:0,w:"Level land, high population density and rich agricultural resources make the northern plains the densest part of the network."},
+ {n:"Himalayan mountain region",a:1,w:"High relief, sparse population and few economic opportunities make rail unfavourable."},
+ {n:"Sandy plain of western Rajasthan",a:1,w:"Sandy, shifting ground makes it difficult to lay railway lines."},
+ {n:"Forested areas of Madhya Pradesh, Chhattisgarh, Odisha and Jharkhand",a:1,w:"Dense forest raises the cost of laying track."},
+ {n:"Hard-rock peninsular region",a:1,w:"Hard rock makes it difficult to lay tracks; this is why the network is thinner than in the plains."},
+ {n:"North-eastern states",a:1,w:"Hills, forests, many rivers and floods, with thin population, raise cost and lower demand."}
+];
+var rs=0,rn=0;
+(function(){
+  var h=$("rail");
+  T.forEach(function(t){
+    var d=document.createElement("div"); d.className="tcard"; d.innerHTML="<div></div><div class='btns' role='group'></div><div class='why' aria-live='polite'></div>";
+    d.children[0].textContent=t.n; d.children[1].setAttribute("aria-label","Railway network in "+t.n); var locked=false;
+    ["Dense network","Sparse or difficult"].forEach(function(o,i){
+      var b=document.createElement("button");b.textContent=o;
+      b.onclick=function(){
+        if(locked)return;locked=true;rn++;
+        if(i===t.a){rs++;b.classList.add("right");d.children[2].className="why ok";d.children[2].textContent="Correct. "+t.w;}
+        else{b.classList.add("wrong");d.children[1].children[t.a].classList.add("right");d.children[2].className="why no";d.children[2].textContent="Not quite. "+t.w;}
+        $("rscore").textContent="Railway terrain: "+rs+" of "+rn+" right so far. The Konkan Railway (Mumbai-Mangaluru) shows engineers can cross rivers, hills and tunnels, but at great cost.";
+      };
+      d.children[1].appendChild(b);
+    });
+    h.appendChild(d);
+  });
+})();
+
+quiz([
+ {
+  "q": "Why is the railway network densest in the northern plains?",
+  "opts": [
+   "Level land, high population density and rich agriculture",
+   "Hard rock",
+   "Thick forests",
+   "High mountains"
+  ],
+  "ans": 0,
+  "why": "These conditions make track cheap to lay and traffic plentiful."
+ },
+ {
+  "q": "What is a key advantage of pipelines?",
+  "opts": [
+   "Cheap to lay but costly to run",
+   "High initial cost but minimal running costs, no trans-shipment losses and year-round working",
+   "They can carry people",
+   "They are the fastest way to move parcels"
+  ],
+  "ans": 1,
+  "why": "The chapter lists minimal running costs, no trans-shipment delays and little supervision as the advantages."
+ },
+ {
+  "q": "What does the gauge conversion (unigauge) programme aim at?",
+  "opts": [
+   "Making the track gauge uniform so goods need not change trains",
+   "Closing narrow gauge lines to save money",
+   "Building new ports",
+   "Raising ticket prices"
+  ],
+  "ans": 0,
+  "why": "One gauge across the network avoids moving goods from one train to another."
+ }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name that carbon compound</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.mol{font-size:1.5rem;font-weight:700;text-align:center;padding:14px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere;letter-spacing:.02em}
+.mol mark{background:var(--okbg);color:var(--ok);border-bottom:3px solid var(--ok);padding:0 3px;border-radius:3px}
+.sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+select{font:inherit;min-height:42px;border:1px solid var(--line);border-radius:9px;padding:6px;background:var(--card);color:var(--ink);width:100%}
+.prev{font-size:1.25rem;font-weight:700;text-align:center;min-height:2em;color:var(--accent)}
+.hud{display:flex;flex-wrap:wrap;gap:14px;font-weight:600;margin-bottom:8px}
+.fbx{min-height:4em;font-size:.9rem;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Name that carbon compound</h1>
+  <p class="goal" id="goal">Play a naming game: read the structure, pick the chain length, bond type and functional group, and build the IUPAC name.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="hud"><span id="round"></span><span id="score"></span></div>
+    <p class="goal" style="margin:0 0 6px">Name the compound. The highlighted part is the functional group (or double / triple bond).</p>
+    <div class="mol" id="mol" role="img" aria-label="Structure of the compound to name"></div>
+    <div class="sels">
+      <div><label for="root">1. Carbons in the longest chain</label><select id="root"></select></div>
+      <div><label for="core">2. Bonds between carbons</label><select id="core"></select></div>
+      <div><label for="grp">3. Functional group</label><select id="grp"></select></div>
+    </div>
+    <div class="prev" id="prev" aria-live="polite"></div>
+    <div class="row"><button class="primary" id="check">Check name</button><button id="next" disabled>Next compound</button><button id="restart">Restart game</button></div>
+    <div class="fbx" id="fb" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The preview name updates as you change the three boxes, so you can watch the 'e' being dropped.</li>
+      <li>Halogens (chloro, bromo) go in front; -ol, -al, -one and -oic acid go at the end.</li>
+      <li>For -CHO and -COOH the carbon of the group counts in the chain length.</li>
+      <li>You score a point only if you get the name right on the first try.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var ROOTS=["meth","eth","prop","but","pent"];
+var CORES=[["an","only single bonds (-ane)"],["en","a C=C double bond (-ene)"],["yn","a C-triple-C bond (-yne)"]];
+var G=[["none","none (hydrocarbon)"],["chloro","-Cl  chloro (prefix)"],["bromo","-Br  bromo (prefix)"],["ol","-OH  alcohol (suffix -ol)"],["al","-CHO  aldehyde (suffix -al)"],["one","C=O inside the chain  ketone (suffix -one)"],["oic acid","-COOH  carboxylic acid (suffix -oic acid)"]];
+var P=[
+ ["CH3-CH2-<mark>Cl</mark>",2,0,"chloro"],["CH3-CH2-<mark>Br</mark>",2,0,"bromo"],["CH3-CH2-<mark>OH</mark>",2,0,"ol"],
+ ["CH3-CH2-CH2-<mark>OH</mark>",3,0,"ol"],["CH3-CH2-CH2-CH2-<mark>OH</mark>",4,0,"ol"],["CH3-<mark>CHO</mark>",2,0,"al"],["H-<mark>CHO</mark>",1,0,"al"],
+ ["CH3-<mark>CO</mark>-CH3",3,0,"one"],["CH3-<mark>COOH</mark>",2,0,"oic acid"],["CH3-CH2-<mark>COOH</mark>",3,0,"oic acid"],
+ ["CH3-CH<mark>=</mark>CH2",3,1,"none"],["CH3-C<mark>&#8801;</mark>CH",3,2,"none"],["CH3-CH2-CH2-CH3",4,0,"none"]
+];
+function nm(r,c,g){
+  var root=ROOTS[r];
+  if(g==="chloro"||g==="bromo")return g+root+"ane";
+  if(g==="none")return root+CORES[c][0]+"e";
+  var st=root+CORES[c][0];
+  if(g==="oic acid")return st+"oic acid";
+  return st+g;
+}
+var deck, idx, score, answered, tries;
+function fill(id,arr,fn){var s=$(id);s.innerHTML="";arr.forEach(function(x,i){var o=document.createElement("option");o.value=i;o.textContent=fn(x,i);s.appendChild(o);});}
+fill("root",ROOTS,function(x,i){return (i+1)+" carbon"+(i?"s":"")+"  ("+x+"-)";});
+fill("core",CORES,function(x){return x[1];});
+fill("grp",G,function(x){return x[1];});
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function start(){deck=shuffle(P.map(function(_,i){return i;})).slice(0,8);idx=0;score=0;load();}
+function load(){
+  answered=false;tries=0;
+  var p=P[deck[idx]];
+  $("mol").innerHTML=p[0];
+  $("round").textContent="Compound "+(idx+1)+" of "+deck.length;
+  $("score").textContent="Score: "+score;
+  $("root").value=0;$("core").value=0;$("grp").value=0;
+  $("check").disabled=false;$("next").disabled=true;$("fb").textContent="";$("fb").style.color="";
+  prev();
+}
+function prev(){
+  var r=+$("root").value,c=+$("core").value,g=G[+$("grp").value][0];
+  $("prev").textContent="Your name: "+nm(r,c,g);
+}
+["root","core","grp"].forEach(function(id){$(id).addEventListener("change",prev);});
+$("check").onclick=function(){
+  if(answered)return;
+  var p=P[deck[idx]], r=+$("root").value,c=+$("core").value,g=G[+$("grp").value][0];
+  var ok=(r===p[1]-1&&c===p[2]&&g===p[3]);
+  var fb=$("fb"), right=nm(p[1]-1,p[2],p[3]);
+  if(ok){
+    var why="";
+    if(p[3]==="ol"||p[3]==="al"||p[3]==="one"||p[3]==="oic acid")why=" The suffix begins with a vowel, so the final 'e' of the alkane name is dropped.";
+    if(p[3]==="al"||p[3]==="oic acid")why+=" The carbon of the group is counted in the chain.";
+    if(p[3]==="chloro"||p[3]==="bromo")why=" Halogen groups are shown as a prefix, so the alkane name stays whole.";
+    fb.style.color="var(--ok)";fb.textContent="Correct: "+right+"."+why;
+    if(tries===0)score++;answered=true;
+  } else {
+    tries++;var hints=[];
+    if(r!==p[1]-1)hints.push("count the carbons again (include the carbon inside -CHO or -COOH)");
+    if(c!==p[2])hints.push("look at the bond between carbons: single, double or triple");
+    if(g!==p[3])hints.push("check which part is highlighted as the functional group");
+    fb.style.color="var(--bad)";
+    if(tries<2){fb.textContent="Not yet - "+hints.join("; ")+".";}
+    else{fb.textContent="The answer is "+right+". Hints: "+hints.join("; ")+".";answered=true;}
+  }
+  $("score").textContent="Score: "+score;
+  if(answered){$("check").disabled=true;$("next").disabled=false;$("next").textContent=idx===deck.length-1?"See result":"Next compound";}
+};
+$("next").onclick=function(){
+  if(idx<deck.length-1){idx++;load();}
+  else{$("fb").style.color="var(--ink)";$("fb").textContent="Game over: you named "+score+" of "+deck.length+" on the first try. Press Restart to play a new set.";$("next").disabled=true;}
+};
+$("restart").onclick=start;
+start();
+
+quiz([
+ {q:"What is the name of CH3-CH2-CH2-COOH?",opts:["Propanoic acid","Butanoic acid","Butanol","Butane acid"],ans:1,why:"The carbon of -COOH is counted, so there are 4 carbons: butane + oic acid, dropping the 'e', gives butanoic acid."},
+ {q:"Why is the 'e' of propane dropped in propanone?",opts:["The suffix -one begins with a vowel","Propane has no 'e'","Ketones are unsaturated","Because the chain is short"],ans:0,why:"If the suffix begins with a vowel (a, e, i, o, u), the final 'e' of the alkane name is dropped."},
+ {q:"Which functional group does ethanal (CH3CHO) contain?",opts:["Alcohol, -OH","Aldehyde, -CHO","Ketone, C=O inside the chain","Carboxylic acid, -COOH"],ans:1,why:"-CHO is the aldehyde group; the suffix is -al."}
+]);
+</script>
+</body>
+</html>

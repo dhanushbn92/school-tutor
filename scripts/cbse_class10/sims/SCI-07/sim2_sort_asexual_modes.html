@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the asexual modes</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cards{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:48px}
+.cards button{text-align:left;font-weight:500;max-width:100%;height:auto}
+.cards button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:6px 8px;min-height:92px;background:var(--bg)}
+.bin>button{width:100%;text-align:left;font-weight:700;margin-bottom:4px}
+.bin small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:4px}
+.bin .got{font-size:.82rem;padding:3px 6px;margin:3px 0;border-radius:6px;background:var(--okbg);border:1px solid var(--ok)}
+.msg{min-height:3.2em;font-size:.92rem;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.rd div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;background:var(--bg)}
+.rd b{display:block;font-size:1.1rem}
+hr.s{border:0;border-top:1px solid var(--line);margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the asexual modes</h1>
+  <p class="goal" id="goal">Sort ten real situations into fission, fragmentation, regeneration, budding and spore formation, then see how fast binary fission multiplies cells.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px"><b>Part A. Sort the situations.</b> Tap a card, then tap the mode of asexual reproduction it shows.</p>
+    <div class="cards" id="cards" role="group" aria-label="Situation cards"></div>
+    <div class="bins" id="bins"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="row"><span class="readout" id="prog"></span><button type="button" id="rs">Start again</button></div>
+    <hr class="s">
+    <p class="goal" style="margin:0 0 6px"><b>Part B. How fast can binary fission multiply a cell?</b> Assume every cell survives and divides on time.</p>
+    <div class="grid">
+      <div><label for="iv">Time for one division: <span class="readout" id="ivv">30</span> minutes</label>
+        <input id="iv" type="range" min="10" max="60" step="5" value="30" aria-label="Minutes taken for one division"></div>
+      <div><label for="hr">Time passed: <span class="readout" id="hrv">4</span> hours</label>
+        <input id="hr" type="range" min="1" max="6" step="1" value="4" aria-label="Hours passed"></div>
+    </div>
+    <svg class="stage" id="dv" viewBox="0 0 640 110" role="img" aria-label="Number of cells after each division"></svg>
+    <div class="rd"><div>Divisions<b id="nd">-</b></div><div>Cells<b id="nc">-</b></div><div>Rule<b id="rule">-</b></div></div>
+    <p class="msg" id="dmsg"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each mode has a clue: two equal halves (binary fission), many at once (multiple fission), a broken piece (fragmentation), cut pieces regrow (regeneration), an outgrowth at one site (budding), tiny coated spores (spore formation).</li>
+      <li>Hydra appears twice with different clues: a cut piece growing into a whole animal is regeneration, but a bud growing at one site and detaching is budding.</li>
+      <li>In Part B each division doubles the number, so after n divisions there are 2 raised to n cells. Four hours of 30-minute divisions is 8 divisions, giving 256.</li>
+      <li>All these cells share the same DNA, apart from small copying errors: asexual reproduction is fast but gives little variation.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var BINS=[
+ {id:"bf",n:"Binary fission",c:"parent cell divides into two equal halves"},
+ {id:"mf",n:"Multiple fission",c:"parent divides into many daughter cells at once"},
+ {id:"fr",n:"Fragmentation",c:"body breaks into pieces, each grows"},
+ {id:"rg",n:"Regeneration",c:"cut piece or lost part grows back"},
+ {id:"bd",n:"Budding",c:"outgrowth at one site grows and detaches"},
+ {id:"sp",n:"Spore formation",c:"tiny, dry, thick-coated spores"}
+];
+var CARDS=[
+ {t:"Amoeba: the nucleus divides first, then the cell splits (in any plane)",a:"bf",w:"One cell divides into two equal halves: binary fission."},
+ {t:"Leishmania divides in a fixed direction relative to its whip-like end",a:"bf",w:"It is still two equal halves, but with a definite orientation: binary fission."},
+ {t:"Plasmodium, the malaria parasite, divides into many daughter cells at the same time",a:"mf",w:"Many daughter cells at once is multiple fission."},
+ {t:"A mature Spirogyra filament snaps into small pieces and each grows into a new filament",a:"fr",w:"The body breaks into pieces that each become an individual: fragmentation."},
+ {t:"A Planaria is cut into pieces and each piece grows into a whole worm",a:"rg",w:"Specialised cells divide to form a mass and then change into tissues: regeneration."},
+ {t:"A cut piece of Hydra grows into a complete Hydra",a:"rg",w:"Growing back from a cut piece is regeneration."},
+ {t:"A Hydra grows an outgrowth at one site that gets a mouth and tentacles and then detaches",a:"bd",w:"Repeated division at one specific site forms a bud: budding."},
+ {t:"Yeast, a single-celled fungus, grows a small bulge that separates",a:"bd",w:"Yeast also reproduces by budding."},
+ {t:"Rhizopus (bread mould) makes tiny round sporangia whose contents are blown away by wind",a:"sp",w:"Spores in a sporangium, light and spread by wind: spore formation."},
+ {t:"A dry speck with a thick coat survives hard conditions and grows on moist, warm bread",a:"sp",w:"Spores have a thick protective coat and germinate when conditions suit them."}
+];
+var sel=-1, placed={}, done=0;
+function msg(t,c){$("msg").textContent=t;$("msg").className="msg "+(c||"");}
+function binsBuild(){
+  var b=$("bins"); b.innerHTML="";
+  BINS.forEach(function(x){
+    var d=document.createElement("div"); d.className="bin"; d.id="bin_"+x.id;
+    var bt=document.createElement("button"); bt.type="button"; bt.textContent=x.n; bt.setAttribute("aria-label","Put the chosen card in "+x.n);
+    bt.onclick=function(){drop(x.id);};
+    var s=document.createElement("small"); s.textContent="Clue: "+x.c;
+    d.appendChild(bt); d.appendChild(s); b.appendChild(d);
+  });
+}
+function cardsBuild(){
+  var c=$("cards"); c.innerHTML="";
+  CARDS.forEach(function(x,i){ if(placed[i])return; var b=document.createElement("button"); b.type="button"; b.textContent=x.t; b.setAttribute("aria-pressed",sel===i?"true":"false");
+    b.onclick=function(){sel=i;cardsBuild();msg("Now tap the mode it shows.");}; c.appendChild(b); });
+  $("prog").textContent="Sorted: "+done+" of "+CARDS.length;
+  if(done===CARDS.length) c.textContent="All cards sorted.";
+}
+function drop(id){
+  if(sel<0){msg("Tap a situation card first.","no");return;}
+  var x=CARDS[sel];
+  if(x.a===id){ placed[sel]=true; done++; var g=document.createElement("div"); g.className="got"; g.textContent="✓ "+x.t; $("bin_"+id).appendChild(g); msg("Correct. "+x.w+(done===CARDS.length?" All sorted!":""),"ok"); sel=-1; cardsBuild(); }
+  else{ var bn=BINS.filter(function(b){return b.id===id;})[0]; msg("Not "+bn.n+" ("+bn.c+"). Look again at the clue in this card.","no"); }
+}
+$("rs").onclick=function(){sel=-1;placed={};done=0;binsBuild();cardsBuild();msg("");};
+function dv(){
+  var iv=+$("iv").value, h=+$("hr").value; $("ivv").textContent=iv; $("hrv").textContent=h;
+  var n=Math.floor(h*60/iv), c=Math.pow(2,n);
+  $("nd").textContent=n; $("nc").textContent=c.toLocaleString("en-IN"); $("rule").textContent="2^"+n;
+  // bars for each division 0..n (log-like drawing: show cells as squares up to 64, otherwise bars)
+  var s="",i,W=640,mx=Math.max(1,n),bw=Math.min(40,(W-20)/(mx+1)), maxv=Math.pow(2,n);
+  for(i=0;i<=n && i<=24;i++){
+    var v=Math.pow(2,i), hh=Math.max(4,100*Math.log(v+1)/Math.log(maxv+1));
+    s+='<rect x="'+(10+i*bw)+'" y="'+(104-hh)+'" width="'+(bw-3)+'" height="'+hh+'" fill="var(--accent)" opacity="'+(0.35+0.65*i/Math.max(1,n))+'"/>';
+    if(bw>=22) s+='<text x="'+(10+i*bw+(bw-3)/2)+'" y="'+(100-hh)+'" font-size="11" text-anchor="middle" fill="var(--ink)">'+v+'</text>';
+  }
+  $("dv").innerHTML=s;
+  $("dmsg").textContent="Bars show the number of cells after each division (drawn on a squeezed, logarithmic height so that all fit). After "+n+" divisions one cell has become "+c.toLocaleString("en-IN")+". They all carry the same DNA apart from small copying errors."+((h===4&&iv===30)?" This is the worked example: 4 h / 30 min = 8 divisions, 2^8 = 256.":"");
+}
+["iv","hr"].forEach(function(id){$(id).addEventListener("input",dv);});
+binsBuild(); cardsBuild(); dv();
+quiz([
+ {q:"Hydra develops an outgrowth at one site that detaches and becomes a new Hydra. This is...", opts:["Regeneration","Budding","Fragmentation","Binary fission"], ans:1, why:"An outgrowth formed by repeated cell division at one specific site, which then detaches, is budding."},
+ {q:"One Amoeba divides every 30 minutes. How many Amoebae after 3 hours if all survive?", opts:["6","12","32","64"], ans:3, why:"3 hours is 6 divisions, and each doubles the number: 2 to the power 6 = 64."},
+ {q:"Plasmodium divides into many daughter cells at the same time. This is...", opts:["Binary fission","Multiple fission","Spore formation","Fragmentation"], ans:1, why:"Division into many daughter cells at once is multiple fission; binary fission gives two."}
+]);
+
+</script>
+</body>
+</html>

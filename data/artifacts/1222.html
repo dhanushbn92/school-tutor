@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste burial and ozone lab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .items{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 10px;margin:8px 0}
+  .chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:.88rem;color:var(--ink)}
+  .chk input{width:22px;height:22px}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;margin-top:8px;min-height:3em}
+  .note{font-size:.82rem;color:var(--muted);margin:4px 0}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Waste burial and ozone lab</h1>
+  <p class="goal" id="goal">Bury different wastes in soil and compare what decays, then change CFC release to see how the ozone layer and the UV reaching Earth respond.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Choose an experiment">
+      <button id="ta" aria-pressed="true">Bury and dig up</button>
+      <button id="tb" aria-pressed="false">Ozone layer</button>
+    </div>
+    <div id="pa">
+      <p class="note">Choose what to bury at the same depth in moist soil, then slide the weeks. Decay figures are illustrative.</p>
+      <div class="items" id="items" role="group" aria-label="Items to bury"></div>
+      <label for="wk">Weeks buried: <span class="readout" id="wkv">0</span></label>
+      <input id="wk" type="range" min="0" max="8" step="1" value="0">
+      <svg id="soil" class="stage" viewBox="0 0 600 240" role="img" aria-label="Cross-section of soil with buried items showing how much remains"></svg>
+      <div class="box" id="ra" aria-live="polite"></div>
+    </div>
+    <div id="pb" style="display:none">
+      <svg id="oz" class="stage" viewBox="0 0 600 300" role="img" aria-label="Sun, ozone layer in the stratosphere and Earth with ultraviolet rays"></svg>
+      <label for="cfc">CFCs released into the air: <span class="readout" id="cfcv">0</span> units (illustrative)</label>
+      <input id="cfc" type="range" min="0" max="100" step="5" value="0">
+      <div class="row"><button id="mp" aria-pressed="false">Montreal Protocol (1987): phase out CFCs</button><button id="rs">Reset</button></div>
+      <div class="box" id="rb" aria-live="polite"></div>
+      <div class="box mono" id="chem"></div>
+    </div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Bury peel, paper and plastic and slide to 3 weeks: the peel and paper decay or turn soft, while the plastic and foil are unchanged. Micro-organisms can break down only biodegradable waste.</li>
+      <li>Unchanged items stay for a very long time and pile up, so they belong in the dry bin for recycling or safe disposal; peels and paper go to the wet bin and can be composted.</li>
+      <li>In the ozone tab, release CFCs: UV breaks them to free chlorine atoms that destroy ozone, so the ozone band thins and more UV reaches the ground.</li>
+      <li>Switch on the Montreal Protocol: with CFCs phased out the layer is protected. Note 3 O2 becomes 2 O3 with 6 oxygen atoms on each side.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg";
+var IT=[["Banana peel",1,35],["Paper",1,25],["Dry leaves",1,30],["Cotton cloth",1,12],["Jute bag",1,10],["Plastic wrapper",0,0],["Aluminium foil",0,0],["Glass piece",0,0],["Polythene bag",0,0],["Synthetic fibre",0,0]];
+var on={0:true,1:true,5:true,6:true}, mp=false;
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(g,x,y,t,sz,anchor,fill){var e=el("text",{x:x,y:y,"font-size":sz||13,"text-anchor":anchor||"middle",fill:fill||"currentColor"},g);e.textContent=t;return e;}
+function ink(){return getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e";}
+function buildItems(){
+  var h=""; IT.forEach(function(it,i){h+='<label class="chk" for="it'+i+'"><input type="checkbox" id="it'+i+'"'+(on[i]?" checked":"")+'>'+it[0]+'</label>';}); $("items").innerHTML=h;
+  IT.forEach(function(it,i){$("it"+i).addEventListener("change",function(){
+    var cnt=0; for(var k in on) if(on[k]) cnt++;
+    if($("it"+i).checked){ if(cnt>=6){$("it"+i).checked=false;$("ra").textContent="You can bury up to six items at a time.";return;} on[i]=true; } else delete on[i];
+    drawA();});});
+}
+function drawA(){
+  var w=+$("wk").value; $("wkv").textContent=w; var g=$("soil"); g.innerHTML=""; var col=ink();
+  el("rect",{x:0,y:0,width:600,height:50,fill:"#bae6fd"},g); el("rect",{x:0,y:50,width:600,height:190,fill:"#78350f","fill-opacity":.95},g);
+  tx(g,10,30,"Ground level",13,"start","#14202e");
+  var sel=[]; IT.forEach(function(it,i){if(on[i]) sel.push(i);});
+  var bioLeft=[], nonLeft=[], slot=600/Math.max(1,sel.length);
+  sel.forEach(function(i,k){
+    var it=IT[i], dec=it[1]?Math.min(100,it[2]*w):0, rem=100-dec, cx=slot*k+slot/2, size=Math.max(0,56*rem/100);
+    el("rect",{x:cx-28,y:100,width:56,height:56,fill:"none",stroke:col,"stroke-opacity":.25,"stroke-dasharray":"3 3"},g);
+    if(size>0) el("rect",{x:cx-size/2,y:128-size/2,width:size,height:size,rx:6,fill:it[1]?"#65a30d":"#64748b",stroke:"#14202e","stroke-width":1.5},g);
+    tx(g,cx,176,it[0],12,"middle","#fff");
+    tx(g,cx,194,w===0?"just buried":(it[1]?(dec>=100?"decayed fully":(dec>=50?"soft, mostly decayed":(dec>0?"starting to soften":"unchanged"))):"unchanged"),12,"middle","#fff");
+    tx(g,cx,212,it[1]?(rem+"% left"):"100% left",12,"middle","#fff");
+    if(it[1]) bioLeft.push(it[0]); else nonLeft.push(it[0]);
+  });
+  var m=sel.length?"":"Tick at least one item to bury.";
+  if(sel.length){
+    if(w===0) m="Just buried. Slide the weeks to wait and then dig up.";
+    else{
+      var dec=bioLeft.filter(function(n){return true;});
+      m="After "+w+" week"+(w>1?"s":"")+": ";
+      if(bioLeft.length) m+="biodegradable wastes ("+bioLeft.join(", ")+") are being broken down by bacteria and fungi - wet bin, can be composted. ";
+      if(nonLeft.length) m+="Non-biodegradable wastes ("+nonLeft.join(", ")+") are unchanged and stay for a very long time - dry bin: reduce, reuse or recycle; they spoil soil and water, and animals eat or are entangled in plastic.";
+    }
+  }
+  $("ra").textContent=m;
+}
+function ozone(){
+  var c=+$("cfc").value, eff=mp?c*0.1:c, o=Math.max(10,100-0.8*eff), uv=Math.round(100*(1-0.95*o/100));
+  $("cfcv").textContent=c; $("mp").setAttribute("aria-pressed",mp);
+  var g=$("oz"); g.innerHTML=""; var col="#14202e";
+  el("rect",{x:0,y:0,width:600,height:300,fill:"#e0f2fe"},g);
+  el("circle",{cx:60,cy:40,r:28,fill:"#fbbf24"},g); tx(g,60,86,"Sun",13,"middle",col);
+  var th=Math.max(4,40*o/100); el("rect",{x:120,y:130-th/2,width:470,height:th,fill:"#3b82f6","fill-opacity":.6},g); tx(g,590,112-th/2,"Ozone layer (O3) in the stratosphere: "+Math.round(o)+"% of normal",13,"end",col);
+  if(o<70) for(var k=0;k<3;k++) el("circle",{cx:300+k*40,cy:130,r:10+(70-o)/3,fill:"#e0f2fe","fill-opacity":.9},g);
+  el("rect",{x:0,y:262,width:600,height:38,fill:"#16a34a","fill-opacity":.7},g); tx(g,300,286,"Earth's surface",13,"middle","#14202e");
+  for(var r=0;r<6;r++){
+    var x=170+r*70, op=1;
+    el("line",{x1:x-40,y1:30,x2:x,y2:130-th/2,stroke:"#d97706","stroke-width":3,"stroke-dasharray":"6 4"},g);
+    var u=uv/100; el("line",{x1:x,y1:130+th/2,x2:x+10,y2:255,stroke:"#d97706","stroke-width":1+4*u,"stroke-opacity":Math.max(.12,u)},g);
+  }
+  tx(g,300,22,"UV rays from the Sun",13,"middle",col); tx(g,300,248,"UV reaching Earth: "+uv+" (relative, illustrative)",13,"middle",col);
+  var m="CFCs released: "+c+" units"+(mp?", but the Montreal Protocol cuts the effective release to "+eff.toFixed(0):"")+". Ozone: "+Math.round(o)+"% of normal. UV reaching Earth: "+uv+" out of 100. ";
+  m+=uv>40?"More UV causes skin cancer, cataract, damage to the immune system and harm to plants and other living things.":(c===0?"The ozone layer absorbs most of the harmful UV, protecting life.":"The layer still shields us well. Keep CFC use low.");
+  $("rb").textContent=m;
+  var a=3*2, b=2*3;
+  $("chem").innerHTML="O2 --UV--> O + O<br>O + O2 -> O3 (twice)<br>Total: 3 O2 -> 2 O3. Oxygen atoms: "+a+" on the left, "+b+" on the right ("+(a===b?"balanced":"not balanced")+").";
+}
+function tab(a){ $("pa").style.display=a?"":"none"; $("pb").style.display=a?"none":""; $("ta").setAttribute("aria-pressed",a);$("tb").setAttribute("aria-pressed",!a); if(a)drawA();else ozone(); }
+$("ta").onclick=function(){tab(true);};$("tb").onclick=function(){tab(false);};
+$("wk").addEventListener("input",drawA);$("cfc").addEventListener("input",ozone);
+$("mp").onclick=function(){mp=!mp;ozone();};
+$("rs").onclick=function(){mp=false;$("cfc").value=0;ozone();};
+buildItems();drawA();ozone();
+quiz([
+  {q:"After three weeks in moist soil, which items from the burial activity will have decayed or become soft?", opts:["Plastic wrapper and aluminium foil","Banana peel and paper","Glass and polythene","All of them"], ans:1, why:"Micro-organisms break down biodegradable wastes such as peel and paper; plastic and foil are not biodegradable and stay unchanged."},
+  {q:"Which chemicals were the main cause of ozone depletion, and what agreement reduced them?", opts:["CFCs; the Montreal Protocol","Carbon dioxide; the Kyoto Protocol","Oxygen; the Paris Pact","Pesticides; the Geneva Plan"], ans:0, why:"CFCs from refrigerators, air conditioners and aerosol sprays release chlorine in the stratosphere; the Montreal Protocol (1987) phased out their production."},
+  {q:"Why does a thinner ozone layer matter to living things?", opts:["More harmful UV reaches the Earth","Less oxygen is made","The Earth gets colder at once","Plants grow faster"], ans:0, why:"Ozone absorbs harmful UV; with less of it, more UV reaches us and can cause skin cancer, cataract and immune damage."}
+]);
+</script>
+</body>
+</html>

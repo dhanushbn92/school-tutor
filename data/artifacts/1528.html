@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेल की सीढ़ी</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .btn2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{display:block;width:100%;text-align:left;font-weight:500}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .okc{background:var(--okbg);border-color:var(--ok)}
+  .badc{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  .msg{font-size:.9rem;margin-top:8px;min-height:2.6em}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">खेल की सीढ़ी</h1>
+  <p class="goal" id="goal">गाँव के बच्चों के खेलों, ज्योनार और मूसन तिवारी वाले प्रसंग पर सही-गलत की सीढ़ी चढ़ने का खेल खेलिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="note">लक्ष्य: खेल की सीढ़ी के 5वें डंडे तक पहुँचना। कथन सही हो तो एक डंडा ऊपर, गलत उत्तर पर एक डंडा नीचे।</p>
+    <svg viewBox="0 0 700 90" class="stage" role="img" aria-label="सीढ़ी: पाँच डंडे, खिलाड़ी की जगह दिखाई गई है">
+      <g id="lad"></g></svg>
+    <div class="card" style="padding:12px"><div id="stmt" style="font-weight:600">&nbsp;</div>
+      <div class="btn2"><button class="primary" id="bt">सही कथन</button><button id="bf">गलत कथन</button></div></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="btn2"><button id="rs">नया खेल</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice"><li>हर उत्तर के बाद कारण बताया जाता है, इसलिए गलत होने पर भी आप सही बात सीखते हैं।</li><li>सीढ़ी का हरा रंग बताता है कि आप कहाँ तक पहुँच चुके हैं; डंडों पर अंक भी लिखे हैं, केवल रंग पर निर्भरता नहीं है।</li><li>कथनों का क्रम हर बार बदल जाता है।</li></ul>
+  </div>
+  <div class="card">
+    <h2>खुद जाँचिए</h2><!-- Check yourself -->
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var D=[
+["गाँव के बच्चे चबूतरे और खाली जगह पर तरह-तरह के खेल रचते थे।",1,"पाठ में बच्चे चबूतरे और खाली जगह पर खेल रचते हैं।"],
+["खेल के लिए महँगे खिलौने ज़रूरी थे।",0,"खेल घर-आँगन की साधारण वस्तुओं और कल्पना से बनते थे; महँगे खिलौनों की ज़रूरत नहीं थी।"],
+["बच्चे खेती और दुकान का खेल भी खेलते थे।",1,"घर-गृहस्थी की नकल में खेती और दुकान के खेल शामिल हैं।"],
+["'ज्योनार' का अर्थ है भोज या दावत।",1,"ज्योनार यानी भोज; बच्चे दावत का खेल भी रचते थे।"],
+["बच्चे बारात निकालने का खेल भी रचते थे।",1,"खेती, दुकान, ज्योनार के साथ बारात का खेल भी पाठ में है।"],
+["मूसन तिवारी को चिढ़ाना क्रूरता थी, शरारत नहीं।",0,"पाठ इसे मासूम शरारत कहता है, जिसमें दुर्भावना नहीं, मौज-मस्ती है।"],
+["चिढ़कर मूसन तिवारी बच्चों के पीछे दौड़ता है और बच्चे भाग खड़े होते हैं।",1,"यही चिढ़ाने की शरारत का प्रसंग है।"],
+["पाठ का बच्चा अपना ज़्यादातर समय मोबाइल-स्क्रीन पर बिताता है।",0,"पाठ का बच्चा मिट्टी, खेत और साथियों के बीच सक्रिय खेल में रमा रहता है।"],
+["सामूहिक खेल से सहयोग, कल्पना और शारीरिक चुस्ती मिलती है।",1,"पाठ की आज से तुलना का यही निष्कर्ष है।"],
+["'चबूतरा' ऊँचा, चौकोर बैठने का स्थान होता है।",1,"शब्दार्थ संकेत के अनुसार चबूतरा ऊँचा चौकोर बैठने का स्थान है।"]];
+var pos=0,q=[],cur=null,over=false;
+function lad(){var g=$("lad"),h="";for(var i=0;i<=5;i++){var x=40+i*120;h+='<rect x="'+(x-18)+'" y="40" width="36" height="14" rx="4" fill="'+(i<=pos?'var(--ok)':'var(--line)')+'"/><text x="'+x+'" y="72" text-anchor="middle" font-size="16" fill="var(--ink)">'+i+'</text>';}
+  h+='<circle cx="'+(40+pos*120)+'" cy="24" r="14" fill="var(--accent)"/><text x="'+(40+pos*120)+'" y="30" text-anchor="middle" font-size="16" fill="var(--accent-ink)">मैं</text>';g.innerHTML=h;}
+function nxt(){
+  if(pos>=5){over=true;$("stmt").textContent="जीत गए! आप खेल की सीढ़ी के शिखर पर पहुँच गए।";$("bt").disabled=$("bf").disabled=true;return;}
+  if(!q.length){over=true;$("stmt").textContent="कथन खत्म हो गए। 'नया खेल' दबाकर फिर कोशिश कीजिए।";$("bt").disabled=$("bf").disabled=true;return;}
+  cur=q.pop();$("stmt").textContent=cur[0];}
+function ans(v){if(over||!cur)return;var ok=(v===cur[1]);pos=ok?pos+1:Math.max(0,pos-1);
+  $("msg").style.color=ok?"var(--ok)":"var(--bad)";$("msg").textContent=(ok?"सही, एक डंडा ऊपर। ":"ठीक नहीं, एक डंडा नीचे। ")+cur[2];lad();nxt();}
+function start(){pos=0;over=false;q=D.slice().sort(function(){return Math.random()-.5;});$("bt").disabled=$("bf").disabled=false;$("msg").textContent="";lad();nxt();}
+$("bt").onclick=function(){ans(1);};$("bf").onclick=function(){ans(0);};$("rs").onclick=start;start();
+
+quiz([{"q": "बच्चों के खेल की सामग्री के बारे में पाठ क्या बताता है?", "opts": ["महँगे बाज़ारू खिलौने ज़रूरी थे", "घर-आँगन की साधारण वस्तुएँ और कल्पना काफ़ी थीं", "खेल केवल बड़ों के लिए थे", "बिना सामान कोई खेल नहीं होता"], "ans": 1, "why": "बच्चे अपनी कल्पना से हर चीज़ को खेल का सामान बना लेते हैं।"}, {"q": "मूसन तिवारी को चिढ़ाने का प्रसंग क्या दिखाता है?", "opts": ["बच्चों की दुर्भावना", "बच्चों की मासूम शरारत और मौज-मस्ती", "बच्चों का अपराध", "गाँव की लड़ाई"], "ans": 1, "why": "पाठ इसे मासूम शरारत मानता है; चिढ़ाने में दुर्भावना नहीं थी।"}, {"q": "गाँव के बचपन और आज के स्क्रीन-केंद्रित बचपन की तुलना से कौन-सा मूल्य उभरता है?", "opts": ["अकेले खेलना बेहतर है", "सामूहिक खेल से सहयोग, कल्पना और चुस्ती मिलती है", "खेलना समय की बर्बादी है", "खेल केवल गाँव में हो सकते हैं"], "ans": 1, "why": "पाठ का निष्कर्ष है कि सामूहिक खेल से सहयोग, कल्पना और शारीरिक चुस्ती मिलती है।"}]);
+</script>
+</body>
+</html>

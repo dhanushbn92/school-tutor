@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>भ्रांति पकड़ो खेल</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip,.bn{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+  .chip.sel,.bn.sel{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .chip.done{border-color:var(--ok);background:var(--okbg);color:var(--ink)}
+  .big{font-size:1.1rem;padding:12px;border:2px dashed var(--line);border-radius:10px;text-align:center;margin:8px 0}
+  .msg{font-size:.9rem;margin:8px 0;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .col{display:grid;gap:8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.two{grid-template-columns:1fr}}
+  .bd{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:60px;font-size:.88rem}
+  .bd h3{margin:0 0 6px;font-size:.9rem}
+  .bd div{margin:3px 0;padding:3px 6px;border-radius:6px;background:var(--okbg)}
+  .bar{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ok);width:50%;transition:width .4s}
+  .tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:8px;border:1px solid var(--line)}
+</style></head>
+<body><div class="wrap">
+<h1 id="title">भ्रांति पकड़ो खेल</h1><p class="goal" id="goal">आठ वाक्यों में से सही प्रयोग और शब्द-भ्रांति पहचानिए; तीन गलतियों पर खेल खत्म होता है।</p>
+<div class="card"><h2>करके देखिए</h2>
+<p class="msg" id="st" aria-live="polite"></p>
+<div class="big" id="card"></div>
+<div class="row" id="step1"><button class="bn" id="ok">सही प्रयोग है</button><button class="bn" id="bad">भ्रांति है</button></div>
+<div id="step2" style="display:none"><p class="msg">भ्रांति पकड़ ली! अब बताइए, असल में बात क्या है?</p><div class="col" id="fixes"></div></div>
+<p class="msg" id="fb" aria-live="polite"></p>
+<div class="row"><button id="nx" class="primary">अगला वाक्य</button><button id="rs">नया खेल</button></div>
+</div>
+<div class="card"><h2>ध्यान दीजिए</h2><ul class="notice"><li>हर वाक्य पर पहले तय कीजिए: सही या भ्रांति। भ्रांति पकड़ने पर सही सुधार भी चुनना होता है।</li><li>'खाने-पीने', 'पहनने-ओढ़ने', 'आने-जाने' वाले वाक्य सभ्यता के पक्ष गिनाते हैं; इन्हें संस्कृति कहना भ्रांति है।</li><li>जीवन घटते हैं, पर हर गलती का कारण लिखा आता है; ऊपर की पट्टी में अंक और जीवन देखिए।</li><li>वाक्यों का क्रम हर बार बदलता है, इसलिए 'नया खेल' पर फिर कोशिश कीजिए।</li></ul></div>
+<!-- Check yourself -->
+<div class="card"><h2>खुद को परखिए</h2><div id="quiz"></div><p class="fb" id="score" aria-live="polite"></p></div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var C=[
+ ["खाने-पीने के तरीके हमारी संस्कृति हैं।",false,["ये तरीके सभ्यता के पक्ष हैं; इन्हें संस्कृति कहकर हम बड़ा बना देते हैं।","ये तरीके संस्कृति का कारण हैं।","खाने-पीने का कोई संबंध दोनों से नहीं है।"],0],
+ ["आग खोजने वाले की प्रेरणा और योग्यता संस्कृति है।",true],
+ ["ओढ़ने-पहनने के ढंग हमारी महान संस्कृति हैं।",false,["ये ढंग संस्कृति के बीज हैं।","ये ढंग सभ्यता के पक्ष हैं, संस्कृति नहीं।","ये केवल आध्यात्मिक संस्कृति हैं।"],1],
+ ["संस्कृति कारण है और सभ्यता उसका परिणाम।",true],
+ ["आने-जाने के साधन सभ्यता के पक्ष हैं।",true],
+ ["एक-दूसरे से लड़ने-मरने के ढंग को भी संस्कृति कहा जा सकता है।",false,["लड़ने-मरने के ढंग सभ्यता का पक्ष हैं, और जो अकल्याणकारी हो उसे संस्कृति नहीं कहा जा सकता।","लड़ाई सबसे ऊँची संस्कृति है।","लड़ाई का कारण सुई-धागा है।"],0],
+ ["विरासत में जानकारी पाने वाला हर व्यक्ति खोजने वाले जितना ही संस्कृत होता है।",false,["हाँ, जानकारी ही संस्कृति है।","नहीं; जानकारी सभ्यता में आती है, संस्कृति के लिए स्वयं सोचना, खोजना और प्रयत्न करना पड़ता है।","नहीं; क्योंकि विद्यार्थी कभी सभ्य नहीं होते।"],1],
+ ["'भौतिक सभ्यता' और 'आध्यात्मिक संस्कृति' - ऐसे विशेषण लगाने से बात अपने आप साफ़ हो जाती है।",false,["विशेषण दोनों को बाँट देते हैं, इसलिए कभी कुछ नहीं बिगड़ता।","विशेषणों से उलझन बढ़ती है; मूल बात यही है कि संस्कृति कारण है और सभ्यता परिणाम।","संस्कृति के आगे विशेषण लगाना अनिवार्य है।"],1]
+];
+var ord,i,lives,score,stage;
+function shuf(a){for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t;}return a;}
+function hud(){$("st").textContent="जीवन: "+"♥".repeat(lives)+" ("+lives+")   सही पकड़ें: "+score+" / "+C.length+"   वाक्य "+Math.min(i+1,C.length)+" / "+C.length;}
+function reset(){ord=shuf(C.map(function(_,k){return k;}));i=0;lives=3;score=0;load();}
+function load(){
+  hud();$("fb").textContent="";$("fb").className="msg";$("step2").style.display="none";$("step1").style.display="flex";$("nx").disabled=true;
+  if(lives<=0){$("card").textContent="खेल खत्म: जीवन समाप्त। 'नया खेल' दबाइए।";$("step1").style.display="none";return;}
+  if(i>=C.length){$("card").textContent="जीत! आपने सभी वाक्य परखे, "+lives+" जीवन बचे।";$("step1").style.display="none";return;}
+  $("card").textContent=C[ord[i]][0];stage=1;
+}
+function wrong(msg){lives--;$("fb").className="msg no";$("fb").textContent=msg;hud();if(lives<=0){$("card").textContent="खेल खत्म: जीवन समाप्त। 'नया खेल' दबाइए।";$("step1").style.display="none";$("step2").style.display="none";}else{$("nx").disabled=false;}}
+function right(msg){score++;$("fb").className="msg ok";$("fb").textContent=msg;hud();$("nx").disabled=false;}
+$("ok").onclick=function(){var c=C[ord[i]];$("step1").style.display="none";if(c[1])right("सही! यह वाक्य लेखक की बात से मेल खाता है।");else wrong("ठीक नहीं: इस वाक्य में भ्रांति है। "+c[2][c[3]]);};
+$("bad").onclick=function(){var c=C[ord[i]];if(c[1]){$("step1").style.display="none";wrong("ठीक नहीं: यह वाक्य लेखक के अनुसार सही है, इसमें भ्रांति नहीं।");return;}
+  $("step1").style.display="none";$("step2").style.display="block";var f=$("fixes");f.innerHTML="";
+  c[2].forEach(function(t,k){var b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=function(){$("step2").style.display="none";if(k===c[3])right("सही सुधार: "+t);else wrong("ठीक नहीं। सही सुधार: "+c[2][c[3]]);};f.appendChild(b);});};
+$("nx").onclick=function(){i++;load();};$("rs").onclick=reset;reset();
+
+quiz([
+ {
+  "q": "'हमारे खाने-पीने के तरीके हमारी संस्कृति हैं' - लेखक इसे क्या मानेंगे?",
+  "opts": [
+   "सही प्रयोग",
+   "भ्रांति; ये सभ्यता के पक्ष हैं",
+   "भ्रांति; ये कारण हैं",
+   "कोई अर्थ नहीं रखता"
+  ],
+  "ans": 1,
+  "why": "खाने-पीने, पहनने-ओढ़ने और आने-जाने के ढंग सभ्यता के पक्ष हैं; उन्हें संस्कृति नाम देने से भ्रम होता है।"
+ },
+ {
+  "q": "'भौतिक सभ्यता' जैसे विशेषण-प्रयोग से मुख्य खतरा क्या है?",
+  "opts": [
+   "भाषा कठिन हो जाती है",
+   "यह मान लिया जाता है कि दोनों अलग-अलग तरह की चीज़ें हैं और मूल कारण-परिणाम का संबंध खो जाता है",
+   "शब्द छोटे हो जाते हैं",
+   "कोई खतरा नहीं"
+  ],
+  "ans": 1,
+  "why": "मूल बात यही है कि संस्कृति कारण है और सभ्यता परिणाम; विशेषण इसे धुँधला कर देते हैं।"
+ },
+ {
+  "q": "लेखक पाठकों को क्या सावधानी सिखाते हैं?",
+  "opts": [
+   "जिस चीज़ के साथ 'संस्कृति' शब्द जुड़ा हो उसे बिना सोचे श्रेष्ठ मान लें",
+   "केवल इसलिए श्रेष्ठ न मानें कि उसके साथ 'संस्कृति' शब्द जुड़ गया है",
+   "संस्कृति शब्द का प्रयोग ही छोड़ दें",
+   "सभ्यता को हमेशा बुरा मानें"
+  ],
+  "ans": 1,
+  "why": "शब्दों का अर्थ सोच-समझकर परखना ही निबंध की सीख है।"
+ }
+]);
+</script></body></html>

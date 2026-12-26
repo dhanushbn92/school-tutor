@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who decides the sex of a child?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:3em;margin:6px 0}
+  .tally{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:6px 0}
+  .scn{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--bg)}
+  .scn .opts{display:grid;gap:6px;margin-top:6px}
+  .scn .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .scn .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Who decides the sex of a child?</h1>
+  <p class="goal" id="goal">See how the sperm decides the sex, count many random births, then advise families in five situations using what you found.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0"><b>Part A. The lab.</b> The mother's eggs all carry X. The father makes two kinds of sperm, X and Y, in equal numbers. Choose a sperm to meet the egg, or let chance decide.</p>
+    <div class="row" style="margin:8px 0">
+      <button id="sx">Use an X sperm</button><button id="sy">Use a Y sperm</button><button class="primary" id="r1">Random birth</button><button id="r100">100 random births</button><button id="r1k">1000 random births</button><button id="rs">Reset</button>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 900 200" role="img" aria-label="An egg carrying X meets a sperm carrying X or Y and forms a zygote XX (girl) or XY (boy)."></svg>
+    <div class="msg" id="msg" aria-live="polite">Press a button to fertilise the egg.</div>
+    <div class="tally"><span>Girls (XX): <b class="readout" id="tg">0</b></span><span>Boys (XY): <b class="readout" id="tb">0</b></span><span>Boys in births that followed 3 girls in a row: <b class="readout" id="ts">0 of 0</b></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <p style="margin:0"><b>Part B. You are the family doctor.</b> What do you advise?</p>
+    <div id="scn"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The egg is always X, so the child's sex depends only on whether the X sperm or the Y sperm wins. That is the father's gamete, never the mother's.</li><li>Over many random births, boys and girls come out close to 50 : 50, but not exactly 500 : 500.</li><li>After three girls in a row, the next birth is still about a coin toss. The births before do not change the chance.</li><li>In some reptiles the temperature of incubation of the eggs decides the sex, and some snails change sex: the environment can decide too. In humans it is chromosomal.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var g=0,b=0,streak=0,sBoys=0,sTot=0;
+function show(sp,res){
+  var boy=res==="XY";
+  var h='<circle cx="150" cy="100" r="55" fill="none" stroke="#5b6b7d" stroke-width="2"/><text x="150" y="108" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor">X</text><text x="150" y="30" text-anchor="middle" font-size="14" fill="currentColor">egg (always X)</text>'
+   +'<circle cx="400" cy="100" r="30" fill="none" stroke="#5b6b7d" stroke-width="2"/><path d="M430 100 q30 -22 55 0" fill="none" stroke="#5b6b7d" stroke-width="2"/><text x="400" y="110" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">'+sp+'</text><text x="430" y="30" text-anchor="middle" font-size="14" fill="currentColor">sperm</text>'
+   +'<text x="560" y="108" text-anchor="middle" font-size="30" fill="currentColor">→</text>'
+   +'<rect x="640" y="50" width="220" height="100" rx="14" fill="'+(boy?"#bfdbfe":"#fbcfe8")+'" stroke="#5b6b7d" stroke-width="2"/><text x="750" y="95" text-anchor="middle" font-size="30" font-weight="700" fill="#14202e">'+res+'</text><text x="750" y="128" text-anchor="middle" font-size="18" fill="#14202e">'+(boy?"boy":"girl")+'</text>';
+  $("stage").innerHTML=h;
+}
+function born(sp){var boy=sp==="Y";if(streak>=3){sTot++;if(boy)sBoys++;}if(boy){b++;streak=0;}else{g++;streak++;}return boy?"XY":"XX";}
+function upd(){$("tg").textContent=g;$("tb").textContent=b;$("ts").textContent=sBoys+" of "+sTot;}
+function pick(sp){var res=born(sp);show(sp,res);
+  $("msg").textContent="X (egg) + "+sp+" (sperm) = "+res+": a "+(res==="XY"?"boy":"girl")+". The sperm decided. In real life nobody chooses: each sperm type is equally likely.";upd();}
+function many(n){var last="X";for(var i=0;i<n;i++){last=Math.random()<0.5?"X":"Y";born(last);}
+  show(last,last==="Y"?"XY":"XX");var t=g+b;
+  $("msg").textContent=t+" births so far: "+g+" girls and "+b+" boys ("+(100*b/t).toFixed(1)+"% boys). Close to 50%, but not exactly. Chance, not the mother, makes the small differences.";upd();}
+$("sx").onclick=function(){pick("X");};$("sy").onclick=function(){pick("Y");};
+$("r1").onclick=function(){pick(Math.random()<0.5?"X":"Y");};
+$("r100").onclick=function(){many(100);};$("r1k").onclick=function(){many(1000);};
+$("rs").onclick=function(){g=0;b=0;streak=0;sBoys=0;sTot=0;upd();$("msg").textContent="Press a button to fertilise the egg.";};
+upd();show("X","XX");
+var SC=[
+ {s:"A couple has three daughters. A neighbour says, 'The fourth will surely be a boy, it is his turn.' What is the chance of a boy?",o:["Exactly 1 in 2 (50%)","More than 1 in 2","Less than 1 in 2"],a:0,w:"Each birth is a fresh fertilisation: X or Y sperm, equally likely. Earlier children do not change the chance. The streak counter above shows this."},
+ {s:"A man blames his wife for having only daughters. You explain that the sex of the child is decided by:",o:["The mother's egg","The sperm that fertilises the egg (X or Y from the father)","The mother's diet","The month of birth"],a:1,w:"Every egg carries X. A Y sperm gives XY (boy), an X sperm gives XX (girl), so the father's gamete decides. Blaming the mother has no scientific basis."},
+ {s:"A student asks: 'Could a human egg carry a Y chromosome?' You say:",o:["Yes, half of the eggs carry Y","No, females are XX, so every egg carries one X","Yes, if the mother is tall","Only in the first child"],a:1,w:"A woman is XX (homogametic). Gamete formation gives each egg one X, so all eggs carry X."},
+ {s:"Reptile eggs kept at two different temperatures hatch into different sexes. What kind of sex determination is this?",o:["Chromosomal, like humans","Environmental: the temperature of incubation decides","Decided by the father's sperm","Not related to sex at all"],a:1,w:"In some reptiles the temperature during incubation decides male or female. In humans, sex is inherited through the chromosomes."},
+ {s:"A snail is found to change its sex as it grows. What does this tell us?",o:["Its sex is not fixed by chromosomes alone","It has XY chromosomes","It is an autosome","Its mother decided its sex"],a:0,w:"A change of sex during life shows that sex in these animals is not fixed by sex chromosomes alone; the environment plays a role."}
+];
+var si=0,okS=0;
+function scene(){
+  var host=$("scn");host.innerHTML="";
+  if(si>=SC.length){host.innerHTML='<div class="scn"><b>All five families advised.</b> You were right '+okS+' times out of '+SC.length+'. <br><button id="again" style="margin-top:8px">Advise again</button></div>';$("again").onclick=function(){si=0;okS=0;scene();};return;}
+  var c=SC[si],box=document.createElement("div");box.className="scn";
+  var p=document.createElement("div");p.innerHTML="<b>Family "+(si+1)+" of "+SC.length+".</b> "+c.s;box.appendChild(p);
+  var oo=document.createElement("div");oo.className="opts";var fb=document.createElement("div");fb.className="fb";fb.setAttribute("aria-live","polite");var lock=false;
+  c.o.forEach(function(t,k){var bt=document.createElement("button");bt.className="opt";bt.textContent=t;
+    bt.onclick=function(){if(lock)return;lock=true;
+      if(k===c.a){bt.classList.add("right");fb.className="fb ok";fb.textContent="The family listens and is reassured. "+c.w;okS++;}
+      else{bt.classList.add("wrong");oo.children[c.a].classList.add("right");fb.className="fb no";fb.textContent="The family leaves with a wrong idea. "+c.w;}
+      var nx=document.createElement("button");nx.className="primary";nx.style.marginTop="8px";nx.textContent=si<SC.length-1?"Next family":"Finish";nx.onclick=function(){si++;scene();};box.appendChild(nx);};
+    oo.appendChild(bt);});
+  box.appendChild(oo);box.appendChild(fb);host.appendChild(box);
+}
+scene();
+quiz([
+ {q:"A baby is conceived when an egg fuses with a sperm carrying Y. The baby is:", opts:["A girl (XX)","A boy (XY)","Either, decided by the egg","Cannot be known"], ans:1, why:"The egg always carries X, so X + Y gives XY, a boy."},
+ {q:"A couple has 3 sons. The probability that the 4th child is a girl is:", opts:["More than 50%","Less than 50%","50%","0%"], ans:2, why:"Each birth is independent: X or Y sperm are equally likely, so 1 in 2 every time."},
+ {q:"Who contributes the chromosome that decides the sex of the child?", opts:["The mother, through the X in her egg","The father, through an X or Y in his sperm","Both equally","Neither: it is decided by food"], ans:1, why:"All eggs carry X, so only the father's gamete (X or Y) differs and decides."}
+]);
+</script>
+</body>
+</html>

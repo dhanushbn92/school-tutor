@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a reform package</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .rf{display:flex;gap:8px;align-items:flex-start;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:10px}
+  .rf input{width:22px;height:22px;margin-top:3px}
+  .cv{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:10px 0}
+  .cv div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.85rem}
+  .cv .on{background:var(--okbg);border-color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build a reform package</h1>
+<p class="goal" id="goal">Assemble party reforms, see which challenges they cover, and learn why public pressure decides whether the suggested ones become law.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p class="note">Tick reforms to build your package. The first three are already made; the next three are suggested. Resistance numbers are illustrative.</p>
+<div id="rl" role="group" aria-label="Reforms"></div>
+<div class="cv" id="cv" aria-live="polite"></div>
+<label for="pr">Public pressure (petitions, publicity, agitations): <span class="readout" id="prv">30</span></label>
+<input id="pr" type="range" min="0" max="100" value="30" aria-label="Public pressure">
+<p class="readout" id="out" aria-live="polite"></p>
+<div class="row"><button id="all">Tick all</button><button id="rs">Clear</button></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>Tick and untick reforms: the four cards turn green when at least one chosen reform covers that challenge. Dynastic succession is covered by only one reform.</li>
+<li>Each reform shows its limit: the affidavit cannot be checked, party elections can be a formality, the anti-defection law makes dissent harder.</li>
+<li>Suggested reforms need a legislature of parties to pass them against their own advantage, so they pass only if pressure is high enough.</li>
+<li>The chapter says the most effective reform is people putting pressure on parties, and good people joining parties.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var C=["Lack of internal democracy","Dynastic succession","Money and muscle power","Meaningful choice to voters"];
+var RF=[
+{n:"Anti-defection law (Tenth Schedule, 1985; tightened 2003): an MLA or MP who changes party loses the seat",c:[3],done:1,lim:"Limit: it has made dissent harder, since members must accept what leaders decide."},
+{n:"Affidavit of property and pending criminal cases filed by every candidate",c:[2],done:1,lim:"Limit: there is no system to check whether the information is true."},
+{n:"Election Commission order: parties hold organisational elections and file income tax returns",c:[0],done:1,lim:"Limit: it is sometimes a mere formality."},
+{n:"Law to regulate internal affairs: register of members, own constitution, independent judge for disputes, open election of the party president",c:[0,1],done:0,res:60,lim:"Limit: a legislature of parties is unlikely to pass a law that reduces its own advantages."},
+{n:"At least one-third of tickets to women and a quota in party decision-making bodies",c:[0],done:0,res:50,lim:"Limit: needs parties to agree to share posts."},
+{n:"State funding of elections, in kind or in cash by votes in the last election",c:[2],done:0,res:70,lim:"Limit: law cannot solve everything."}];
+var on=[0,0,0,0,0,0];
+function draw(){
+  var p=+$("pr").value; $("prv").textContent=p;
+  var cov=[0,0,0,0], pass=0, need=0;
+  RF.forEach(function(r,i){ if(!on[i]) return; var live=r.done||p>=r.res; if(!r.done){need++; if(live) pass++;} if(live) r.c.forEach(function(k){cov[k]++;}); });
+  $("cv").innerHTML=C.map(function(c,k){return "<div class='"+(cov[k]?"on":"")+"'><b>"+c+"</b><br>"+(cov[k]?"Covered by "+cov[k]+" reform"+(cov[k]>1?"s":""):"Not covered")+"</div>";}).join("");
+  var chosen=on.reduce(function(a,b){return a+b;},0);
+  $("out").textContent=chosen===0?"Tick at least one reform.":("In your package: "+chosen+" reform(s). Suggested ones that pass at pressure "+p+": "+pass+" of "+need+(need&&pass<need?". The others stay on paper until pressure rises.":"."));
+}
+var rl=$("rl");
+RF.forEach(function(r,i){
+  var d=document.createElement("div"); d.className="rf"; var id="cb"+i;
+  var cb=document.createElement("input"); cb.type="checkbox"; cb.id=id; cb.onchange=function(){on[i]=cb.checked?1:0; draw();};
+  var l=document.createElement("label"); l.setAttribute("for",id); l.style.color="inherit";
+  l.innerHTML="<b>"+(r.done?"Already made":"Suggested (resistance "+r.res+")")+":</b> "+r.n+"<br><span class='tag'>"+r.lim+"</span>";
+  d.appendChild(cb); d.appendChild(l); rl.appendChild(d);
+});
+$("pr").addEventListener("input",draw);
+function setAll(v){for(var i=0;i<6;i++){on[i]=v;$("cb"+i).checked=!!v;} draw();}
+$("all").onclick=function(){setAll(1)}; $("rs").onclick=function(){setAll(0);$("pr").value=30;draw();};
+draw();
+
+quiz([
+ {
+  "q": "Which reform is meant to stop elected MLAs and MPs from changing parties?",
+  "opts": [
+   "The anti-defection law",
+   "Affidavits by candidates",
+   "State funding of elections",
+   "One-third tickets for women"
+  ],
+  "ans": 0,
+  "why": "The Tenth Schedule law says a member who changes party loses the seat, with an exception for a two-thirds merger."
+ },
+ {
+  "q": "What is a weakness of the affidavit system?",
+  "opts": [
+   "There is no system to check if the information is true",
+   "Candidates need not file anything",
+   "It bans rich candidates",
+   "It only applies to the Election Commission"
+  ],
+  "ans": 0,
+  "why": "It has made information public, but its truth is not verified."
+ },
+ {
+  "q": "According to the chapter, what is the most effective way to reform political parties?",
+  "opts": [
+   "People putting pressure on them",
+   "Waiting for parties to change themselves",
+   "Banning small parties",
+   "Cancelling elections"
+  ],
+  "ans": 0,
+  "why": "Parties and a legislature made of parties are unlikely to cut their own advantages; petitions, publicity and agitations push them to act."
+ }
+]);
+</script>
+</body>
+</html>

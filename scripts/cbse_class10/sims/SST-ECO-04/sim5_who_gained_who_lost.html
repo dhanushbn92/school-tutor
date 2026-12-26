@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who gained, who lost?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#board{position:relative}
+#lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:34px;position:relative}
+.cols button{display:block;width:100%;text-align:left;font-weight:500;margin-bottom:8px;padding:8px 10px;line-height:1.3}
+.cols button[aria-pressed=true]{border:3px solid var(--accent)}
+.cols button.linked{background:var(--okbg)}
+.cols h3{font-size:.85rem;margin:0 0 6px;color:var(--muted)}
+#res li{margin:4px 0;font-size:.88rem}
+.note{font-size:.85rem;color:var(--muted)}
+@media (max-width:420px){.cols{gap:22px}.cols button{font-size:.8rem;padding:6px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Who gained, who lost?</h1>
+  <p class="goal" id="goal">Link each group in India to what globalisation did to it, and see how uneven the impact has been.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Tap a group on the left, then the effect on the right that matches it. A line joins them; tap another effect to re-link. Then press Check.</p>
+    <div id="board">
+      <svg id="lines" aria-hidden="true"></svg>
+      <div class="cols"><div><h3>Group</h3><div id="L"></div></div><div><h3>What happened</h3><div id="R"></div></div></div>
+    </div>
+    <div class="row"><button id="check" class="primary">Check links</button><button id="clear">Clear links</button><span class="readout" id="cnt" aria-live="polite"></span></div>
+    <ul id="res" aria-live="polite"></ul>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Lines turn solid green when correct and dashed red when wrong; each result also says Gain or Cost in words.</li>
+      <li>Count the gains and the costs: they do not fall on the same people. The impact has been uneven.</li>
+      <li>Well-off urban consumers, large Indian firms and service providers gained; small producers and many workers bore costs.</li>
+      <li>Small producers could not match the cost and quality of imports; workers faced temporary jobs, low wages and long hours.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var LEFT=[
+ {t:"Well-off urban consumer",a:0,tag:"Gain",why:"Competition brought greater choice, better quality and lower prices, mainly for well-off urban consumers."},
+ {t:"Large Indian company in a growing industry",a:1,tag:"Gain",why:"Large firms invested in newer technology, raised quality and some set up factories abroad or became multinationals themselves."},
+ {t:"Firm selling IT-enabled services such as data entry and accounting",a:2,tag:"Gain",why:"Service providers found a market abroad, helped by a skilled, English-speaking, low-cost workforce."},
+ {t:"Small producer of toys or batteries",a:3,tag:"Cost",why:"Many small producers could not match the cost and quality of imports and large firms, and some closed."},
+ {t:"Worker hired temporarily by a large firm",a:4,tag:"Cost",why:"Flexible hiring means insecure jobs, low wages, long hours and often no union or social security."},
+ {t:"Local firm supplying raw materials to an MNC plant",a:5,tag:"Gain",why:"MNC investment created jobs and local suppliers of raw materials prospered."}
+];
+var RIGHT=[
+ "Wider choice, better quality, lower prices",
+ "New technology, higher quality, overseas expansion",
+ "A market abroad for services",
+ "Could not match imports; some units shut",
+ "Insecure job, low pay, long hours",
+ "More orders and growth as a supplier"
+];
+var order=[3,0,4,2,5,1];
+var sel=-1, links={}, checked=false;
+function build(){
+  var L=$("L"),R=$("R"); L.innerHTML=""; R.innerHTML="";
+  LEFT.forEach(function(g,i){var b=document.createElement("button"); b.id="l"+i; b.textContent=g.t; b.onclick=function(){sel=(sel===i?-1:i);checked=false;render();}; L.appendChild(b);});
+  order.forEach(function(r){var b=document.createElement("button"); b.id="r"+r; b.textContent=RIGHT[r]; b.onclick=function(){
+    if(sel<0){$("cnt").textContent="Pick a group on the left first."; return;}
+    Object.keys(links).forEach(function(k){if(links[k]===r) delete links[k];});
+    links[sel]=r; sel=-1; checked=false; render();}; R.appendChild(b);});
+}
+function render(){
+  LEFT.forEach(function(g,i){var b=$("l"+i); b.setAttribute("aria-pressed",String(sel===i)); b.className=(links[i]!==undefined)?"linked":"";});
+  RIGHT.forEach(function(r,i){var b=$("r"+i); var used=false; Object.keys(links).forEach(function(k){if(links[k]===i) used=true;}); b.className=used?"linked":"";});
+  $("cnt").textContent=Object.keys(links).length+" of "+LEFT.length+" linked";
+  drawLines();
+  var out=$("res"); out.innerHTML="";
+  if(checked){
+    var ok=0;
+    LEFT.forEach(function(g,i){
+      if(links[i]===undefined) return;
+      var good=(links[i]===g.a); if(good) ok++;
+      var li=document.createElement("li");
+      li.textContent=(good?"Correct ("+g.tag+"): ":"Not quite ("+g.tag+" for this group): ")+g.t+". "+g.why;
+      out.appendChild(li);
+    });
+    $("cnt").textContent=ok+" of "+LEFT.length+" correct";
+  }
+}
+function drawLines(){
+  var svg=$("lines"), bd=$("board").getBoundingClientRect(), s="";
+  svg.setAttribute("viewBox","0 0 "+bd.width+" "+bd.height);
+  Object.keys(links).forEach(function(k){
+    var a=$("l"+k).getBoundingClientRect(), b=$("r"+links[k]).getBoundingClientRect();
+    var x1=a.right-bd.left, y1=a.top+a.height/2-bd.top, x2=b.left-bd.left, y2=b.top+b.height/2-bd.top;
+    var col="var(--accent)", dash="";
+    if(checked){var good=(links[k]===LEFT[k].a); col=good?"var(--ok)":"var(--bad)"; dash=good?"":"stroke-dasharray='6 4'";}
+    s+="<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' style='stroke:"+col+"' stroke-width='3' "+dash+"/>";
+  });
+  svg.innerHTML=s;
+}
+$("check").onclick=function(){if(Object.keys(links).length===0){$("cnt").textContent="Link at least one group first.";return;} checked=true; render();};
+$("clear").onclick=function(){links={};sel=-1;checked=false;render();};
+window.addEventListener("resize",drawLines);
+build(); render();
+
+quiz([
+ {q:"Who has gained most from cheaper and better consumer goods after globalisation?", opts:["Well-off urban consumers","All workers equally","Every small producer","Nobody"], ans:0, why:"Competition among local and foreign producers mainly benefited well-off consumers in urban areas."},
+ {q:"Why were many small producers hurt?", opts:["They were given too much credit","They could not match the cost and quality of imports and large firms","They were banned from selling","Tariffs rose sharply in 1991"], ans:1, why:"Industries protected before 1991 had little time to improve before competition arrived."},
+ {q:"Which statement about workers is supported by the chapter?", opts:["Hiring on a temporary basis has become more common, reducing job security","All workers got higher wages","Most workers joined unions and got social security","Long hours were abolished"], ans:0, why:"Many firms hire temporarily, pay low wages and extract long hours to compete."}
+]);
+</script>
+</body>
+</html>

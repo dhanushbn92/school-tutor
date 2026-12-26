@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>घटनाओं का क्रम बनाइए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.85rem;color:var(--muted);margin:6px 0}
+  .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2.stack{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">घटनाओं का क्रम बनाइए</h1>
+<p class="goal" id="goal">खीरे वाले प्रसंग की दस घटनाओं को सही क्रम में लगाकर कथा-क्रम और शीर्षक का अर्थ समझिए।</p>
+<div class="card">
+<h2>करके देखिए</h2>
+<p class="note">घटनाएँ मिली-जुली हैं। ▲ ▼ से उन्हें पाठ के क्रम में लगाइए, फिर 'क्रम जाँचें' दबाइए।</p>
+<ol id="list" style="padding-left:0;list-style:none;margin:0"></ol>
+<div class="row" style="margin-top:8px"><button class="primary" id="chk">क्रम जाँचें</button><button id="rst">फिर से मिलाएँ</button></div>
+<p class="fb" id="res" aria-live="polite"></p>
+</div>
+<div class="card">
+<h2>ध्यान दीजिए</h2>
+<ul class="notice">
+<li>हर ▲ ▼ दबाने पर पंक्ति की संख्या बदलती है, इसलिए क्रम तुरंत दिखता है।</li>
+<li>जाँचने पर सही पंक्तियाँ हरी (✓) और गलत लाल (✗) होती हैं; गलत पंक्ति के साथ सही घटना और क्रम का कारण भी लिखा आता है।</li>
+<li>धोना-काटना-सजाना पहले आता है और सूँघना-फेंकना-डकार बाद में; तैयारी जितनी भव्य, अंत उतना ही खोखला।</li>
+<li>क्रम बिगड़ने पर 'फिर से मिलाएँ' से नई शुरुआत कीजिए।</li>
+</ul>
+</div>
+<div class="card">
+<h2>खुद जाँचिए</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var E=[
+["लेखक मुफ़स्सिल गाड़ी में सेकंड क्लास का टिकट लेकर खाली-से डिब्बे में चढ़ता है।","कहानी की शुरुआत यात्रा से होती है; बाकी सब डिब्बे में ही घटता है।"],
+["डिब्बे में पालथी मारे नवाब साहब और तौलिये पर रखे दो ताज़े खीरे दिखते हैं।","लेखक के चढ़ने के बाद ही वह दृश्य दिखता है।"],
+["लेखक के आने से नवाब साहब के चेहरे पर असंतोष झलकता है; दोनों के बीच मौन रहता है।","खीरे की तैयारी से पहले यही मौन और अनमनापन है।"],
+["नवाब साहब खीरे धोते, पोंछते, सिरे काटते, गोदकर झाग निकालते हैं।","खीरा काटने-सजाने से पहले उसे साफ़ और तैयार करना होता है।"],
+["वे खीरे छीलकर फाँकें काटते, तौलिये पर सजाते और नमक-मिर्च छिड़कते हैं।","तैयारी पूरी होने पर ही आग्रह किया जा सकता है।"],
+["नवाब साहब शौक़ फ़रमाने को कहते हैं; लेखक आत्मसम्मान के कारण मना कर देता है।","इनकार के बाद ही नवाब साहब का असली नाटक शुरू होता है।"],
+["नवाब साहब हर फाँक को सूँघते हैं, पलकें मुँदने लगती हैं।","सूँघना फेंकने से पहले की क्रिया है।"],
+["सूँघने के बाद एक-एक फाँक खिड़की से बाहर फेंक दी जाती है।","सारी फाँकें फेंकने के बाद ही तृप्ति का दिखावा पूरा होता है।"],
+["नवाब साहब डकार लेकर तृप्त होने का भाव जताते हैं और लेट जाते हैं।","दिखावे का चरम बिंदु फाँकें फेंकने के बाद आता है।"],
+["लेखक सोचता है कि गंध से पेट भर सकता है तो बिना कथानक की कहानी भी संभव है — यह नई कहानी पर व्यंग्य है।","पूरी घटना देख लेने के बाद ही लेखक अपना निष्कर्ष कहता है।"]
+];
+var START=[7,2,9,0,5,3,8,1,6,4], order=START.slice(), list=$("list");
+function draw(mark){
+  list.innerHTML="";
+  order.forEach(function(id,pos){
+    var li=document.createElement("li");li.style.cssText="display:flex;gap:6px;align-items:stretch;margin:6px 0";
+    var up=document.createElement("button");up.textContent="▲";up.setAttribute("aria-label","ऊपर ले जाएँ");up.disabled=pos===0;up.style.minWidth="44px";
+    var dn=document.createElement("button");dn.textContent="▼";dn.setAttribute("aria-label","नीचे ले जाएँ");dn.disabled=pos===order.length-1;dn.style.minWidth="44px";
+    var t=document.createElement("div");t.className="item";t.style.margin="0";t.style.flex="1";t.style.padding="8px";t.style.border="1px solid var(--line)";t.style.borderRadius="9px";
+    t.textContent=(pos+1)+". "+E[id][0];
+    if(mark){var ok=(id===pos);t.classList.add(ok?"ok":"no");t.textContent=(ok?"✓ ":"✗ ")+t.textContent+(ok?"":" — ठीक नहीं; इस स्थान पर यह आना चाहिए: "+E[pos][0]+" कारण: "+E[pos][1]);}
+    up.onclick=function(){swap(pos,pos-1);};dn.onclick=function(){swap(pos,pos+1);};
+    li.appendChild(up);li.appendChild(dn);li.appendChild(t);list.appendChild(li);
+  });
+}
+function swap(a,b){if(b<0||b>=order.length)return;var x=order[a];order[a]=order[b];order[b]=x;$("res").textContent="";$("res").className="fb";draw(false);}
+$("chk").onclick=function(){
+  var n=0;order.forEach(function(id,p){if(id===p)n++;});
+  draw(true);
+  var r=$("res");
+  if(n===E.length){r.className="fb ok";r.textContent="बिल्कुल सही क्रम! सभी "+E.length+" घटनाएँ ठीक जगह पर हैं। ध्यान दीजिए कि शीर्षक 'लखनवी अंदाज़' का व्यंग्य इसी क्रम से बनता है — खीरा सजाना, पर न खाना।";}
+  else{r.className="fb no";r.textContent=n+" / "+E.length+" घटनाएँ सही जगह पर हैं। लाल पंक्तियों में सही घटना और उसका कारण लिखा है; ▲ ▼ से सुधारकर फिर जाँचिए।";}
+};
+$("rst").onclick=function(){order=START.slice();$("res").textContent="";$("res").className="fb";draw(false);};
+draw(false);
+
+quiz([
+{q:"नवाब साहब ने खीरे की फाँकों को सजाने के बाद सबसे पहले क्या किया (लेखक के इनकार के बाद)?",opts:["डकार ली","फाँकों को सूँघा","खिड़की से फेंक दिया","लेखक को टिकट दिखाया"],ans:1,why:"इनकार के बाद क्रम है: सूँघना, फिर फेंकना, फिर डकार।"},
+{q:"'लखनवी अंदाज़' शीर्षक में 'अंदाज़' का व्यंग्य क्या है?",opts:["यह खीरा खाने का बहुत स्वादिष्ट तरीक़ा है","यह खीरा न खाने का नज़ाकत-भरा पर दिखावटी तरीक़ा है, जो कमज़ोरी छिपाता है","यह लखनऊ का रेल-मार्ग है","यह लेखक का नाम है"],ans:1,why:"पाठ के अनुसार 'अंदाज़' यहाँ अपनी कमज़ोरी छिपाने की चतुराई है, जिसमें नज़ाकत और दिखावा दोनों हैं।"},
+{q:"लेखक की अंतिम टिप्पणी किस घटना के बाद आती है?",opts:["डिब्बे में चढ़ने के बाद","खीरे धोने के बाद","नवाब साहब के डकार लेने के बाद","आग्रह करने से पहले"],ans:2,why:"डकार तक पूरा दृश्य देखकर ही वह गंध से पेट भरने की तुलना नई कहानी से करता है।"}
+]);
+</script>
+</body>
+</html>

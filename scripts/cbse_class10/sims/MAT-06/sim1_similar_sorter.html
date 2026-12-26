@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the shape pairs</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pb{min-width:44px}.pb.sel{background:var(--accent);color:var(--accent-ink)}.pb.done{border-style:dashed}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Same shape, different size</h1>
+<p class="goal" id="goal">Pick a pair, check the measured angles and side ratios, then place it in the right bin.</p>
+<div class="card">
+<h2>Try it</h2>
+<div class="row" id="pairs" role="group" aria-label="Pairs of figures"></div>
+<svg id="sv" class="stage" viewBox="0 0 400 150" role="img" aria-label="Two figures to compare"></svg>
+<div class="row" id="bins"><button data-b="sim" aria-label="Bin: similar but not congruent">Similar, not congruent</button><button data-b="con" aria-label="Bin: congruent">Congruent (ratio 1)</button><button data-b="not" aria-label="Bin: not similar">Not similar</button><button id="rs">Reset</button></div>
+<p class="fb" id="fb" aria-live="polite">Choose a pair above.</p><div id="meas" class="readout" style="font-size:.85rem"></div><p id="tally" style="font-size:.85rem;color:var(--muted)"></p>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The measured line shows corresponding angles and the ratio of each pair of corresponding sides, computed from the drawing.</li><li>A square and a rectangle: all angles equal, but the side ratios differ. A square and a rhombus: the side ratios are equal, but the angles differ. Both fail.</li><li>Congruent figures are the special case where every ratio is exactly 1.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function rect(w,h){return [[0,0],[w,0],[w,h],[0,h]];}
+function rh(s,deg){var r=deg*Math.PI/180;return [[0,0],[s,0],[s+s*Math.cos(r),s*Math.sin(r)],[s*Math.cos(r),s*Math.sin(r)]];}
+var P=[{a:rect(40,40),b:rect(70,70)},{a:rect(80,40),b:rect(60,60)},{a:rect(60,60),b:rh(60,60)},{a:[[0,0],[45,0],[0,60]],b:[[0,0],[90,0],[0,120]]},{a:rect(60,40),b:rect(90,60)},{a:[[0,60],[30,0],[60,60]],b:[[0,0],[60,0],[0,60]]},{a:[[0,0],[48,0],[0,36]],b:[[0,0],[48,0],[0,36]]}];
+function sides(p){var o=[];for(var i=0;i<p.length;i++){var q=p[(i+1)%p.length];o.push(Math.hypot(q[0]-p[i][0],q[1]-p[i][1]));}return o;}
+function angs(p){var n=p.length,o=[];for(var i=0;i<n;i++){var a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n];var u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]];o.push(Math.acos((u[0]*v[0]+u[1]*v[1])/(Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1])))*180/Math.PI);}return o;}
+function verdict(i){var a=P[i].a,b=P[i].b,sa=sides(a),sb=sides(b),aa=angs(a),ab=angs(b);var rt=sa.map(function(x,k){return x/sb[k];});
+ var angOK=aa.every(function(x,k){return Math.abs(x-ab[k])<0.5;}),ratOK=rt.every(function(x){return Math.abs(x-rt[0])<0.005;});
+ var cls=(angOK&&ratOK)?(Math.abs(rt[0]-1)<0.005?"con":"sim"):"not";return {aa:aa,ab:ab,rt:rt,angOK:angOK,ratOK:ratOK,cls:cls};}
+var cur=-1,placed={},svEl=$("sv");
+function poly(p,ox,col){
+ return '<polygon points="'+p.map(function(q){return (ox+q[0]*1.0).toFixed(1)+","+(140-q[1]*1.0).toFixed(1);}).join(" ")+'" fill="'+col+'" fill-opacity=".25" stroke="'+col+'" stroke-width="2.5"/>';}
+function show(){svEl.innerHTML=cur<0?"":poly(P[cur].a,20,"#2563eb")+poly(P[cur].b,210,"#b45309");}
+function btns(){var h=$("pairs");h.innerHTML="";P.forEach(function(_,i){var b=document.createElement("button");b.className="pb"+(i===cur?" sel":"")+(placed[i]?" done":"");b.textContent="Pair "+(i+1)+(placed[i]?" \u2713":"");b.setAttribute("aria-label","Pair "+(i+1));b.onclick=function(){cur=i;$("fb").textContent="Pair "+(i+1)+" selected. Where does it go?";$("fb").className="fb";meas();show();btns();};h.appendChild(b);});
+ $("tally").textContent="Placed correctly: "+Object.keys(placed).length+" of "+P.length;}
+function meas(){if(cur<0){$("meas").textContent="";return;}var v=verdict(cur);var f=function(a){return a.map(function(x){return x.toFixed(0);}).join(", ");};
+ $("meas").textContent="Angles left: "+f(v.aa)+" | right: "+f(v.ab)+" | side ratios left/right: "+v.rt.map(function(x){return x.toFixed(2);}).join(", ");}
+var names={sim:"similar but not congruent",con:"congruent (ratio 1)",not:"not similar"};
+document.querySelectorAll("#bins [data-b]").forEach(function(b){b.onclick=function(){if(cur<0){$("fb").textContent="Pick a pair first.";return;}var v=verdict(cur),f=$("fb");
+ if(b.dataset.b===v.cls){placed[cur]=1;f.className="fb ok";f.textContent="Yes: "+names[v.cls]+". Angles "+(v.angOK?"match":"do not all match")+" and sides "+(v.ratOK?"are in one ratio":"are not in one ratio")+".";btns();}
+ else{f.className="fb no";f.textContent="Not quite. Angles "+(v.angOK?"match":"do NOT all match")+", sides "+(v.ratOK?"ARE in one ratio ("+v.rt[0].toFixed(2)+")":"are NOT in one ratio")+". Both are needed for similar; ratio 1 means congruent.";}};});
+$("rs").onclick=function(){placed={};cur=-1;$("fb").textContent="Choose a pair above.";$("fb").className="fb";$("meas").textContent="";show();btns();};
+btns();show();
+quiz([{"q": "A square and a rectangle have equal angles. Why are they not similar?", "opts": ["Their sides are not in proportion", "They have different numbers of sides", "Their angles are different", "They are always congruent"], "ans": 0, "why": "Equal angles alone are not enough: corresponding sides must also be in one ratio."}, {"q": "A square and a rhombus have all sides equal. Why are they not similar?", "opts": ["Rhombus has more sides", "Their corresponding angles are not equal", "Their areas are equal", "They are congruent"], "ans": 1, "why": "The side ratios agree, but the rhombus angles are not 90 degrees, so the shapes differ."}, {"q": "Two similar figures have scale factor 1. They are", "opts": ["not similar", "congruent", "never possible", "only triangles"], "ans": 1, "why": "Congruent figures are similar figures with ratio of corresponding sides equal to 1."}]);
+</script>
+</body>
+</html>

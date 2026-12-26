@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebuild the second half</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.slots{display:grid;gap:6px;margin:8px 0}
+.slot{border:2px dashed var(--line);border-radius:9px;min-height:44px;padding:8px 10px;font-size:.88rem}
+.slot.f{border-style:solid;border-color:var(--accent);cursor:pointer}
+.slot.ok{border-color:var(--ok);background:var(--okbg)}
+.slot.no{border-color:var(--bad);background:var(--badbg)}
+.pool{display:grid;gap:6px}
+.pool button{text-align:left;font-weight:500}
+.n{display:inline-block;min-width:1.6em;font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Rebuild the second half</h1>
+  <p class="goal" id="goal">Put the seven events from the truth-telling to the final dog quarrel in the right order and see how each causes the next.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin-top:0;font-size:.88rem">Click event cards in the order they happen, starting after Lomov is thrown out. Click a placed card to take it back. Then press Check.</p>
+    <div class="slots" id="sl" aria-label="Your sequence"></div>
+    <div class="row"><button id="ck" class="primary">Check order</button><button id="rs">Reset</button><span class="readout" id="pg" aria-live="polite"></span></div>
+    <h3 style="font-size:.9rem;margin:10px 0 4px">Event cards</h3>
+    <div class="pool" id="pool"></div>
+    <div class="msg" id="msg" style="margin-top:8px;font-size:.88rem" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The Check button marks the first card out of place and gives a hint without revealing the answer.</li>
+      <li>Each event follows from the one before it: truth, tears, return, new quarrel, faint, relief, quarrel again.</li>
+      <li>The pattern of the first and second quarrels is the same; only the subject is smaller.</li>
+      <li>The last card loops back to the dog quarrel: the engagement does not end the arguing.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim code ---- */
+
+var E=[
+ {t:"Chubukov tells Natalya what Lomov really came for.",w:"The truth about the visit reaches Natalya only after Lomov has been thrown out."},
+ {t:"Natalya becomes hysterical and demands that Lomov be brought back.",w:"Because she hears the truth, her anger turns to fear of losing a husband."},
+ {t:"Lomov returns, half-dazed, and he and Natalya begin to talk peacefully.",w:"He is fetched back because she demands it; for a moment the proposal seems possible."},
+ {t:"A casual remark about the dogs Guess and Squeezer starts a new quarrel.",w:"Peace does not last: the old pattern of claim and counter-claim starts again on a smaller subject."},
+ {t:"Chubukov joins in, the shouting rises and Lomov faints.",w:"As in the first quarrel, a third voice pushes the heat too far, and Lomov's body gives way."},
+ {t:"They think he is dead; he revives, and Chubukov joins the pair, tells them to kiss and calls for champagne.",w:"Relief makes Chubukov hurry to fix the engagement before anything else can go wrong."},
+ {t:"The newly engaged couple begin quarrelling about the dogs again.",w:"The ending is unfinished: they are engaged and still arguing."}];
+var hints=["Start with the moment the truth about the visit reaches someone who did not know it.","Think about how Natalya reacts once she knows what the visit was for.","Someone must be fetched back before anything peaceful can happen.","Peace is fragile: what starts the next argument, and about what?","What happens when a third voice joins and the shouting rises?","After the faint, think of fear, relief, and Chubukov's hurry.","The last picture of the play: engaged, and still doing what?"];
+var pool=[3,0,5,2,6,1,4],seq=[];
+function ren(){
+ var sl=$("sl");sl.innerHTML="";
+ for(var s=0;s<7;s++){var d=document.createElement("div");d.className="slot";
+  if(seq[s]!==undefined){d.className+=" f";d.innerHTML='<span class="n">'+(s+1)+'.</span> '+E[seq[s]].t;d.tabIndex=0;d.setAttribute("role","button");d.setAttribute("aria-label","Remove step "+(s+1));
+   (function(s){d.onclick=function(){seq.splice(s,1);$("msg").textContent="";ren();};d.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();d.click();}};})(s);}
+  else d.innerHTML='<span class="n">'+(s+1)+'.</span> <span style="color:var(--muted)">empty</span>';
+  sl.appendChild(d);}
+ var p=$("pool");p.innerHTML="";
+ pool.forEach(function(i){if(seq.indexOf(i)>=0)return;var b=document.createElement("button");b.textContent=E[i].t;b.onclick=function(){seq.push(i);$("msg").textContent="";ren();};p.appendChild(b);});
+ $("pg").textContent="Placed "+seq.length+" of 7";
+}
+$("ck").onclick=function(){
+ if(seq.length<7){$("msg").textContent="Place all seven cards first.";return;}
+ var sl=$("sl").children,bad=-1;
+ for(var s=0;s<7;s++){var ok=seq[s]===s;sl[s].className="slot f "+(ok?"ok":"no");if(!ok&&bad<0)bad=s;}
+ if(bad<0)$("msg").textContent="Perfect order. Each event happens because of the one before it. For example: "+E[1].w;
+ else $("msg").textContent="Position "+(bad+1)+" is the first one out of place. Hint: "+hints[bad];
+};
+$("rs").onclick=function(){seq=[];$("msg").textContent="";ren();};
+ren();
+quiz([
+ {q:"Why does Natalya demand that Lomov be brought back?",opts:["She wants to continue the land quarrel","She learns he came to propose and fears losing a husband","Chubukov orders it","She wants to apologise for the dog"],ans:1,why:"The land stops mattering; she is upset at losing a possible husband."},
+ {q:"What is the pattern of the dog quarrel?",opts:["A new kind of argument","The same pattern as the meadows: claim, denial, counter-claim, raised voices, Lomov breaks down","A friendly debate","A joke told by Chubukov"],ans:1,why:"The repetition of the pattern on a smaller subject is part of the humour."},
+ {q:"How does the play end?",opts:["With the couple parting","With a settled engagement and a kiss, yet they resume their quarrel","With Lomov's departure","With Chubukov's apology"],ans:1,why:"The engagement is made, champagne is called for, and the dog quarrel starts again."}]);
+
+</script>
+</body>
+</html>

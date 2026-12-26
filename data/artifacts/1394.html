@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meera's mixer-grinder</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.opts2{display:grid;gap:8px;margin:8px 0}
+.opts2 button{text-align:left;font-weight:500;line-height:1.3;padding:10px}
+.stg{font-weight:700;color:var(--muted);font-size:.85rem}
+.res{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--bg)}
+.note{font-size:.85rem;color:var(--muted)}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:2px;font-size:.82rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Meera's mixer-grinder</h1>
+  <p class="goal" id="goal">Make choices before, during and after buying and see how bills, warranty cards and genuine complaints lead to relief.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">You play Meera, who needs a mixer-grinder for her family. At each stage choose what to do and read what follows.</p>
+    <div class="stg" id="stg"></div>
+    <div id="q" style="font-weight:600;margin:6px 0"></div>
+    <div class="opts2" id="opts"></div>
+    <div class="res" id="res" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="next" class="primary">Next</button><button id="reset">Play again</button></div>
+    <div id="tally" style="margin-top:8px"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each choice gives a plain consequence: the smart buyer compares, checks marks and labels, takes the bill and warranty card, and reports a defect soon.</li>
+      <li>The ending depends on your earlier choices: with no bill or warranty card a complaint is much harder to prove.</li>
+      <li>Going to the seller and manufacturer first, then the District Consumer Commission, follows the steps in the chapter.</li>
+      <li>A complaint must be genuine: a false claim is also wrong and weakens a real right.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var ST=[
+ {s:"Before buying",q:"Meera needs a mixer-grinder. What does she do?",o:[
+   {t:"Buys the one in the loudest advertisement.",r:"She is swayed by advertising. Ads can exaggerate or hide facts, so she knows little about quality or price.",p:0},
+   {t:"Compares prices and brands, looks for the ISI mark and reads the label.",r:"She has compared price and quality, checked the standard mark and read the label before paying.",p:1},
+   {t:"Buys an unmarked set from a roadside stall because it is cheapest.",r:"With no brand, mark or label she cannot judge safety or quality, and has nobody clear to complain to.",p:0}]},
+ {s:"While buying",q:"At the shop, how does she pay?",o:[
+   {t:"Pays cash and leaves without a bill to save time.",r:"No bill means no proof of purchase.",p:0,proof:-1},
+   {t:"Asks for the cash memo and the one-year warranty card, and checks the seal.",r:"She now holds the bill and warranty card: both are evidence if something goes wrong.",p:1,proof:1},
+   {t:"Takes the box and the bill but never looks at the warranty terms.",r:"She has the bill, which is useful proof, but has not checked the warranty terms or the seal.",p:0,proof:0}]},
+ {s:"After buying",q:"After three months the mixer stops working, and the shopkeeper refuses to repair or replace it. What now?",o:[
+   {t:"Gives up: complaining is too much trouble.",r:"The seller is not held to account, and others may be cheated the same way.",p:0,act:"quit"},
+   {t:"Writes to the shop and to the maker, attaching the bill and warranty card details.",r:"This is the first step: approach the seller and the manufacturer and ask for correction.",p:1,act:"write"},
+   {t:"Writes an angry post online but sends no complaint.",r:"Venting does not create a claim. The remedies lie with the seller, manufacturer and the commission.",p:0,act:"vent"}]},
+ {s:"No reply",q:"Weeks pass with no answer from either. What does she do?",o:[
+   {t:"Files a complaint with the District Consumer Commission, with the bill and warranty card.",r:"She uses the right to seek redressal, in the right forum, with proof.",p:1,act:"file"},
+   {t:"Files a complaint but adds a false claim of injury to get more compensation.",r:"A false claim misuses a right. It is a consumer's duty to file only genuine complaints.",p:0,act:"false"},
+   {t:"Buys a new mixer and forgets the matter.",r:"She loses her money and the chance to get relief; the problem remains for other buyers.",p:0,act:"forget"}]}
+];
+var stage=0, picked=null, pts=0, proof=0, hist=[], lastAct="";
+function render(){
+  var q=$("q"), o=$("opts"), res=$("res"); o.innerHTML="";
+  if(stage>=ST.length){
+    $("stg").textContent="The ending"; q.textContent="";
+    var txt;
+    if(lastAct==="file"&&proof===1) txt="The District Commission accepts the complaint. With the bill and warranty card as proof, it can order repair, replacement, or refund, with compensation and costs. This is the right to seek redressal in action.";
+    else if(lastAct==="file") txt="The complaint is filed, but without a bill or warranty card as proof it is much harder to win. Keep the bill next time.";
+    else if(lastAct==="false") txt="The commission may reject a claim that has false parts. Consumers have duties as well as rights.";
+    else txt="The matter ends without relief. A right that is not used is of little value.";
+    res.innerHTML="<p>"+txt+"</p><p>Responsible choices: <b>"+pts+" of "+ST.length+"</b>.</p>";
+    $("next").style.display="none";
+  } else {
+    var s=ST[stage]; $("stg").textContent="Stage "+(stage+1)+" of "+ST.length+": "+s.s; q.textContent=s.q;
+    s.o.forEach(function(op,k){
+      var b=document.createElement("button"); b.textContent=op.t; b.disabled=(picked!==null);
+      if(picked===k) b.style.border="3px solid var(--accent)";
+      b.onclick=function(){picked=k; pts+=op.p; if(op.proof!==undefined) proof=op.proof; if(op.act) lastAct=op.act; hist.push(op.p?"Responsible":"Less careful"); render();};
+      o.appendChild(b);
+    });
+    res.innerHTML=(picked===null)?"<span class='note'>Choose an option.</span>":s.o[picked].r;
+    $("next").style.display=""; $("next").disabled=(picked===null);
+    $("next").textContent=(stage===ST.length-1)?"See the ending":"Next";
+  }
+  var t=$("tally"); t.innerHTML="";
+  hist.forEach(function(h,i){var sp=document.createElement("span"); sp.className="badge"; sp.textContent=(i+1)+": "+h; t.appendChild(sp);});
+}
+$("next").onclick=function(){if(picked===null) return; stage++; picked=null; render();};
+$("reset").onclick=function(){stage=0;picked=null;pts=0;proof=0;hist=[];lastAct="";render();};
+render();
+
+quiz([
+ {q:"What should a buyer ask for while buying a durable item such as a mixer?", opts:["A cash memo and the warranty card","Only a discount","A free gift","Nothing: shops always keep records"], ans:0, why:"The bill and warranty card are the proof needed for a later complaint."},
+ {q:"The seller refuses to repair a mixer under warranty. What is the first step in the chapter's order of action?", opts:["Go straight to the Supreme Court","Talk to the seller and write to the manufacturer","Post angry remarks only","Throw the mixer away"], ans:1, why:"First approach the seller and the manufacturer; if no relief, file with the District Consumer Commission with proof."},
+ {q:"Which is a duty of a consumer, not a right?", opts:["Filing complaints only for genuine grievances","Being heard in rule-making","Getting a refund","Seeking redressal"], ans:0, why:"Duties include filing genuine complaints without delay and without false claims; the others are rights."}
+]);
+</script>
+</body>
+</html>

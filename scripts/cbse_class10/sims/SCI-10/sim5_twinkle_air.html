@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why stars twinkle and planets don't</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Why stars twinkle and planets don't</h1>
+  <p class="goal" id="goal">Sample the moving air again and again to see why one point of starlight flickers while a planet's many points average out, then see how air lifts the Sun at the horizon.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <h2>A. Sample the moving air</h2>
+    <div class="row" style="margin-bottom:6px">
+      <button id="pstar">Star (1 point)</button>
+      <button id="pplanet">Planet (36 points)</button>
+      <button class="primary" id="go">Sample 30 times</button>
+      <button id="play" aria-pressed="false">Play</button>
+      <button id="rst">Reset</button>
+    </div>
+    <div class="ctl"><div><label for="np">Number of point sources making the light: <span class="readout" id="npv">1</span></label>
+      <input id="np" type="range" min="1" max="40" step="1" value="1" aria-label="Number of point sources"></div></div>
+    <svg id="stage" class="stage" viewBox="0 0 760 230" role="img" aria-label="Line chart of the brightness reaching the eye over many samples"></svg>
+    <table class="tbl" aria-label="Statistics"><tr><td>Samples taken</td><td class="readout" id="ns">0</td><td>Brightest / faintest (last 60)</td><td class="readout" id="mm">-</td></tr>
+    <tr><td>Swing of brightness</td><td class="readout" id="sw">-</td><td>Looks to the eye</td><td class="readout" id="lk">-</td></tr></table>
+    <p class="fb" style="color:var(--muted)">Illustrative model: moving air changes each point's light by a random amount; the eye receives the average.</p>
+    <h2 style="margin-top:14px">B. Atmospheric refraction at the horizon</h2>
+    <div class="ctl"><div><label for="alt">True (geometric) altitude of the Sun's centre: <span class="readout" id="altv">0.0&deg;</span></label>
+      <input id="alt" type="range" min="-10" max="40" step="1" value="0" aria-label="True altitude of the Sun in tenths of a degree"></div></div>
+    <svg id="stage2" class="stage" viewBox="0 0 760 300" role="img" aria-label="The true position of the Sun as a dashed circle and its apparent raised position as a flattened filled disc above the horizon"></svg>
+    <p class="info" id="msg2" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With 1 point (a star) the line jumps up and down: the amount of light entering the eye keeps changing, so the star twinkles.</li>
+      <li>Raise the slider towards 36 points (a planet): the swings shrink because the ups and downs of different points cancel out in the average.</li>
+      <li>In part B, the filled Sun is higher than the dashed true position: air bends light towards the normal, so objects appear raised.</li>
+      <li>At true altitude 0 the Sun is already visible; the shift divided by the Sun's motion gives roughly 2 minutes (advance sunrise). The disc is flattened because the lower rim is lifted more than the upper rim.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var data=[], total=0, timer=null;
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function sample(){
+  var n=+$("np").value, s=0;
+  for(var j=0;j<n;j++){ s+=1+(Math.random()*1.2-0.6); }
+  data.push(s/n); total++; if(data.length>60) data.shift();
+}
+function drawA(){
+  var n=+$("np").value; $("npv").textContent=n+(n===1?" (a star)":(n>=15?" (a planet-like disc)":""));
+  var W=760,Hh=230,L=40,B=200,T=14, h='';
+  h+='<line x1="'+L+'" y1="'+B+'" x2="740" y2="'+B+'" class="ink" stroke-width="1.5"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+B+'" class="ink" stroke-width="1.5"/>';
+  function Y(v){return B-(v/1.6)*(B-T);}
+  [0,0.5,1.0,1.5].forEach(function(v){h+='<line x1="'+L+'" y1="'+Y(v)+'" x2="740" y2="'+Y(v)+'" class="ink" stroke-width="'+(v===1?1.5:0.5)+'" stroke-dasharray="'+(v===1?"6 4":"2 5")+'" opacity="'+(v===1?0.8:0.4)+'"/><text x="4" y="'+(Y(v)+4)+'" font-size="12">'+v.toFixed(1)+'</text>';});
+  h+='<text x="46" y="'+(Hh-8)+'" font-size="13">time (each step is one sample)</text><text x="600" y="'+(Y(1)-6)+'" font-size="12">average brightness</text>';
+  if(data.length>1){
+    var pts=data.map(function(v,k){return (L+k*(700/59)).toFixed(1)+","+Y(v).toFixed(1);}).join(" ");
+    h+='<polyline points="'+pts+'" class="acc" stroke-width="2.5"/>';
+    var lo=Math.min.apply(null,data),hi=Math.max.apply(null,data), sw=hi-lo;
+    $("mm").textContent=f2(hi)+" / "+f2(lo); $("sw").textContent=f2(sw)+" ("+Math.round(sw*100)+"% of average)";
+    $("lk").textContent=sw>0.6?"twinkles strongly":(sw>0.4?"flickers a little":"steady, hardly twinkles");
+  }else{$("mm").textContent="-";$("sw").textContent="-";$("lk").textContent="-";}
+  $("ns").textContent=total;
+  $("stage").innerHTML=h;
+}
+function run(k){for(var i=0;i<k;i++) sample(); drawA();}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";$("play").setAttribute("aria-pressed","false");}
+$("go").onclick=function(){run(30);};
+$("play").onclick=function(){ if(timer){stop();return;} $("play").textContent="Pause";$("play").setAttribute("aria-pressed","true"); timer=setInterval(function(){run(1);},120); };
+$("rst").onclick=function(){stop();data=[];total=0;$("np").value=1;drawA();};
+$("pstar").onclick=function(){$("np").value=1;data=[];drawA();};
+$("pplanet").onclick=function(){$("np").value=36;data=[];drawA();};
+$("np").addEventListener("input",function(){data=[];drawA();});
+/* Part B: Saemundsson refraction R (arcminutes) for true altitude h in degrees */
+function refr(h){ return 1.02/Math.tan((h+10.3/(h+5.11))*Math.PI/180); }
+function drawB(){
+  var H=+$("alt").value/10; $("altv").textContent=H.toFixed(1)+"°";
+  var r=0.267, PX=60, hy=262; // radius of Sun in degrees, pixels per degree, horizon y
+  var Rc=refr(H)/60, Ru=refr(H+r)/60, Rl=refr(H-r)/60;
+  var appC=H+Rc, top=H+r+Ru, bot=H-r+Rl, ry=(top-bot)/2, cyApp=(top+bot)/2;
+  var h='<rect x="0" y="'+hy+'" width="760" height="38" style="fill:var(--line)"/><line x1="0" y1="'+hy+'" x2="760" y2="'+hy+'" class="ink" stroke-width="2"/><text x="10" y="'+(hy+24)+'" font-size="13">horizon</text>';
+  h+='<ellipse cx="220" cy="'+(hy-H*PX)+'" rx="'+(r*PX)+'" ry="'+(r*PX)+'" class="ink" stroke-width="2" stroke-dasharray="5 4"/><text x="258" y="'+(hy-H*PX+4)+'" font-size="13">true position</text>';
+  h+='<ellipse cx="420" cy="'+(hy-cyApp*PX)+'" rx="'+(r*PX)+'" ry="'+Math.max(2,ry*PX)+'" fill="#fdd835" stroke="#b45309" stroke-width="2"/><text x="458" y="'+(hy-cyApp*PX+4)+'" font-size="13">apparent position (flattened)</text>';
+  h+='<line x1="220" y1="'+(hy-H*PX)+'" x2="420" y2="'+(hy-cyApp*PX)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4"/>';
+  h+='<text x="560" y="'+(hy+24)+'" font-size="12">scale: 1 degree = 60 px (true proportions)</text>';
+  $("stage2").innerHTML=h;
+  var min=Rc/0.25, ratio=(2*ry)/(2*r);
+  var m='Refraction lifts the Sun by '+(Rc*60).toFixed(0)+' arcminutes ('+Rc.toFixed(2)+'°). Its vertical size is '+Math.round(ratio*100)+'% of its width'+(ratio<0.97?': flattened, because the lower rim is raised more than the upper rim.':'.');
+  if(Math.abs(H)<0.05) m+=' At true altitude 0° the Sun moves up about 0.25° per minute (illustrative, near the equator), so we see it about '+min.toFixed(1)+' minutes before the geometric sunrise: this is advance sunrise (about 2 minutes), and a similar delay at sunset.';
+  $("msg2").textContent=m;
+}
+$("alt").addEventListener("input",drawB);
+drawA();drawB();
+quiz([
+ {q:"What causes the twinkling of a star?", opts:["The star really switches on and off","Atmospheric refraction: moving air layers keep changing the path of its light and the amount reaching the eye","The star spins quickly","Scattering by the blue sky"], ans:1, why:"Starlight is refracted by air whose density keeps changing, so the amount of light entering the eye flickers."},
+ {q:"Why does a planet not twinkle (as seen in the simulator when you raise the number of points)?", opts:["It is much farther than a star","It makes its own light","It behaves as many point sources whose flickers average out","It is not refracted at all"], ans:2, why:"A planet is nearer and acts as an extended source: many point sources, so the total variation averages to nearly zero."},
+ {q:"Because of atmospheric refraction, the Sun is seen about how long before the actual (geometric) sunrise?", opts:["About 2 minutes","About 2 hours","About 20 minutes","At exactly the same time"], ans:0, why:"Refracted rays reach the eye while the Sun is still just below the horizon, giving about 2 minutes advance sunrise and a similar delay at sunset."}
+]);
+
+</script>
+</body>
+</html>

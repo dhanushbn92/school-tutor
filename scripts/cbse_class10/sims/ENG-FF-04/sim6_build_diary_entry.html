@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a diary entry</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build a diary entry</h1>
+<p class="goal" id="goal">Assemble a diary entry from the right choices, then compare Anne's diary with 'The Ball Poem'.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Build a diary entry by choosing the best option for each part, then compare Anne's diary with 'The Ball Poem'.</p>
+<div id="slots"></div>
+<div class="card" style="background:var(--bg)"><strong>Your entry so far</strong><p id="prev" style="white-space:pre-wrap;margin:6px 0"></p></div>
+<div class="msg" id="msg" aria-live="polite"></div><button id="rst">Reset</button>
+<h3 style="font-size:.95rem;margin:14px 0 4px">Compare the two pieces</h3>
+<div class="row" role="group" aria-label="Choose a piece"><button id="a" class="primary">Anne's diary</button><button id="b">The Ball Poem</button></div>
+<table id="tb" style="border-collapse:collapse;width:100%;margin-top:6px"></table>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Each of the five parts needs one best option, and wrong ones are explained.</li><li>Your entry grows only with correct choices.</li><li>Switch the comparison between the diary and the poem.</li><li>Voice differs (inside versus outside) but both pieces are about growing up.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var SL=[
+{n:"Opening",o:[["12 June 1942","A diary has dated entries; a date line makes it a record of a real day."],["Chapter One","A diary is not a novel; it uses dated entries, not chapter headings."],["Once upon a time","That opens a fairy tale, not a private record of real days."]],a:0,txt:"12 June 1942"},
+{n:"Who is addressed",o:[["Dear Reader of the future,","Anne writes to Kitty, an imaginary friend, not to a public audience."],["Dear Kitty,","Anne addresses Kitty as 'you', as if talking to a close friend."],["To whom it may concern,","That is formal; a diary is private and personal."]],a:1,txt:"Dear Kitty,"},
+{n:"Voice",o:[["Today the boys in my class tried to catch my eye and I laughed about it.","First person, chatty and informal, as a diary should be."],["The girl was seen in her classroom by some boys.","That is third person, which is not how a diary speaks."],["It is a truth that all persons of leisure may admire.","That is a stiff, formal voice, not an honest private one."]],a:0,txt:"Today the boys in my class tried to catch my eye and I laughed about it."},
+{n:"Small precise detail",o:[["One even held up a pocket mirror to look at me.","A small precise detail makes writing real; this one is original and concrete."],["Many things happened and it was nice.","Vague; a diary comes alive through exact details."],["Life is a journey full of meaning.","That is a general saying with no detail."]],a:0,txt:"One even held up a pocket mirror to look at me."},
+{n:"Tone",o:[["I know I can tell you anything, so I may as well be frank.","Frank and trusting, because Anne thinks no one else will read it."],["I must be careful to say only what a stranger would approve.","A diary is frank because it is private; this is too guarded."],["Complaint is forbidden in all circumstances.","That is a rule, not an honest tone."]],a:0,txt:"I know I can tell you anything, so I may as well be frank."}];
+var pick={};
+function draw(){
+ var h=$("slots");h.textContent="";
+ SL.forEach(function(s,i){var d=document.createElement("div");d.className="q";var t=document.createElement("strong");t.textContent=(i+1)+". "+s.n;d.appendChild(t);
+  s.o.forEach(function(op,k){var b=document.createElement("button");b.className="item"+(pick[i]===k?" ok":"");b.textContent=op[0];b.onclick=function(){choose(i,k);};d.appendChild(b);});h.appendChild(d);});
+ var lines=[];SL.forEach(function(s,i){if(pick[i]===s.a)lines.push(s.txt);});
+ $("prev").textContent=lines.join("\n");
+}
+function choose(i,k){
+ var s=SL[i];
+ if(k===s.a){pick[i]=k;$("msg").textContent="Good. "+s.o[k][1];}
+ else $("msg").textContent="Not this one. "+s.o[k][1];
+ if(Object.keys(pick).length===SL.length)$("msg").textContent+=" Your entry is complete: dated, first person, addressed to Kitty, informal, frank and full of detail.";
+ draw();
+}
+$("rst").onclick=function(){pick={};$("msg").textContent="";draw();};
+var CMP={a:[["Form","Dated diary entries, private"],["Voice","First person, intimate and funny"],["Tone","Chatty, frank, playful to serious"],["Learns","Real closeness is rare; writing can stand in for it"],["Others","She creates Kitty because people around her do not meet her need"]],
+b:[["Form","Poem, flowing and conversational, mostly without strict rhyme"],["Voice","An observer speaking from outside, reflective"],["Tone","Serious, sympathetic, reflective"],["Learns","Loss must be borne; the boy learns responsibility"],["Others","The speaker holds back so the boy can learn alone"]]};
+function cmp(k){var t=$("tb");t.textContent="";CMP[k].forEach(function(r){var tr=document.createElement("tr");var a=document.createElement("th");a.textContent=r[0];a.style.cssText="text-align:left;padding:6px;border:1px solid var(--line);width:25%";var c=document.createElement("td");c.textContent=r[1];c.style.cssText="padding:6px;border:1px solid var(--line)";tr.appendChild(a);tr.appendChild(c);t.appendChild(tr);});
+ $("a").className=k==="a"?"primary":"";$("b").className=k==="b"?"primary":"";}
+$("a").onclick=function(){cmp("a");};$("b").onclick=function(){cmp("b");};cmp("a");draw();
+quiz([{"q": "Which feature belongs to a diary rather than a story?", "opts": ["Dated entries in the first person, often informal", "Chapter headings and a narrator", "A fixed rhyme scheme", "Stage directions"], "ans": 0, "why": "A diary is private, dated and first person."}, {"q": "Which contrast between the two pieces is right?", "opts": ["Anne's voice is intimate and first-person; the poem's speaker is an observer from outside", "Both are chatty first-person letters", "The poem is dated and the diary is not", "Both have a speaker who gives a new ball"], "ans": 0, "why": "One speaks from inside a young person's life, the other from outside."}, {"q": "What do both pieces show about growing up?", "opts": ["Young people learn through experience, and the main work is inner", "Teachers teach all lessons", "Nothing is learned", "Money solves everything"], "ans": 0, "why": "Anne learns closeness is rare; the boy learns to bear loss; neither lesson is given by a teacher."}]);
+</script>
+</body>
+</html>

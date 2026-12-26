@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk Hari's route on the night</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Walk Hari's route on the night</h1>
+  <p class="goal" id="goal">Click the five places on Hari's route and see what he does, what he thinks and how his conscience stirs.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="sv" class="stage" viewBox="0 0 640 230" role="group" aria-label="Route of Hari on the night: the room, the bazaar, the railway station, the bench in the rain, and the room again"></svg>
+    <p><b id="pt">Click a place on the map, or press Next place.</b></p>
+    <p class="msg" id="pd" aria-live="polite"></p>
+    <p>Conscience (illustrative): <svg id="bar" width="220" height="14" viewBox="0 0 220 14" role="img" aria-label="Conscience level"></svg> <span class="readout" id="cv">0/10</span></p>
+    <div class="row"><button class="primary" id="nx">Next place</button><button id="rst">Reset</button></div>
+    <h2 style="margin-top:10px">Challenge</h2><p id="ch" class="msg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Each place marks a stage in Hari's thinking: action, triumph with unease, a first stirring of conscience, reflection, decision.</li><li>The conscience level rises at the station and on the bench; it is illustrative, not measured.</li><li>At the station the way out is open, but he lets the train go.</li><li>The rain forces him to sit with his thoughts; the room again is where he restores the money.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg";
+var PL=[
+ {n:"1. The room",x:70,y:150,c:0,d:"He takes the money while Anil sleeps and slips away. This is the action he has planned.",t:"He thinks only of his plan."},
+ {n:"2. The bazaar",x:200,y:70,c:2,d:"He runs through the dark streets, slows down near the station, counts the notes and dreams of living like a king for a few weeks.",t:"He feels triumphant, but also uneasy."},
+ {n:"3. The railway station",x:340,y:150,c:6,d:"An express train is pulling out and he could easily jump aboard. He stands and watches it go.",t:"The first stirring of conscience: something holds him back."},
+ {n:"4. The bench in the rain",x:470,y:70,c:9,d:"In the open ground he thinks about Anil's hurt and his lost faith in people, and about the promised lessons. Soaked by the rain, he sees that learning is worth more than easy living.",t:"The cold rain makes him sit with his thoughts."},
+ {n:"5. The room again",x:580,y:150,c:10,d:"He puts the money back under the mattress, as it was. He chooses trust and learning over theft.",t:"The decision is made."}
+];
+var cur=-1, ch=0;
+var CH=[
+ {q:"Challenge 1: click the place where Hari lets a way out pass.",a:2,w:"At the station he could board the train but does not."},
+ {q:"Challenge 2: click the place where the rain forces him to think.",a:3,w:"On the bench he is soaked, and thinks about Anil and the lessons."},
+ {q:"Challenge 3: click the place where he feels triumphant but uneasy.",a:1,w:"In the bazaar he counts the notes and dreams, yet is uneasy."},
+ {q:"Challenge 4: click the place where he restores the money.",a:4,w:"He returns to the room and puts it back under the mattress."}
+];
+function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function draw(){
+  var sv=$("sv"); sv.innerHTML="";
+  var pts=PL.map(function(p){return p.x+","+p.y}).join(" ");
+  sv.appendChild(mk("polyline",{points:pts,fill:"none",stroke:"#8a97a6","stroke-width":3,"stroke-dasharray":"7 6"}));
+  PL.forEach(function(p,i){
+    var g=mk("g",{tabindex:0,role:"button","aria-label":p.n,style:"cursor:pointer"});
+    g.appendChild(mk("circle",{cx:p.x,cy:p.y,r:26,fill:i===cur?"#2563eb":(i<cur?"#16803c":"#fff"),stroke:"#2563eb","stroke-width":3}));
+    g.appendChild(mk("text",{x:p.x,y:p.y+6,"text-anchor":"middle","font-size":18,"font-weight":700,fill:(i===cur||i<cur)?"#fff":"#2563eb"},""+(i+1)));
+    g.appendChild(mk("text",{x:p.x,y:p.y+(p.y<100?-36:48),"text-anchor":"middle","font-size":14,fill:"currentColor"},p.n.slice(3)));
+    g.onclick=function(){go(i)}; g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go(i);}};
+    sv.appendChild(g);});
+}
+function go(i,nx){
+  cur=i; var p=PL[i]; $("pt").textContent=p.n; $("pd").className="msg"; $("pd").textContent=p.d+" "+p.t; $("cv").textContent=p.c+"/10";
+  $("bar").innerHTML='<rect x="0" y="0" width="220" height="14" rx="6" fill="none" stroke="#8a97a6"/><rect x="0" y="0" width="'+(p.c*22)+'" height="14" rx="6" fill="#2563eb"/>';
+  var c=$("ch");
+  if(!nx&&ch<CH.length){ if(i===CH[ch].a){c.className="msg ok"; c.textContent="Correct. "+CH[ch].w+(ch+1<CH.length?" Next: "+CH[ch+1].q:" All challenges done."); ch++;}
+    else {c.className="msg no"; c.textContent="That is place "+(i+1)+". "+CH[ch].q+" Hint: think of what each place shows about his thinking.";} }
+  draw();
+}
+$("nx").onclick=function(){go(Math.min(cur+1,4),true);};
+$("rst").onclick=function(){cur=-1;ch=0;$("pt").textContent="Click a place on the map, or press Next place.";$("pd").textContent="";$("cv").textContent="0/10";$("bar").innerHTML='<rect x="0" y="0" width="220" height="14" rx="6" fill="none" stroke="#8a97a6"/>';$("ch").className="msg";$("ch").textContent=CH[0].q;draw();};
+$("rst").onclick();
+
+quiz([{"q": "What does Hari do at the railway station?", "opts": ["Boards the express", "Stands and watches the train go, though he could have boarded", "Buys a ticket", "Meets Anil"], "ans": 1, "why": "This is the first stirring of conscience: the way out is open but he does not use it."}, {"q": "Why does the bench in the rain matter in Hari's change of heart?", "opts": ["He loses the money", "He is forced to sit with his thoughts of Anil's trust and the promised lessons", "He meets a policeman", "He decides to escape on a later train"], "ans": 1, "why": "The cold rain makes him stop; he sees that learning is worth more than a few weeks of easy living."}, {"q": "Which is NOT one of the reasons Hari returns?", "opts": ["Anil's trust, which he cannot bear to betray", "Guilt and shame", "Fear that Anil has called the police", "The lessons he has been promised"], "ans": 2, "why": "The reasons are inner: trust, education, guilt and the wish to be the person Anil believes him to be."}]);
+</script>
+</body>
+</html>

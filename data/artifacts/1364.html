@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>अलंकार और रस की चुनौती</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.chip{display:inline-block;margin:3px;min-height:40px}
+.chip.sel{outline:3px solid var(--accent)}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:64px;flex:1 1 140px}
+.bin h3{margin:0 0 4px;font-size:.88rem}
+.msg{font-size:.9rem;margin-top:8px;min-height:1.4em}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.tag{font-size:.78rem;color:var(--muted)}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);transition:width .4s}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">अलंकार और रस की चुनौती</h1>
+  <p class="goal" id="goal">सात पंक्ति-वर्णनों के अलंकार, शैली या रस पहचानो; तीन जीवन हैं और हर उत्तर के बाद चारों विकल्पों की व्याख्या मिलेगी।</p>
+  <div class="card">
+    <h2>करके देखो</h2>
+    <div class="row"><span class="readout" id="hp">जीवन: ♥♥♥</span><span class="readout" id="sc">अंक: 0</span><span class="readout" id="rd">चरण 1 / 7</span></div>
+    <p id="q" style="font-weight:600;margin:10px 0" aria-live="polite"></p>
+    <div id="opts" class="opts"></div>
+    <div id="exp" class="msg" aria-live="polite"></div>
+    <div class="row"><button id="nx" class="primary" style="display:none">आगे</button><button id="rs">फिर से खेलो</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दो</h2>
+    <ul class="notice">
+      <li>सही उत्तर पर 10 अंक और लगातार सही उत्तरों पर 5, 10, 15... अंक का बढ़ता बोनस मिलता है; गलत पर एक जीवन घटता है।</li>
+      <li>उत्तर देते ही चारों विकल्पों की व्याख्या खुलती है: सही क्यों सही है और बाकी क्यों नहीं।</li>
+      <li>तीन जीवन खत्म होते ही खेल रुकता है; सातों चरण पार करने पर पदक मिलता है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखो</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var R=[
+ {q:"वर्णन: भौंरा गुनगुनाकर कहानी कहता है और पत्तियाँ मानो उदास होकर मुरझाती हैं (उन्हें चेतन की तरह दिखाया गया है)।",o:[["मानवीकरण","सही: निर्जीव या प्रकृति के तत्वों में मानवीय भाव-क्रियाएँ आरोपित हैं।"],["अनुप्रास","नहीं: यहाँ वर्णों की आवृत्ति की बात नहीं, चेतन की तरह व्यवहार की बात है।"],["अतिशयोक्ति","नहीं: यहाँ बात को बढ़ा-चढ़ाकर नहीं कहा गया।"],["प्रश्न-शैली","नहीं: यह भाग प्रश्न-रूप में नहीं है।"]],a:0},
+ {q:"वर्णन: प्रिय के लाल कपोलों की लालिमा इतनी मोहक कि सुबह की लाली भी उससे रंग उधार ले लेती है।",o:[["रूपक","नहीं: रूपक में एक वस्तु पर दूसरी का आरोप होता है; यहाँ बढ़ा-चढ़ाकर प्रशंसा है।"],["अतिशयोक्ति","सही: सौंदर्य को लोक-सीमा से बहुत ऊपर बढ़ाकर कहा गया है।"],["विरोधाभास","नहीं: यहाँ दो विरोधी बातें साथ नहीं रखी गई हैं।"],["करुण रस","नहीं: यहाँ रस-भाव नहीं, अलंकार पूछा गया है; और यह अंश सौंदर्य-चित्रण है।"]],a:1},
+ {q:"वर्णन: कवि जीवन-स्मृति को ‘पाथेय’ और अपने जीवन को ‘कंथा’ कहकर सीधे उन पर आरोप कर देता है।",o:[["अनुप्रास","नहीं: ध्वनि की आवृत्ति की बात नहीं है।"],["मानवीकरण","नहीं: यहाँ प्रकृति को मनुष्य नहीं बनाया गया।"],["रूपक","सही: स्मृति पर पाथेय का और जीवन पर कंथा का आरोप होने से रूपक है।"],["प्रश्न-शैली","नहीं: मुख्य बात आरोप की है, प्रश्न की नहीं।"]],a:2},
+ {q:"वर्णन: ‘गुन-गुनाकर’ जैसे स्थान पर एक ही वर्ण-ध्वनि बार-बार लौटने से नाद-सौंदर्य बनता है।",o:[["अनुप्रास","सही: वर्णों की आवृत्ति से नाद-सौंदर्य अनुप्रास कहलाता है।"],["रूपक","नहीं: कोई आरोप नहीं है।"],["अतिशयोक्ति","नहीं: बात बढ़ाकर नहीं कही गई।"],["विरोधाभास","नहीं: विरोधी बातें नहीं हैं।"]],a:0},
+ {q:"वर्णन: कवि बार-बार मित्र से पूछता है कि कैसे कहूँ? क्यों देखोगे? इससे कविता में बातचीत-सी आत्मीयता आती है।",o:[["मानवीकरण","नहीं: यहाँ प्रकृति पर मानवीय व्यवहार का आरोप नहीं है।"],["प्रश्न-शैली","सही: प्रश्नों से संवादात्मकता और आत्मीयता बनती है।"],["रूपक","नहीं: आरोप की बात नहीं है।"],["अनुप्रास","नहीं: ध्वनि की आवृत्ति की बात नहीं है।"]],a:1},
+ {q:"वर्णन: पूरी कविता में अभाव, छल और स्वप्न-भंग की स्मृतियाँ हैं; पाठक के मन में सहानुभूति और दुःख जागता है। प्रधान रस?",o:[["वीर रस","नहीं: वीर रस में उत्साह स्थायी भाव होता है; यहाँ शोक है।"],["हास्य रस","नहीं: कविता में कवि पीड़ा बताता है, हँसाता नहीं।"],["करुण रस","सही: पाठ के अनुसार कविता में करुण रस प्रधान है, साथ में विप्रलंभ शृंगार की हल्की झलक।"],["रौद्र रस","नहीं: क्रोध का भाव कहीं नहीं है।"]],a:2},
+ {q:"वर्णन: कवि आत्मकथा सुनाने का आग्रह टालता है, फिर भी कविता में अपने जीवन की झलकें दे देता है।",o:[["विरोधाभास","सही: कथा न कहने की बात में ही कथा की झलक होना विरोधाभास है।"],["अनुप्रास","नहीं: यह ध्वनि का नहीं, अर्थ-विरोध का मामला है।"],["अतिशयोक्ति","नहीं: यहाँ बात बढ़ाकर नहीं कही गई।"],["मानवीकरण","नहीं: यहाँ प्रकृति को चेतन नहीं बताया गया।"]],a:0}];
+var i=0, lives=3, score=0, streak=0, locked=false, over=false;
+function head(){ var h=""; for(var k=0;k<3;k++) h+=(k<lives?"♥":"♡"); $("hp").textContent="जीवन: "+h+" ("+lives+")"; $("sc").textContent="अंक: "+score; $("rd").textContent="चरण "+Math.min(i+1,R.length)+" / "+R.length; }
+function show(){
+  var r=R[i]; locked=false; $("q").textContent=r.q; $("exp").textContent=""; $("nx").style.display="none";
+  var h=$("opts"); h.innerHTML="";
+  r.o.forEach(function(op,k){var b=document.createElement("button"); b.className="opt"; b.textContent=op[0]; b.onclick=function(){pick(k);}; h.appendChild(b);});
+  head();
+}
+function pick(k){
+  if(locked||over) return; locked=true; var r=R[i], ch=$("opts").children, right=(k===r.a);
+  if(right){streak++; score+=10+(streak>1?5*(streak-1):0); } else {streak=0; lives--;}
+  for(var j=0;j<4;j++){ if(j===r.a) ch[j].classList.add("right"); else if(j===k) ch[j].classList.add("wrong"); }
+  var t=right?"सही! ":"ठीक नहीं। "; r.o.forEach(function(op,j){ t+="\n• "+op[0]+" — "+op[1]; });
+  $("exp").style.whiteSpace="pre-line"; $("exp").className="msg "+(right?"ok":"no"); $("exp").textContent=t; head();
+  if(lives<=0){ over=true; $("exp").textContent+="\n\nजीवन खत्म। ‘फिर से खेलो’ दबाकर दोबारा कोशिश करो."; return; }
+  $("nx").style.display="inline-block"; $("nx").textContent=i<R.length-1?"आगे":"परिणाम देखो";
+}
+$("nx").onclick=function(){
+  if(i<R.length-1){i++; show();}
+  else{ over=true; $("opts").innerHTML=""; $("nx").style.display="none"; i=R.length; head();
+    $("q").textContent="खेल पूरा! कुल अंक: "+score+(lives===3?" — पदक: काव्य-पारखी (कोई जीवन नहीं गँवाया)":" — पदक: सफल खिलाड़ी"); $("exp").className="msg ok"; $("exp").textContent="अलंकार पहचानने का तरीका: पहले देखो कि बात ध्वनि की है, आरोप की है, बढ़ा-चढ़ाकर कहने की है, चेतन बनाने की है या प्रश्नों की।"; }
+};
+$("rs").onclick=function(){i=0;lives=3;score=0;streak=0;over=false;show();};
+show();
+quiz([{q:"‘अनुरागिनी उषा’ का प्रिय के कपोलों से रंग लेना कौन-सा अलंकार है?",opts:["अनुप्रास","अतिशयोक्ति","रूपक","विरोधाभास"],ans:1,why:"सौंदर्य को बहुत बढ़ाकर कहा गया है; सुबह की लाली भी रंग उधार ले रही है।"},
+  {q:"इस कविता का प्रधान रस कौन-सा है?",opts:["वीर","हास्य","करुण","रौद्र"],ans:2,why:"अभाव, छल और स्वप्न-भंग के कारण करुण रस प्रधान है।"},
+  {q:"स्मृति को ‘पाथेय’ और जीवन को ‘कंथा’ कहना क्या है?",opts:["रूपक","अनुप्रास","मानवीकरण","अतिशयोक्ति"],ans:0,why:"एक वस्तु पर दूसरी का सीधा आरोप होने से यह रूपक है।"}]);
+</script>
+</body>
+</html>

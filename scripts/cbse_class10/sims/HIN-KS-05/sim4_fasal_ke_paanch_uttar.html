@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>फसल किन-किन से बनती है?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">फसल किन-किन से बनती है?</h1>
+  <p class="goal" id="goal">पाँच घटकों को चालू-बंद करके देखिए कि फसल सबके मिले-जुले योगदान से कैसे पूरी होती है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 6px;font-size:.9rem">‘फसल क्या है?’ कविता के पाँच उत्तरों को एक-एक करके चालू या बंद कीजिए और देखिए कि खेत और दानों की संख्या कैसे बदलती है।</p>
+    <div class="row" id="tg" role="group" aria-label="फसल के पाँच घटक"></div>
+    <div class="row" style="margin:6px 0"><button id="all">सब चालू</button><button id="none">सब बंद</button><button id="hands">केवल हाथ</button><button id="nohands">हाथ छोड़कर सब</button></div>
+    <svg id="svg" class="stage" viewBox="0 0 640 300" role="img" aria-label="खेत का चित्र: पानी, धूप, हवा, मिट्टी और हाथों के अनुसार बदलती फसल"></svg>
+    <div class="row" style="margin-top:6px"><span>चित्रात्मक दाने-अंक: <b class="readout" id="score2">0</b> / 100</span><span class="readout" id="stalk"></span></div>
+    <div class="bar" role="img" aria-label="दाने-अंक का पैमाना"><i id="gb" style="width:0"></i></div>
+    <p style="font-size:.8rem;color:var(--muted);margin:4px 0">ये अंक केवल समझाने के लिए चित्रात्मक (illustrative) हैं, असली आँकड़े नहीं।</p>
+    <div id="msg" class="note" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>हर घटक बंद करने पर चित्र की एक चीज़ बदलती है: धूप, मिट्टी, पानी, हवा की लहर या हाथ।</li>
+      <li>दाने-अंक पाँच में से जितने घटक कम होते हैं, उतने तेज़ी से घटते हैं।</li>
+      <li>केवल हाथ चालू रखने पर भी फसल कम रहती है: श्रम और प्रकृति दोनों ज़रूरी हैं।</li>
+      <li>हर बार नीचे की पट्टी में उस घटक के बारे में कविता का आशय लिखा आता है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var F=[
+ ["जल","💧","अनगिनत नदियों का पानी","कवि इसे ‘जादू’ कहता है, क्योंकि सूखी धरती में पड़ा पानी बीज को अंकुर और पौधा बना देता है।","पानी न मिले तो बीज अंकुरित नहीं होता और खेत सूख जाते हैं।"],
+ ["हाथ","🖐","करोड़ों हाथों के स्पर्श की गरिमा","बोने, जोतने, निराई, कटाई, ढुलाई और बेचने वाले हर हाथ का योगदान है; कवि श्रम को सम्मान देता है।","मेहनत करने वाले हाथ न हों तो बीज बोया, सँभाला और काटा ही नहीं जा सकता।"],
+ ["मिट्टी","🟤","भिन्न रंगों और गुणों वाली मिट्टी","काली, भूरी, संदली मिट्टियाँ अपने गुणों से अलग-अलग फसलों को जन्म देती हैं; यह देश की विविधता का संकेत है।","मिट्टी के गुण के बिना पौधे को जड़ें और पोषण नहीं मिलते।"],
+ ["धूप","☀","सूरज की किरणों का रूपांतर","पौधे धूप की ऊर्जा से भोजन बनाते हैं (प्रकाश-संश्लेषण); अन्न में सूर्य की ऊर्जा संचित रहती है।","धूप न हो तो पौधा भोजन नहीं बना पाता और दाने नहीं भरते।"],
+ ["हवा","🌬","हवा की थिरकन का संकोच","हवा से पौधे झूमते हैं, परागण होता है; कवि हवा को नर्तक की तरह दिखाता है (मानवीकरण).","हवा न चले तो खेत की लहलहाहट और परागण में बाधा आती है।"]];
+var on=[1,1,1,1,1], last=-1, svg=$("svg"), cbs=[];
+function score(){var p=1; on.forEach(function(v){p*= v?1:0.2;}); return Math.round(100*p);}
+function build(){
+  var h=$("tg"); h.innerHTML="";
+  F.forEach(function(f,i){
+    var lb=document.createElement("label"); lb.className="chip"; lb.style.cursor="pointer";
+    var c=document.createElement("input"); c.type="checkbox"; c.checked=!!on[i]; c.style.width="22px"; c.style.height="22px"; c.style.verticalAlign="middle";
+    c.onchange=function(){on[i]=c.checked?1:0; last=i; draw();};
+    cbs[i]=c; lb.appendChild(c); lb.appendChild(document.createTextNode(" "+f[1]+" "+f[0]+" : "+f[2])); h.appendChild(lb);
+  });
+}
+function draw(){
+  cbs.forEach(function(c,i){c.checked=!!on[i];});
+  var sc=score(), n=Math.round(sc/100*12), g="";
+  g+='<rect width="640" height="300" fill="'+(on[3]?"#cfe9ff":"#aeb6c2")+'"/>';
+  g+='<circle cx="560" cy="50" r="28" fill="'+(on[3]?"#ffc83d":"#8d949e")+'"/>';
+  if(on[3]) for(var a=0;a<8;a++){var t=a*Math.PI/4; g+='<line x1="'+(560+36*Math.cos(t))+'" y1="'+(50+36*Math.sin(t))+'" x2="'+(560+48*Math.cos(t))+'" y2="'+(50+48*Math.sin(t))+'" stroke="#ffc83d" stroke-width="3"/>';}
+  g+='<text x="560" y="105" text-anchor="middle" font-size="14" fill="#222">'+(on[3]?"धूप":"धूप नहीं")+'</text>';
+  g+='<rect y="200" width="640" height="100" fill="'+(on[2]?"#7a4f2a":"#b9b2a6")+'"/>';
+  g+='<text x="20" y="290" font-size="14" fill="#fff">'+(on[2]?"मिट्टी":"मिट्टी के गुण नहीं")+'</text>';
+  g+='<path d="M0 190 Q80 175 160 190 T320 190 T480 190 T640 190 L640 205 L0 205Z" fill="'+(on[0]?"#3b8fe8":"#d9d2c4")+'" opacity=".9"/>';
+  g+='<text x="320" y="199" text-anchor="middle" font-size="13" fill="#fff">'+(on[0]?"नदी का जल":"पानी नहीं")+'</text>';
+  for(var i=0;i<12;i++){
+    var x=40+i*50, full=i<n, hgt=full?(60+(i%3)*8):14, sway=on[4]?(i%2?5:-5):0;
+    g+='<path d="M'+x+' 200 Q'+(x+sway)+' '+(200-hgt/2)+' '+(x+sway*1.6)+' '+(200-hgt)+'" fill="none" stroke="'+(full?"#2e9e4f":"#8a8f5a")+'" stroke-width="4"/>';
+    if(full){ g+='<ellipse cx="'+(x+sway*1.6)+'" cy="'+(200-hgt-8)+'" rx="5" ry="10" fill="#e5b92e" stroke="#7a5b00"/>'; }
+  }
+  if(on[4]) g+='<path d="M20 120 q30 -14 60 0 t60 0 M140 150 q30 -14 60 0 t60 0" stroke="#4a7a99" fill="none" stroke-width="3"/>';
+  if(on[1]) g+='<text x="30" y="250" font-size="26">🖐 🖐 🖐 🖐 🖐 🖐 🖐 🖐</text>';
+  svg.innerHTML=g;
+  $("score2").textContent=sc; $("gb").style.width=sc+"%";
+  var cnt=on.reduce(function(a,b){return a+b;},0);
+  $("stalk").textContent="चालू घटक: "+cnt+" / 5, पूरे दाने वाले पौधे: "+n+" / 12";
+  var m=$("msg");
+  if(last<0){m.className="note"; m.textContent="कोई घटक बंद करके देखिए: चित्र की कौन-सी चीज़ बदली और दाने कितने घटे?"; }
+  else if(on[last]){m.className="note"; m.textContent=F[last][1]+" "+F[last][0]+" (कविता: "+F[last][2]+"). "+F[last][3];}
+  else{m.className="note bad"; m.textContent=F[last][1]+" "+F[last][0]+" बंद: "+F[last][4];}
+  if(cnt===5) m.textContent+=" सब चालू हैं, इसलिए फसल पूरी है: यह मनुष्य और प्रकृति के सहयोग का फल है।";
+}
+function setAll(a){on=a.slice(); last=-1; draw();}
+$("all").onclick=function(){setAll([1,1,1,1,1]);};
+$("none").onclick=function(){setAll([0,0,0,0,0]);};
+$("hands").onclick=function(){setAll([0,1,0,0,0]); last=1; draw();};
+$("nohands").onclick=function(){setAll([1,0,1,1,1]); last=1; draw();};
+build(); draw();
+
+quiz([{q: "‘फसल’ कविता के अनुसार फसल क्या है?", opts: ["केवल खेत की मिट्टी की उपज", "केवल किसान की मेहनत", "नदियों के जल, हाथों के श्रम, मिट्टी, सूरज की किरणों और हवा का सम्मिलित फल", "केवल बारिश का उपहार"], ans: 2, why: "कवि पाँच उत्तर देता है: फसल मनुष्य और प्रकृति के सहयोग का परिणाम है।"}, {q: "कवि के अनुसार फसल सूरज की किरणों का क्या है?", opts: ["रूपांतर (बदला हुआ रूप)", "विरोधी", "छाया", "आवाज़"], ans: 0, why: "पौधे धूप की ऊर्जा से भोजन बनाते हैं, इसलिए अन्न में सूर्य की ऊर्जा ही संचित है।"}, {q: "खेल में सिर्फ़ ‘हाथ’ बंद करने पर दाने क्यों घटे?", opts: ["क्योंकि हाथों का श्रम भी फसल का एक आवश्यक भाग है", "क्योंकि हाथ पानी बन जाते हैं", "क्योंकि हाथ धूप को रोकते हैं", "क्योंकि इसका कोई महत्व नहीं"], ans: 0, why: "कविता में करोड़ों हाथों के स्पर्श की गरिमा फसल का अनिवार्य हिस्सा है; हर घटक मिलकर ही फसल बनाता है।"}]);
+</script>
+</body>
+</html>

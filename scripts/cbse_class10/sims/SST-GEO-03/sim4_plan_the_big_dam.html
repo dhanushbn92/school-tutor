@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan the big dam</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .gauge{margin:6px 0}
+  .gauge .bar{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .gauge .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);transition:width .4s}
+  .gauge span{font-size:.85rem}
+  .sit{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:var(--bg)}
+  .choice{display:block;width:100%;text-align:left;font-weight:500;margin-top:6px}
+  .choice.pick{border-color:var(--accent);border-width:2px}
+  .out{margin-top:8px;font-size:.9rem}
+  .out b{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Plan the big dam</h1>
+  <p class="goal" id="goal">Decide as a planning committee on an imaginary big dam and see how displacement, cropping, floods and disputes follow from the choices.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin-bottom:4px">You are the planning committee for the imaginary Neelganga dam. Four meters start at 50 (scale 0 to 100). All numbers are illustrative: they show direction only.</p>
+    <div id="gauges"></div>
+    <div class="sit" id="sit"></div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="next" disabled>Next situation</button><button id="restart">Start again</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Every benefit of a big dam (water, power, flood control) comes with a cost that someone else may pay.</li>
+      <li>Displaced people, mostly rural and tribal, often lose land and livelihood; fair rehabilitation changes this.</li>
+      <li>Irrigation can push farmers to water-hungry crops such as sugarcane and cotton, and too much irrigation causes water-logging and salinisation.</li>
+      <li>The aim today is not to stop dams but to plan them carefully and share benefits fairly.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var G=[["Water and power benefit","b"],["Displaced families","d"],["River and aquatic life","r"],["Fairness between regions","f"]];
+var R=[
+{t:"1. Engineers propose a very large dam. How will you start?",o:[
+ ["Approve the largest design at once; benefits are what matter",[20,-15,-15,-5],"Large storage brings irrigation and power, but villages, forests and farmland will go under water and the river is fragmented."],
+ ["Compare it first with smaller local options such as ponds, check dams and watershed management, then plan carefully",[10,5,5,5],"Small structures are cheaper and cause less displacement; comparing alternatives is the recommended approach today."],
+ ["Cancel everything and do nothing",[-15,0,5,0],"The river is untouched but the dry fields stay dry and nothing is done for scarcity."]]},
+{t:"2. The reservoir will submerge villages and farmland. What do you do for the families?",o:[
+ ["Pay little and tell them to move",[5,-25,0,-12],"People lose land and livelihood and become poorer while others gain. A movement like the Narmada Bachao Andolan or the Tehri Dam andolan can begin."],
+ ["Consult them and give fair rehabilitation: land, homes and livelihood",[0,18,0,10],"Fair rehabilitation answers the main demand of such movements."],
+ ["Rehabilitate only some villages",[2,-8,0,-8],"Unequal treatment feeds protest and the feeling that benefits go to others."]]},
+{t:"3. Canal water arrives. Farmers want to switch to sugarcane and cotton. What do you encourage?",o:[
+ ["Free unlimited canal water for any crop",[8,0,-8,-8],"Water-intensive crops raise demand. Excess irrigation causes water-logging and salinisation that harm the land."],
+ ["Crops suited to the region, drip irrigation and scheduled canal turns",[6,0,5,8],"Using water carefully spreads it to more farms and protects the soil."],
+ ["Take no decision",[0,0,-3,-4],"Without guidance demand for water keeps rising."]]},
+{t:"4. A very heavy monsoon fills the reservoir. What do you do?",o:[
+ ["Open all gates at once",[-5,-8,-8,-10],"Releasing water from the reservoir can itself cause floods, and soil and vegetation can be washed away."],
+ ["Release gradually after warning people downstream",[8,6,3,8],"A planned release keeps the flood-control purpose and protects people below the dam."],
+ ["Keep every gate shut",[0,-10,0,-5],"A reservoir that is too full is a danger to the dam and to people below."]]},
+{t:"5. A neighbouring state asks for its share of the river's water. What is your stand?",o:[
+ ["Keep all the water",[4,0,-3,-22],"River-sharing disputes, such as the Cauvery water dispute between Karnataka and Tamil Nadu, grow when states take what they can."],
+ ["Agree on sharing for the whole basin and review it regularly",[6,3,6,20],"Integrated water resources management plans for the river basin as a whole."],
+ ["Say nothing and wait for a court order",[0,0,0,-8],"Delay leaves the conflict unsolved and users uncertain."]]}];
+var st,round,locked;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function clamp(v){return Math.max(0,Math.min(100,v));}
+function gauges(){var h=$("gauges");h.innerHTML="";G.forEach(function(g){var d=el("div","gauge");d.appendChild(el("span","",g[0]+": "+st[g[1]]+" / 100 (illustrative)"));var b=el("div","bar");b.setAttribute("role","img");b.setAttribute("aria-label",g[0]+" "+st[g[1]]+" out of 100");var i=el("i");i.style.width=st[g[1]]+"%";b.appendChild(i);d.appendChild(b);h.appendChild(d);});}
+function show(){var sit=$("sit");sit.innerHTML="";$("out").innerHTML="";$("next").disabled=true;locked=false;gauges();
+ if(round>=R.length){final();return;}
+ var r=R[round];sit.appendChild(el("div","",r.t));
+ r.o.forEach(function(o,k){var b=el("button","choice",o[0]);b.onclick=function(){choose(k,b);};sit.appendChild(b);});
+ $("next").textContent=round===R.length-1?"See the result":"Next situation";}
+function choose(k,btn){if(locked)return;locked=true;btn.className="choice pick";var o=R[round].o[k],e=o[1],keys=["b","d","r","f"];
+ keys.forEach(function(x,i){st[x]=clamp(st[x]+e[i]);});
+ var d=function(v){return (v>0?"+":"")+v;};
+ var out=$("out");out.innerHTML="";out.appendChild(el("b","","Consequence: benefit "+d(e[0])+", displaced families "+d(e[1])+", river "+d(e[2])+", fairness "+d(e[3])+" (illustrative)"));out.appendChild(document.createTextNode(o[2]));
+ gauges();$("next").disabled=false;}
+function final(){var m=Math.min(st.b,st.d,st.r,st.f),sit=$("sit");
+ var msg=m>=55?"A careful plan: benefits are real and the costs are shared and reduced.":(m>=40?"Mixed: the dam gives benefits, but at least one group carries a heavy cost.":"A troubled project: one or more groups bear heavy costs, which is why dams have been criticised.");
+ sit.appendChild(el("div","",msg));sit.appendChild(el("div","","The lesson is not to stop all dams, but to plan them carefully, compare local alternatives, share benefits fairly and rehabilitate those who lose their homes. Try different choices."));$("out").innerHTML="";$("next").disabled=true;}
+$("next").onclick=function(){round++;show();};
+$("restart").onclick=function(){st={b:50,d:50,r:50,f:50};round=0;show();};
+st={b:50,d:50,r:50,f:50};round=0;show();
+quiz([
+ {q:"Which movements opposed big dams for displacing people?", opts:["Chipko and Beej Bachao","Narmada Bachao Andolan and the Tehri Dam andolan","Green Revolution","Joint Forest Management"], ans:1, why:"These movements demanded fair rehabilitation and asked whether the benefits matched the costs."},
+ {q:"Why can too much canal irrigation harm land?", opts:["It causes water-logging and salinisation of soil","It makes the soil too light","It creates new forests","It stops rain"], ans:0, why:"Excess irrigation can raise the water table and leave salts in the soil."},
+ {q:"The Cauvery dispute between Karnataka and Tamil Nadu is an example of...", opts:["a conflict over sharing river water between states","a successful dam","rainwater harvesting","a social movement"], ans:0, why:"Sharing of river water between states, and between users, has led to conflicts."}
+]);
+</script>
+</body>
+</html>

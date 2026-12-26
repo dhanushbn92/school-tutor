@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link the case to its cause</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .cols{position:relative;display:grid;grid-template-columns:1fr 34px 1fr;gap:0}
+  .col{display:grid;gap:8px;align-content:start}
+  .col button{text-align:left;font-weight:500;font-size:.8rem;line-height:1.3;min-height:56px;padding:6px 8px}
+  .col button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .col button.ok{border-color:var(--ok);background:var(--okbg)}
+  .col button.no{border-color:var(--bad);background:var(--badbg)}
+  .col small{display:block;font-weight:700;color:var(--muted)}
+  #lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  #lines line{stroke:var(--accent);stroke-width:3}
+  #lines line.ok{stroke:var(--ok)}
+  #lines line.no{stroke:var(--bad);stroke-dasharray:6 4}
+  .bar{position:relative;height:26px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin:6px 0 2px;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+  .sl{margin:6px 0}
+  #res{font-size:.88rem;margin:8px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link the case to its cause</h1>
+  <p class="goal" id="goal">Connect eight real situations to the cause of forest and wildlife depletion behind each, then see the human cost of a shrinking forest.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin-bottom:6px">Click a situation on the left, then click its cause on the right to join them. A cause can be used more than once. Press Check to see why each link is right or wrong.</p>
+    <div class="cols" id="cols"><svg id="lines" aria-hidden="true"></svg><div class="col" id="L"></div><div></div><div class="col" id="Rr"></div></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="chk">Check links</button><button id="clr">Clear links</button><span class="readout" id="tally" aria-live="polite"></span></div>
+    <ul id="res"></ul>
+    <h2 style="margin-top:16px">The cost when the forest shrinks</h2>
+    <p class="goal" style="margin-bottom:4px">In many rural homes women fetch fuel and fodder. Illustrative figures, walking at about 3 km per hour.</p>
+    <div class="sl"><label for="dk">One-way distance to usable forest: <span class="readout" id="dkv">1</span> km</label><input id="dk" type="range" min="1" max="10" value="1"></div>
+    <div class="sl"><label for="tr">Trips per week: <span class="readout" id="trv">4</span></label><input id="tr" type="range" min="1" max="7" value="4"></div>
+    <div>Walking time per week = <span class="readout" id="hr">2.7</span> hours (illustrative)</div>
+    <div class="bar" role="img" aria-label="Weekly walking time"><i id="hb" style="width:10%"></i></div>
+    <p class="fb" id="hm"></p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>One cause can explain several cases: both mining and river valley projects fall under development projects.</li>
+      <li>Look for the clue word in each situation: "only teak", "railway sleepers", "bark", "skins and bones", "cattle graze".</li>
+      <li>Drag the distance slider up: the same family spends more hours walking, and that time is lost for other work, study or rest.</li>
+      <li>Deforestation hits the poor and women hardest; it is not only a loss of trees.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var CASES=[
+["Forests were cleared to grow tea, coffee, jute and cotton for sale.",0,"Clearing forest for commercial crops is expansion of agriculture."],
+["Huge quantities of timber were cut for railway sleepers and for ships.",1,"The colonial railway and shipbuilding needs consumed timber."],
+["A mixed natural forest was cut and replaced by rows of only teak.",2,"Planting a single species is monoculture, part of commercial or scientific forestry; it destroys the variety of the old forest."],
+["Dolomite mining threatens the Buxa Tiger Reserve in West Bengal.",3,"Mining is a development activity that clears forest and harms wildlife."],
+["Thousands of Himalayan yew trees dried up after their bark was taken to extract taxol.",4,"Unregulated extraction of a valuable plant is over-exploitation."],
+["Tigers and rhinos are killed for skins, bones and horns that are sold.",5,"Killing animals for trade is hunting and poaching."],
+["Near a village, cattle graze constantly and wood is collected daily, so young trees cannot grow.",6,"Overgrazing and fuelwood collection strip forest near villages."],
+["Large areas of forest were submerged for river valley projects after 1951.",3,"River valley projects are development projects that clear large forest areas."]];
+var CAUSES=["Expansion of agriculture","Colonial railways and shipbuilding","Monoculture plantations (scientific forestry)","Development projects and mining","Over-exploitation of a valuable plant","Hunting, poaching and trade in animal products","Overgrazing and fuelwood collection"];
+var link={},sel=-1,checked=false;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function build(){var L=$("L"),R=$("Rr");L.innerHTML="";R.innerHTML="";
+ CASES.forEach(function(c,i){var b=el("button","",c[0]);b.id="c"+i;b.onclick=function(){sel=(sel===i?-1:i);checked=false;draw();};L.appendChild(b);});
+ CAUSES.forEach(function(c,k){var b=el("button","",c);b.id="k"+k;b.onclick=function(){if(sel<0){$("tally").textContent="First choose a situation on the left.";return;}link[sel]=k;sel=-1;checked=false;draw();};R.appendChild(b);});}
+function draw(){
+ CASES.forEach(function(c,i){var b=$("c"+i);b.className=(sel===i?"sel":"");b.setAttribute("aria-pressed",sel===i);
+  var s=link[i]!==undefined?"Linked to: "+CAUSES[link[i]]:"";var old=b.querySelector("small");if(old)b.removeChild(old);
+  if(s){var sm=el("small","",s);b.appendChild(sm);}
+  if(checked&&link[i]!==undefined)b.className=(link[i]===c[1]?"ok":"no");});
+ lines();}
+function lines(){var svg=$("lines"),cols=$("cols").getBoundingClientRect();svg.innerHTML="";
+ var NS="http://www.w3.org/2000/svg";
+ Object.keys(link).forEach(function(i){var a=$("c"+i).getBoundingClientRect(),b=$("k"+link[i]).getBoundingClientRect();
+  var ln=document.createElementNS(NS,"line");ln.setAttribute("x1",a.right-cols.left);ln.setAttribute("y1",a.top+a.height/2-cols.top);ln.setAttribute("x2",b.left-cols.left);ln.setAttribute("y2",b.top+b.height/2-cols.top);
+  if(checked)ln.setAttribute("class",link[i]===CASES[i][1]?"ok":"no");svg.appendChild(ln);});}
+$("chk").onclick=function(){checked=true;var res=$("res");res.innerHTML="";var r=0,n=0;
+ CASES.forEach(function(c,i){if(link[i]===undefined){res.appendChild(el("li","","Situation "+(i+1)+" has no link yet."));return;}n++;var ok=link[i]===c[1];if(ok)r++;
+  res.appendChild(el("li","",(ok?"Right. ":"Not quite: ")+(ok?c[2]:"it is not "+CAUSES[link[i]].toLowerCase()+". "+c[2])));});
+ $("tally").textContent=r+" of "+CASES.length+" correct";draw();};
+$("clr").onclick=function(){link={};sel=-1;checked=false;$("res").innerHTML="";$("tally").textContent="";draw();};
+window.addEventListener("resize",lines);
+function fuel(){var d=+$("dk").value,t=+$("tr").value;$("dkv").textContent=d;$("trv").textContent=t;
+ var h=Math.round(t*2*d/3*10)/10;$("hr").textContent=h;$("hb").style.width=Math.min(100,h/28*100)+"%";
+ $("hm").textContent=h<=3?"Short walks: time is left for other work and rest.":(h<=10?"Noticeably longer: less time for other work, school and rest.":"A very heavy burden: this much walking affects health and time, as shrinking forests do for many rural women.");}
+["dk","tr"].forEach(function(i){$(i).addEventListener("input",fuel);});
+build();draw();fuel();
+quiz([
+ {q:"A forest of many species is cut and replaced by only teak. Which cause is this?", opts:["Poaching","Monoculture plantation","Overgrazing","Forest fire"], ans:1, why:"Replacing a varied natural forest with one species is monoculture; it helps timber output but destroys the variety of life."},
+ {q:"The Himalayan yew is under threat mainly because of...", opts:["Over-exploitation: its bark and needles are extracted without control for taxol","Railway sleepers","Shifting cultivation","River valley projects"], ans:0, why:"Taxol, used to treat some cancers, is extracted from yew bark and needles, and unregulated extraction has dried up thousands of trees."},
+ {q:"Why do women often suffer most when a nearby forest is cleared?", opts:["They stop needing fuel","They must walk further for fuel, fodder and water, which costs time and affects health","They get a share of the timber","Forests are never used by women"], ans:1, why:"In many rural homes women collect fuel and fodder; as forests shrink their walk gets longer, which adds to their work and affects their health."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be Lomov at the door</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.opt2{display:block;width:100%;text-align:left;margin:6px 0;font-weight:500}
+.gap{height:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+.gap i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.out{background:var(--bg);border-left:4px solid var(--accent);padding:8px 10px;border-radius:6px;margin-top:8px;font-size:.88rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Be Lomov at the door</h1>
+  <p class="goal" id="goal">Make three choices as Lomov and see how Chekhov's choices create the gap between what the audience knows and what the characters know.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin-top:0;font-size:.88rem">You play Lomov in the opening scenes. Make three choices. The meter shows the <b>irony gap</b>: how much the audience knows that Chubukov or Natalya do not (illustrative score).</p>
+    <div class="row"><span>Irony gap: <span class="readout" id="gv">0</span> / 9</span></div>
+    <div class="gap" role="img" aria-label="Irony gap meter"><i id="gb"></i></div>
+    <h3 id="sc" style="font-size:.95rem;margin:12px 0 4px"></h3>
+    <div id="ch"></div>
+    <div class="out" id="out" aria-live="polite">Choose an option.</div>
+    <div class="row" style="margin-top:8px"><button id="nx" class="primary" disabled>Next scene</button><button id="rs">Start again</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The meter rises when the audience knows something a character does not.</li>
+      <li>A plain, direct announcement removes the gap and the humour.</li>
+      <li>Lomov's private list of reasons contains no romance, only practical points.</li>
+      <li>Chubukov's quick delight, and not asking Natalya, hints at a world where marriage is arranged.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim code ---- */
+
+var S=[
+ {h:"Scene 1. How do you arrive at Chubukov's house?",o:[
+  {t:"In formal evening clothes",g:3,r:"This is what the play does. Chubukov is surprised and wonders what the occasion is, while the audience already guesses. The gap in knowledge is the first dramatic irony."},
+  {t:"In everyday country clothes",g:0,r:"Nothing looks unusual, so Chubukov has no reason to wonder and the audience has nothing to enjoy yet. The funny puzzle of the smart clothes is lost."},
+  {t:"In your best clothes, announcing the reason at the door",g:1,r:"Everyone knows at once, so there is no gap between audience and characters, and so no irony."}]},
+ {h:"Scene 2. How do you tell Chubukov why you came?",o:[
+  {t:"A roundabout speech about old friendship between the families, then the request",g:3,r:"This is the play's way. The audience waits to hear the point, Chubukov is kept guessing, and Lomov's nervousness shows. Then Chubukov is overjoyed and goes to call Natalya."},
+  {t:"Say it plainly in the first sentence",g:1,r:"Quicker, but the build-up and the comic delay vanish."},
+  {t:"Hint, and leave before he understands",g:2,r:"The gap stays open, but nothing moves forward: Chubukov never learns the purpose and no welcome follows."}]},
+ {h:"Scene 3. Chubukov has gone to call Natalya. Alone, you...",o:[
+  {t:"List practical reasons for marrying and complain of your heart and twitching eyelid",g:3,r:"This is the play. Age, a settled life, a good housekeeper, tolerably good-looking and educated: not a word of romance. The nervous complaints make Lomov a comic figure, and the audience learns what Natalya does not."},
+  {t:"Wait in silence",g:1,r:"The audience learns nothing new about Lomov. His practical, unromantic reasons and his anxiety are what make him comic."},
+  {t:"Practise a romantic speech of love",g:1,r:"This does not fit the chapter. Lomov's reasons are practical, and the play shows marriage as a practical arrangement."}]}];
+var i=0,total=0,picked=false;
+function show(){
+ $("sc").textContent=S[i].h;var ch=$("ch");ch.innerHTML="";picked=false;$("nx").disabled=true;
+ S[i].o.forEach(function(o){var b=document.createElement("button");b.className="opt2";b.textContent=o.t;
+  b.onclick=function(){if(picked)return;picked=true;total+=o.g;$("out").textContent=o.r+" (Gap +"+o.g+")";gauge();
+   Array.prototype.forEach.call(ch.children,function(x){x.disabled=true;});b.style.borderColor="var(--accent)";b.style.borderWidth="3px";
+   $("nx").disabled=false;$("nx").textContent=i<S.length-1?"Next scene":"See result";};ch.appendChild(b);});
+ $("out").textContent="Choose an option.";
+}
+function gauge(){$("gv").textContent=total;$("gb").style.width=Math.round(total/9*100)+"%";}
+$("nx").onclick=function(){
+ if(i<S.length-1){i++;show();return;}
+ $("sc").textContent="Result";$("ch").innerHTML="";$("nx").disabled=true;
+ $("out").textContent="Irony gap "+total+" of 9. "+(total===9?"You chose exactly as Chekhov does: formal dress, a roundabout speech, practical reasons and a nervous body. Every choice keeps the audience a step ahead of Chubukov and Natalya.":"Chekhov's choices score 9. Replay and compare the explanations: each choice either narrows or widens the gap the audience enjoys.");
+};
+$("rs").onclick=function(){i=0;total=0;gauge();show();};
+gauge();show();
+quiz([
+ {q:"Why is Chubukov puzzled by Lomov's formal dress?",opts:["He dislikes formal clothes","He does not yet know the reason for the visit","He is afraid of Lomov","Lomov is late"],ans:1,why:"The audience guesses the purpose before Chubukov does; that gap is dramatic irony."},
+ {q:"What do Lomov's private reasons for marrying show?",opts:["He is deeply in love","He sees marriage as a practical matter and is also anxious","He wants Natalya's land","He wants to leave the village"],ans:1,why:"He lists age, a settled life and Natalya's housekeeping, looks and education, then complains of his heart."},
+ {q:"How does Chubukov react when the request is made?",opts:["He refuses","He is overjoyed and goes to fetch Natalya","He asks for time","He sends Lomov away"],ans:1,why:"He is delighted at the idea of a wealthy neighbour as son-in-law."}]);
+
+</script>
+</body>
+</html>

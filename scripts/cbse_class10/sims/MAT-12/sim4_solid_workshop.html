@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solid workshop: add or hollow</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.fld{margin:6px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Solid workshop: add or hollow</h1>
+  <p class="goal" id="goal">Build a combined solid from two parts, either stacked or hollowed, and see its volume come from adding or subtracting the part volumes.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="fld"><label for="ch">Job</label> <select id="ch" class="inp"></select></div>
+    <p class="goal" id="chTxt" style="margin:0 0 6px"></p>
+    <div class="two">
+      <div>
+        <div class="fld"><label for="lo">Lower part</label> <select id="lo" class="inp"><option value="cyl">Cylinder</option><option value="hem">Hemisphere (round side down)</option><option value="con">Cone (point down, like an ice-cream cone)</option></select></div>
+        <div class="fld"><label for="up">Upper part</label> <select id="up" class="inp"><option value="none">None</option><option value="hem">Hemisphere</option><option value="con">Cone (point up)</option><option value="cyl">Cylinder</option></select></div>
+        <div class="fld"><label for="op">How is the upper part used?</label> <select id="op" class="inp"><option value="add">Added on top (stacked)</option><option value="sub">Hollowed out of the lower part (needs a cylinder below)</option></select></div>
+        <label for="r">Radius r (both parts) = <span class="readout" id="rv">3.5</span> cm</label><input id="r" type="range" min="1" max="10" step="0.5" value="3.5" aria-label="Radius in centimetres">
+        <label for="h1">Height of lower part = <span class="readout" id="h1v">12</span> cm</label><input id="h1" type="range" min="1" max="20" step="1" value="12" aria-label="Height of the lower part">
+        <label for="h2">Height of upper part = <span class="readout" id="h2v">5</span> cm</label><input id="h2" type="range" min="1" max="20" step="1" value="5" aria-label="Height of the upper part">
+      </div>
+      <svg id="pad" class="stage" viewBox="0 0 300 260" role="img" aria-label="Side view of the solid you built" style="max-width:340px"></svg>
+    </div>
+    <div class="calc" id="calc" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="chk">Check against the job</button><button id="reset">Reset</button></div>
+    <div class="out" id="out" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Stacked solids: the volumes simply add, because nothing is hidden for volume (unlike surface area). Hollowed solids: the cavity volume is subtracted.</li><li>A hemisphere's height equals its radius, so its slider is ignored; a cone's volume is one third of the cylinder with the same r and h.</li><li>The volume is also shown in litres: 1000 cm cubed make 1 litre, and 1 cm cubed equals 1 mL.</li><li>The job menu holds three targets from the chapter style of problems; build the solid with the right parts and dimensions, then check.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7;
+function f(x){return (Math.round(x*100)/100).toString();}
+var JOBS=[
+ {n:"Free build",t:"Play with any two parts and read the volume.",c:null},
+ {n:"Ice-cream cone with a scoop",t:"An ice-cream cone of radius 3.5 cm and height 12 cm is topped by a hemispherical scoop of the same radius. Build it. Target volume: 243.83 cm³.",c:{lo:"con",up:"hem",op:"add",r:3.5,h1:12,V:154+2/3*PI*3.5*3.5*3.5}},
+ {n:"Cylinder with a conical hollow",t:"A solid cylinder of radius 7 cm and height 10 cm has a conical hollow of the same radius and height scooped out of the top. Build it. Target: the volume left.",c:{lo:"cyl",up:"con",op:"sub",r:7,h1:10,h2:10,V:PI*49*10-PI*49*10/3}},
+ {n:"Silo: cylinder with a dome",t:"A silo is a cylinder of radius 4 cm and height 10 cm with a hemispherical top of the same radius. Build it and read its volume.",c:{lo:"cyl",up:"hem",op:"add",r:4,h1:10,V:PI*16*10+2/3*PI*64}}
+];
+(function(){var s=$("ch");JOBS.forEach(function(j,i){var o=document.createElement("option");o.value=i;o.textContent=j.n;s.appendChild(o);});})();
+function vol(k,r,h){return k==="cyl"?PI*r*r*h:k==="con"?PI*r*r*h/3:2/3*PI*r*r*r;}
+function ht(k,r,h){return k==="hem"?r:h;}
+var NM={cyl:"cylinder",con:"cone",hem:"hemisphere",none:"nothing"};
+function calc(){
+  var lo=$("lo").value,up=$("up").value,op=$("op").value,r=+$("r").value,h1=+$("h1").value,h2=+$("h2").value;
+  var H1=ht(lo,r,h1),H2=up==="none"?0:ht(up,r,h2),V1=vol(lo,r,h1),V2=up==="none"?0:vol(up,r,h2),msg="",V,valid=true;
+  if(op==="sub"&&up!=="none"){
+    if(lo!=="cyl"){valid=false;msg="Hollowing out needs a cylinder as the lower part.";}
+    else if(H2>H1+1e-9){valid=false;msg="The hollow ("+f(H2)+" cm deep) is deeper than the cylinder ("+f(H1)+" cm).";}
+    V=V1-V2;
+  }else V=V1+V2;
+  return {lo:lo,up:up,op:op,r:r,h1:h1,h2:h2,H1:H1,H2:H2,V1:V1,V2:V2,V:V,valid:valid,msg:msg};
+}
+function draw(){
+  var c=calc();$("rv").textContent=c.r;$("h1v").textContent=c.h1;$("h2v").textContent=c.h2;
+  var svg=$("pad");clear(svg);var acc=cv("--accent"),ink=cv("--ink"),warn=cv("--warn"),card=cv("--card");
+  var Ht=c.op==="sub"?c.H1:c.H1+c.H2,s=Math.min(190/Math.max(Ht,0.1),125/c.r),cx=150,yb=235,R=c.r*s,t;
+  var y1=yb-c.H1*s;
+  function shape(k,ytop,ybot,rr,st){ // draws part between ytop(upper) and ybot
+    if(k==="cyl")el("rect",{x:cx-rr,y:ytop,width:2*rr,height:ybot-ytop,fill:st.f,"fill-opacity":st.o,stroke:ink,"stroke-width":2,"stroke-dasharray":st.d},svg);
+  }
+  if(c.lo==="cyl")shape("cyl",y1,yb,R,{f:acc,o:.3,d:"0"});
+  if(c.lo==="hem")el("path",{d:"M"+(cx-R)+","+y1+" A"+R+","+R+" 0 0 0 "+(cx+R)+","+y1+" Z",fill:acc,"fill-opacity":.3,stroke:ink,"stroke-width":2},svg);
+  if(c.lo==="con")el("polygon",{points:(cx-R)+","+y1+" "+(cx+R)+","+y1+" "+cx+","+yb,fill:acc,"fill-opacity":.3,stroke:ink,"stroke-width":2},svg);
+  if(c.up!=="none"){
+    if(c.op==="add"){
+      var y2=y1-c.H2*s;
+      if(c.up==="cyl")el("rect",{x:cx-R,y:y2,width:2*R,height:c.H2*s,fill:warn,"fill-opacity":.3,stroke:ink,"stroke-width":2},svg);
+      if(c.up==="con")el("polygon",{points:(cx-R)+","+y1+" "+(cx+R)+","+y1+" "+cx+","+y2,fill:warn,"fill-opacity":.3,stroke:ink,"stroke-width":2},svg);
+      if(c.up==="hem")el("path",{d:"M"+(cx-R)+","+y1+" A"+R+","+R+" 0 0 1 "+(cx+R)+","+y1+" Z",fill:warn,"fill-opacity":.3,stroke:ink,"stroke-width":2},svg);
+    }else if(c.valid){
+      var d=c.H2*s;
+      if(c.up==="cyl")el("rect",{x:cx-R,y:y1,width:2*R,height:d,fill:card,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 4"},svg);
+      if(c.up==="con")el("polygon",{points:(cx-R)+","+y1+" "+(cx+R)+","+y1+" "+cx+","+(y1+d),fill:card,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 4"},svg);
+      if(c.up==="hem")el("path",{d:"M"+(cx-R)+","+y1+" A"+R+","+R+" 0 0 0 "+(cx+R)+","+y1+" Z",fill:card,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 4"},svg);
+    }
+  }
+  t=el("text",{x:cx,y:252,"text-anchor":"middle","font-size":12,fill:cv("--muted")},svg);t.textContent="side view, r = "+c.r+" cm";
+  var h="Lower part ("+NM[c.lo]+"): V1 = "+f(c.V1)+" cm&sup3;<br>";
+  if(c.up!=="none")h+="Upper part ("+NM[c.up]+"): V2 = "+f(c.V2)+" cm&sup3;<br>";
+  if(!c.valid)h+="<b style=\"color:var(--bad)\">"+c.msg+"</b>";
+  else{h+="<b>Volume = V1 "+(c.op==="sub"&&c.up!=="none"?"&minus;":"+")+" V2 = "+f(c.V)+" cm&sup3;</b><br>Capacity = "+f(c.V)+" mL = "+f(c.V/1000)+" litres (pi = 22/7)";
+    if(c.lo==="cyl"&&c.up==="con"&&c.h1===c.h2)h+="<br>Same r and h: the cone is exactly one third of the cylinder ("+f(c.V2)+" &times; 3 = "+f(c.V1)+").";}
+  $("calc").innerHTML=h;
+}
+function job(){var j=JOBS[+$("ch").value];$("chTxt").textContent=j.t;$("out").className="out";$("out").textContent="";}
+["lo","up","op","r","h1","h2"].forEach(function(i){$(i).addEventListener("input",draw);$(i).addEventListener("change",draw);});
+$("ch").addEventListener("change",function(){job();});
+$("chk").onclick=function(){
+  var j=JOBS[+$("ch").value],o=$("out"),c=calc();
+  if(!j.c){o.className="out ok";o.textContent="Free build: volume is "+(c.valid?f(c.V)+" cm³.":"not valid yet. "+c.msg);return;}
+  var k=j.c,bad=[];
+  if(c.lo!==k.lo)bad.push("the lower part should be a "+NM[k.lo]);
+  if(c.up!==k.up)bad.push("the upper part should be a "+NM[k.up]);
+  if(c.op!==k.op)bad.push(k.op==="sub"?"the upper part should be hollowed out of the lower one":"the upper part should be stacked on top");
+  if(c.r!==k.r)bad.push("the radius should be "+k.r+" cm");
+  if(c.h1!==k.h1)bad.push("the height of the lower part should be "+k.h1+" cm");
+  if(k.h2&&c.h2!==k.h2)bad.push("the height of the upper part should be "+k.h2+" cm");
+  if(bad.length){o.className="out no";o.textContent="Not yet: "+bad.join("; ")+".";return;}
+  o.className="out ok";o.textContent="Built correctly. Volume = "+f(c.V)+" cm³ ("+f(c.V/1000)+" litres), matching the target "+f(k.V)+" cm³.";
+};
+$("reset").onclick=function(){$("ch").value=0;$("lo").value="cyl";$("up").value="none";$("op").value="add";$("r").value=3.5;$("h1").value=12;$("h2").value=5;job();draw();};
+job();draw();
+quiz([
+ {q:"An ice-cream cone (r = 3.5 cm, h = 12 cm) is topped with a hemispherical scoop of the same radius. Its ice-cream volume is",opts:["154 cm3","89.83 cm3","243.83 cm3","64.17 cm3"],ans:2,why:"Volumes add: cone 154 plus hemisphere (2/3)(22/7)(42.875) = 89.83 gives 243.83 cm3."},
+ {q:"A solid cylinder (r = 7, h = 10) has a conical hollow of the same r and h. The volume left is",opts:["513.33 cm3","1026.67 cm3","1540 cm3","2053.33 cm3"],ans:1,why:"1540 - (1/3)(1540) = 1026.67 cm3, since a cone is one third of its cylinder."},
+ {q:"How many litres are there in a capacity of 5000 cm3?",opts:["0.5","5","50","500"],ans:1,why:"1000 cm3 = 1 litre, so 5000 cm3 = 5 litres."}
+]);
+
+</script>
+</body>
+</html>

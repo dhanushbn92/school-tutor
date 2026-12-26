@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the road network</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .lw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+  @media (max-width:640px){.lw{grid-template-columns:1fr}}
+  svg.map{width:100%;max-width:560px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+  .land{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+  .gq{stroke:var(--accent);stroke-width:2.5;fill:none}.ns{stroke:var(--warn);stroke-width:2.5;fill:none;stroke-dasharray:7 4}
+  .dot{cursor:pointer}.dot circle{fill:var(--ink);stroke:var(--card);stroke-width:2}
+  .dot.sel circle{fill:var(--accent);stroke:var(--ink);stroke-width:3}
+  .dot.ok circle{fill:var(--ok)}.dot:focus-visible circle{stroke:var(--accent);stroke-width:4}
+  .dot text{font-size:11px;fill:var(--card);font-weight:700;pointer-events:none}
+  .dot .nm{fill:var(--ink);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+  .bank{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bank button{min-height:40px;font-size:.82rem}.bank button.used{opacity:.45}
+  .hint{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:.86rem;min-height:70px;margin-top:6px}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+  .small{font-size:.8rem;color:var(--muted)}
+  table.auth{width:100%;border-collapse:collapse;font-size:.85rem}table.auth td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+  select{font:inherit;font-size:.85rem;min-height:40px;max-width:100%;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .fbk{font-size:.8rem;margin-top:2px}.fbk.ok{color:var(--ok)}.fbk.no{color:var(--bad)}
+  .leg span{display:inline-block;margin-right:10px;font-size:.8rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label the road network</h1>
+  <p class="goal" id="goal">Label the Golden Quadrilateral and the North-South and East-West corridor points on a schematic map, then match each road class to its builder.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="small" style="margin-top:0"><b>Part 1.</b> Click a numbered dot on the map to read a clue, then click the name that belongs on it. Solid blue lines: Golden Quadrilateral. Dashed orange lines: North-South and East-West corridors.</p>
+    <div class="lw">
+      <div>
+        <svg class="map" id="map" viewBox="0 0 380 380" role="group" aria-label="Schematic map of India with road corridor points numbered"></svg>
+        <div class="small">Schematic, not to scale. Positions and routes are approximate.</div>
+      </div>
+      <div>
+        <div class="hint" id="hint" aria-live="polite">Click a numbered dot.</div>
+        <div class="bank" id="bank" role="group" aria-label="Place names"></div>
+        <div style="margin-top:8px"><span class="readout" id="stat"></span> <button id="reset">Start again</button></div>
+      </div>
+    </div>
+    <h2 style="margin-top:14px">Part 2. Who builds and maintains it?</h2>
+    <table class="auth" id="auth"></table>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The solid blue square joins four mega cities: Delhi, Kolkata, Chennai and Mumbai.</li>
+      <li>The dashed corridors cross the country: north to south, and east to west.</li>
+      <li>Each tier of road has its own authority, from NHAI at the top to the Panchayati Raj institutions for village roads.</li>
+      <li>Use the clue for each dot: an end point of a corridor is a different clue from a corner of the quadrilateral.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+function X(lon){return (lon-66.5)*11.5;} function Y(lat){return (38-lat)*11.5;}
+var OUT=[[74.5,37],[77,35.5],[79,34],[78.5,32.5],[80,30.5],[81,30],[84,28.5],[88,27.5],[89,28],[92,27.8],[95,28.3],[97,28],[96,27],[95.2,26],[94.5,24],[93.5,22.5],[92.3,22.5],[92,24.5],[91,25.2],[89.8,25.5],[89,26.3],[88.5,25],[88.2,24.5],[89,22],[88,21.6],[87,21.2],[86.5,20],[85,19.3],[84,18],[82.5,16.5],[80.2,15.5],[80.1,13.5],[80.3,13],[79.8,11.5],[79.8,10.3],[78.2,8.9],[77.5,8.1],[76.5,9],[75.5,11.5],[74.8,13],[74,15.5],[73.2,17.5],[72.8,19.5],[72.7,21],[72.5,22],[70,21],[69,22.3],[70.5,22.9],[68.5,23.5],[68.2,23.8],[70,24.2],[71,24.5],[70.1,25.7],[69.5,26.5],[70.5,28],[71.8,28.5],[72.8,31],[74.3,32],[74.6,34],[75.8,35.5]];
+var NM={del:"Delhi",kol:"Kolkata",che:"Chennai",mum:"Mumbai",sri:"Srinagar",kan:"Kanyakumari",sil:"Silchar",por:"Porbandar",koc:"Kochi",sal:"Salem"};
+var D=[
+ {id:"del",lon:77.2,lat:28.6,h:"A corner of the Golden Quadrilateral, in the north. Also on the route from the north to the south."},
+ {id:"kol",lon:88.4,lat:22.6,h:"The eastern corner of the Golden Quadrilateral."},
+ {id:"che",lon:80.3,lat:13.1,h:"The south-eastern corner of the Golden Quadrilateral."},
+ {id:"mum",lon:72.9,lat:19.1,h:"The western corner of the Golden Quadrilateral."},
+ {id:"sri",lon:74.8,lat:34.1,h:"Northern end of the North-South corridor (Jammu and Kashmir)."},
+ {id:"kan",lon:77.5,lat:8.1,h:"Southern end of the North-South corridor, at the tip of Tamil Nadu."},
+ {id:"sil",lon:92.8,lat:24.8,h:"Eastern end of the East-West corridor (Assam)."},
+ {id:"por",lon:69.6,lat:21.6,h:"Western end of the East-West corridor (Gujarat)."},
+ {id:"koc",lon:76.3,lat:9.9,h:"Start of a spur of the North-South corridor, on the Kerala coast. The spur goes to Salem."},
+ {id:"sal",lon:78.2,lat:11.7,h:"End of the spur from Kochi, in Tamil Nadu."}
+];
+var NS="http://www.w3.org/2000/svg", svg=$("map"), sel=-1, placed={}, wrong=0, order=[4,9,2,7,0,5,1,8,3,6];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function P(id){var d=D.filter(function(x){return x.id===id;})[0];return X(d.lon)+","+Y(d.lat);}
+function draw(){
+  svg.innerHTML="";
+  el("path",{d:"M"+OUT.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);}).join(" L")+" Z","class":"land"},svg);
+  el("polygon",{points:[P("del"),P("kol"),P("che"),P("mum")].join(" "),"class":"gq"},svg);
+  el("polyline",{points:[P("sri"),P("del"),P("kan")].join(" "),"class":"ns"},svg);
+  el("polyline",{points:[P("koc"),P("sal")].join(" "),"class":"ns"},svg);
+  el("polyline",{points:[P("por"),P("sil")].join(" "),"class":"ns"},svg);
+  D.forEach(function(d,i){
+    var g=el("g",{"class":"dot"+(sel===i?" sel":"")+(placed[i]?" ok":""),tabindex:0,role:"button","aria-label":"Dot "+(i+1)+(placed[i]?", labelled "+NM[d.id]:""),transform:"translate("+X(d.lon)+","+Y(d.lat)+")"},svg);
+    el("circle",{r:11},g); var t=el("text",{"text-anchor":"middle",y:4},g); t.textContent=i+1;
+    if(placed[i]){var n=el("text",{x:14,y:4,"class":"nm"},g); n.textContent=NM[d.id];}
+    g.onclick=function(){pick(i);}; g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);}};
+  });
+}
+function pick(i){
+  sel=i; $("hint").innerHTML="<b>Dot "+(i+1)+"</b><br>"+(placed[i]?"Already labelled "+NM[D[i].id]+". "+"":"")+D[i].h; draw();
+}
+function bank(){
+  var b=$("bank"); b.innerHTML="";
+  order.forEach(function(k){
+    var d=D[k], btn=document.createElement("button"); btn.textContent=NM[d.id]; btn.id="b_"+d.id;
+    var used=Object.keys(placed).some(function(i){return D[i].id===d.id;}); if(used){btn.classList.add("used");btn.disabled=true;}
+    btn.onclick=function(){
+      if(sel<0){$("hint").textContent="First click a numbered dot on the map.";return;}
+      if(placed[sel]){$("hint").textContent="That dot is already labelled. Pick another dot.";return;}
+      if(D[sel].id===d.id){placed[sel]=true; $("hint").innerHTML="<span class='good'>Correct.</span> "+NM[d.id]+": "+D[sel].h; sel=-1;}
+      else {wrong++; $("hint").innerHTML="<span class='bad'>Not this one.</span> "+NM[d.id]+" does not fit the clue: "+D[sel].h;}
+      stat(); draw(); bank();
+    };
+    b.appendChild(btn);
+  });
+}
+function stat(){var n=Object.keys(placed).length; $("stat").textContent="Labelled "+n+" of "+D.length+" - wrong tries: "+wrong+(n===D.length?" - map complete":"");}
+var AUTH=[
+ ["Super highways (Golden Quadrilateral)","National Highways Authority of India (NHAI)"],
+ ["National highways","CPWD, now largely NHAI"],
+ ["State highways","State Public Works Departments (PWD)"],
+ ["District roads","Zila Parishad"],
+ ["Rural roads (PMGSY all-weather links)","Panchayati Raj institutions"],
+ ["Border roads in northern and north-eastern areas","Border Roads Organisation (BRO)"]
+];
+function tbl(){
+  var t=$("auth"); t.innerHTML="";
+  var opts=["Choose...","National Highways Authority of India (NHAI)","CPWD, now largely NHAI","State Public Works Departments (PWD)","Zila Parishad","Panchayati Raj institutions","Border Roads Organisation (BRO)"];
+  AUTH.forEach(function(a,i){
+    var tr=document.createElement("tr"); tr.innerHTML="<td></td><td><select aria-label=''></select><div class='fbk' aria-live='polite'></div></td>";
+    tr.children[0].textContent=a[0]; var s=tr.querySelector("select"); s.setAttribute("aria-label","Authority for "+a[0]);
+    opts.forEach(function(o,k){var op=document.createElement("option");op.value=k;op.textContent=o;s.appendChild(op);});
+    s.onchange=function(){
+      var f=tr.querySelector(".fbk"); if(+s.value===0){f.textContent="";return;}
+      if(opts[+s.value]===a[1]){f.className="fbk ok";f.textContent="Correct.";}
+      else{f.className="fbk no";f.textContent="Not quite. "+a[0]+" are built and maintained by: "+a[1]+".";}
+    };
+    t.appendChild(tr);
+  });
+}
+$("reset").onclick=function(){placed={};sel=-1;wrong=0;$("hint").textContent="Click a numbered dot.";stat();draw();bank();};
+draw();bank();stat();tbl();
+
+quiz([
+ {
+  "q": "Which pair is correct for the corridors?",
+  "opts": [
+   "North-South: Srinagar to Kanyakumari; East-West: Silchar to Porbandar",
+   "North-South: Silchar to Porbandar; East-West: Srinagar to Kanyakumari",
+   "Both run between Delhi and Mumbai",
+   "Both run between Kolkata and Chennai"
+  ],
+  "ans": 0,
+  "why": "North-South joins Srinagar (J&K) with Kanyakumari (Tamil Nadu); East-West joins Silchar (Assam) with Porbandar (Gujarat)."
+ },
+ {
+  "q": "Which statement about roads is correct?",
+  "opts": [
+   "Roads can climb hills and take sharp turns where railways cannot",
+   "Roads carry more load than railways over long distances",
+   "All roads are metalled",
+   "Road density is highest in hill states like Jammu and Kashmir"
+  ],
+  "ans": 0,
+  "why": "Roads cost less to build, negotiate gradients and are a feeder to other modes; density is low in hill states."
+ },
+ {
+  "q": "Who builds and maintains roads in the northern and north-eastern border areas?",
+  "opts": [
+   "Zila Parishad",
+   "State PWD",
+   "Border Roads Organisation (BRO)",
+   "Panchayati Raj institutions"
+  ],
+  "ans": 2,
+  "why": "BRO was set up in 1960 for roads in border areas, often at high altitude, for defence and development."
+ }
+]);
+</script>
+</body>
+</html>

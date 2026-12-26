@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>प्रतीकों का चित्र पहचानिए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">प्रतीकों का चित्र पहचानिए</h1>
+  <p class="goal" id="goal">कविता के चित्र में छह बिंदुओं का प्रतीकार्थ पहचानिए और अलंकारों के पहचान-कारण समझिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 6px;font-size:.9rem"><b>भाग १ :</b> चित्र में एक संख्या वाला बिंदु चुनिए (संख्या-बटन से भी चुन सकते हैं), फिर नीचे से उसका प्रतीकार्थ चुनिए।</p>
+    <svg id="svg" class="stage" viewBox="0 0 640 260" role="img" aria-label="कविता के प्रतीकों का चित्र: छाया, चंद्रिका, काली रात, मृगतृष्णा, पंथ और वसंत"></svg>
+    <div class="row" id="nums" role="group" aria-label="चित्र के बिंदु" style="margin:6px 0"></div>
+    <div class="grid" id="meanings" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
+    <div class="row" style="margin:6px 0"><span class="readout" id="prog"></span><button id="reset">फिर से शुरू</button></div>
+    <div class="note" id="msg" aria-live="polite">पहले कोई बिंदु चुनिए।</div>
+    <p style="margin:12px 0 6px;font-size:.9rem"><b>भाग २ :</b> अलंकार पहचानिए।</p>
+    <div id="alk" class="grid"></div>
+    <div class="note" id="amsg" aria-live="polite">किसी वाक्यांश के नीचे से अलंकार चुनिए।</div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>सही पहचान पर बिंदु हरा हो जाता है और चित्र पर उसका नाम उभर आता है।</li>
+      <li>छाया, चंद्रिका और कृष्णा रात मिलकर सुख-दुख के जोड़ को दिखाते हैं।</li>
+      <li>गलत विकल्प पर संकेत और सही अर्थ का कारण लिखा आता है।</li>
+      <li>भाग २ में हर अलंकार का कारण बताया जाता है, सही या गलत दोनों स्थितियों में।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var P=[
+ {n:1,name:"छाया",x:90,y:215,m:"a",e:"छाया वास्तविक वस्तु नहीं, आभास है; इसलिए यह बीते सुखों की स्मृति और भ्रम का प्रतीक है।"},
+ {n:2,name:"चंद्रिका",x:330,y:60,m:"b",e:"चंद्रिका (चाँदनी) सुख और सौंदर्य का प्रतीक है।"},
+ {n:3,name:"कृष्णा रात",x:330,y:150,m:"c",e:"काली रात दुख, अभाव या सुख के अंत का प्रतीक है; हर चंद्रिका में यह छिपी है।"},
+ {n:4,name:"मृगतृष्णा",x:540,y:190,m:"d",e:"मृगतृष्णा भ्रमपूर्ण आकर्षण और छलावे का प्रतीक है; पास जाने पर हाथ नहीं आती।"},
+ {n:5,name:"पंथ",x:230,y:235,m:"e",e:"पंथ जीवन का मार्ग है, जिस पर आगे बढ़ना है।"},
+ {n:6,name:"वसंत / शरद-रात",x:540,y:70,m:"f",e:"शरद-रात और वसंत सुख के अनुकूल समय के प्रतीक हैं।"}];
+var MN={a:"बीते सुखों की स्मृति और भ्रम",b:"सुख और सौंदर्य",c:"दुख, अभाव या सुख का अंत",d:"भ्रमपूर्ण आकर्षण, छलावा",e:"जीवन का मार्ग",f:"सुख के अनुकूल समय"};
+var sel=-1, done={}, ok=0;
+function draw(){
+  var g='<rect width="640" height="260" fill="#eef3fb"/>';
+  g+='<rect x="0" y="40" width="440" height="140" fill="#16213a" opacity=".92"/><circle cx="330" cy="70" r="26" fill="#f3f0d0"/><circle cx="330" cy="70" r="38" fill="none" stroke="#f3f0d0" opacity=".5"/>';
+  g+='<rect x="440" y="40" width="200" height="140" fill="#f4e4b0"/><path d="M450 170 Q520 150 600 165" stroke="#2a7ab8" stroke-width="3" fill="none" stroke-dasharray="4 3"/>';
+  g+='<path d="M0 190 H640 V260 H0Z" fill="#d8c48a"/><path d="M140 250 Q220 215 320 225 T470 215" stroke="#7a5b00" stroke-width="10" fill="none" opacity=".6"/>';
+  g+='<ellipse cx="80" cy="220" rx="40" ry="10" fill="#222" opacity=".4"/><path d="M520 100 q10 -20 20 0 q10 -20 20 0 q-10 20 -20 30 q-10 -10 -20 -30Z" fill="#f7a8c4" stroke="#7a2e4d"/>';
+  P.forEach(function(p,i){
+    var c=done[i]?"#16803c":(sel===i?"#2563eb":"#b45309");
+    g+='<circle cx="'+p.x+'" cy="'+p.y+'" r="16" fill="'+c+'" stroke="#fff" stroke-width="3"/><text x="'+p.x+'" y="'+(p.y+6)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">'+p.n+'</text>';
+    if(done[i]) g+='<text x="'+p.x+'" y="'+(p.y-22)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#16803c" stroke="#fff" stroke-width="3" paint-order="stroke">'+p.name+'</text>';
+  });
+  $("svg").innerHTML=g;
+  var nb=$("nums"); nb.innerHTML="";
+  P.forEach(function(p,i){var b=document.createElement("button"); b.textContent="बिंदु "+p.n+(done[i]?" ✓ "+p.name:""); b.disabled=!!done[i]; if(sel===i) b.className="sel"; b.onclick=function(){sel=i; $("msg").className="note"; $("msg").textContent="बिंदु "+p.n+" चुना। अब नीचे से उसका प्रतीकार्थ चुनिए."; draw();}; nb.appendChild(b);});
+  var mb=$("meanings"); mb.innerHTML="";
+  Object.keys(MN).forEach(function(k){var b=document.createElement("button"); b.className="opt"; b.textContent=MN[k]; b.onclick=function(){pick(k);}; mb.appendChild(b);});
+  $("prog").textContent=ok+" / "+P.length+" बिंदु पहचाने";
+}
+function pick(k){
+  var m=$("msg");
+  if(sel<0){m.className="note bad"; m.textContent="पहले चित्र का कोई बिंदु चुनिए."; return;}
+  var p=P[sel];
+  if(p.m===k){done[sel]=1; ok++; m.className="note"; m.textContent="सही! "+p.name+": "+p.e; sel=-1; if(ok===P.length) m.textContent+=" सभी प्रतीक पहचान लिए: इन्हीं से कविता में अर्थ की कई परतें बनती हैं.";}
+  else{m.className="note bad"; m.textContent="‘"+MN[k]+"’ बिंदु "+p.n+" का अर्थ नहीं है। संकेत: यह "+p.name+" है। "+p.e;}
+  draw();
+}
+var A=[
+ ["सुरंग सुधियाँ सुहावनी","अनुप्रास","‘स’ वर्ण की आवृत्ति है, इसलिए अनुप्रास।"],
+ ["प्रभुता का शरण-बिंब केवल मृगतृष्णा है","रूपक","प्रभुता के सहारे को सीधे मृगतृष्णा कहा गया है, ‘जैसा’ के बिना: रूपक।"],
+ ["हर चंद्रिका में एक कृष्णा रात छिपी है","विरोधाभास / विरोध-चित्रण","प्रकाश (चंद्रिका) और अंधकार (काली रात) का विरोधी चित्र है।"],
+ ["चित्र-गंध (चित्र में गंध)","मिश्रित इंद्रिय-बिंब","दृश्य और गंध की अनुभूतियाँ आपस में मिली हैं।"]];
+var AO=["अनुप्रास","रूपक","विरोधाभास / विरोध-चित्रण","मिश्रित इंद्रिय-बिंब"], adone={};
+function alk(){
+  var h=$("alk"); h.innerHTML="";
+  A.forEach(function(a,i){
+    var d=document.createElement("div"); d.className="card"; d.style.margin="0";
+    d.innerHTML="<div style='margin-bottom:6px'>“"+a[0]+"”"+(adone[i]?" — ✓ "+a[1]:"")+"</div>";
+    var r=document.createElement("div"); r.className="row";
+    AO.forEach(function(o){var b=document.createElement("button"); b.textContent=o; b.disabled=!!adone[i];
+      b.onclick=function(){var m=$("amsg"); if(o===a[1]){adone[i]=1; m.className="note"; m.textContent="सही! "+a[2];} else {m.className="note bad"; m.textContent="‘"+o+"’ नहीं। "+a[2];} alk();}; r.appendChild(b);});
+    d.appendChild(r); h.appendChild(d);
+  });
+}
+$("reset").onclick=function(){sel=-1;done={};ok=0;adone={};$("msg").className="note";$("msg").textContent="पहले कोई बिंदु चुनिए।";$("amsg").className="note";$("amsg").textContent="किसी वाक्यांश के नीचे से अलंकार चुनिए।";draw();alk();};
+draw(); alk();
+
+quiz([{q: "कविता में ‘कृष्णा रात’ किसका प्रतीक है?", opts: ["सुख और सौंदर्य का", "दुख, अभाव या सुख के अंत का", "जीवन के मार्ग का", "भ्रमपूर्ण आकर्षण का"], ans: 1, why: "चंद्रिका सुख है और काली रात दुख या अभाव; दोनों साथ चलते हैं।"}, {q: "‘प्रभुता का शरण-बिंब मृगतृष्णा है’ में कौन-सा अलंकार है?", opts: ["अनुप्रास", "रूपक", "उपमा", "यमक"], ans: 1, why: "शरण-बिंब पर मृगतृष्णा का सीधा आरोप है, ‘जैसा’ जैसे शब्द के बिना: रूपक।"}, {q: "‘चित्र-गंध’ में किन इंद्रियों की अनुभूतियाँ मिली हुई हैं?", opts: ["केवल सुनने की", "दृश्य (देखना) और घ्राण (गंध)", "स्वाद और स्पर्श", "केवल स्पर्श की"], ans: 1, why: "चित्र दृश्य अनुभूति है और गंध घ्राण; इनका मेल मिश्रित इंद्रिय-बिंब है।"}]);
+</script>
+</body>
+</html>

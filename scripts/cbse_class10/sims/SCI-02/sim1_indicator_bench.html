@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort liquids with indicators</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .tubes{width:100%;display:block}
+  .tubes .t{fill:var(--ink);font-size:13px}
+  .tubes .m{fill:var(--muted);font-size:12px}
+  .tubes .glass{fill:none;stroke:var(--muted);stroke-width:2}
+  .log{margin:8px 0 0;padding-left:18px;font-size:.9rem}
+  .sw{display:inline-block;width:14px;height:14px;border:1px solid var(--muted);border-radius:3px;vertical-align:-2px;margin-right:5px}
+  .msg{min-height:3em;font-size:.92rem;margin:8px 0 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}.msg.info{color:var(--warn)}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .pool button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .bin{border:1px dashed var(--line);border-radius:10px;padding:8px}
+  .bin ul{margin:6px 0 0;padding-left:18px;font-size:.85rem;min-height:1.4em}
+  .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort liquids with indicators</h1>
+  <p class="goal" id="goal">Test unknown liquids with four indicators, then sort each one into the acid, base or neutral bin using the colours as evidence.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin:0 0 6px">Unsorted liquids: tap one to put it on the bench.</p>
+    <div class="pool" id="pool" role="group" aria-label="Unsorted liquids"></div>
+    <div class="row"><strong id="cur">Nothing on the bench yet.</strong>
+      <button id="taste" type="button">Taste it?</button>
+      <button id="clr" type="button">Reset tubes</button></div>
+    <svg class="tubes" id="tubes" viewBox="0 0 640 190" role="img" aria-label="Four test tubes, one for each indicator. Each fills with the colour that indicator shows in the chosen liquid."></svg>
+    <div class="btns" id="ibtns"></div>
+    <p class="goal" style="margin:0">Results so far</p>
+    <ul class="log" id="log" aria-live="polite"><li>No indicator added yet.</li></ul>
+    <p class="msg" id="msg" aria-live="polite">Pick a liquid from the pool, add at least two indicators, then choose a bin.</p>
+    <div class="bins">
+      <div class="bin"><button type="button" data-v="acid">Sort into ACID bin</button><ul id="bin_acid" aria-label="Acid bin"></ul></div>
+      <div class="bin"><button type="button" data-v="base">Sort into BASE bin</button><ul id="bin_base" aria-label="Base bin"></ul></div>
+      <div class="bin"><button type="button" data-v="neutral">Sort into NEUTRAL bin</button><ul id="bin_neutral" aria-label="Neutral bin"></ul></div>
+    </div>
+    <p class="readout" id="prog">Sorted correctly: 0 of 12</p>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Litmus, methyl orange and phenolphthalein each change colour in a different way, yet in the same liquid they all point to the same answer: acid or base.</li>
+      <li>Phenolphthalein is colourless in an acid and pink in a base; the colour name under each tube matters as much as the colour itself.</li>
+      <li>Universal indicator shows a whole range, from red (strong acid) through green (neutral) to purple (strong base).</li>
+      <li>Pure water does not give any acid or base colour: each tube just shows the indicator's own colour.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var SUBS=[
+ {n:"Lemon juice (citric acid)",k:"acid",u:2,why:"it contains citric acid and tastes sour"},
+ {n:"Tamarind pulp (tartaric acid)",k:"acid",u:3,why:"it contains tartaric acid"},
+ {n:"Vinegar (acetic acid)",k:"acid",u:3,why:"it contains acetic acid"},
+ {n:"Curd (lactic acid)",k:"acid",u:4,why:"it contains lactic acid"},
+ {n:"Tomato juice (oxalic acid)",k:"acid",u:4,why:"it contains oxalic acid"},
+ {n:"Dilute hydrochloric acid, HCl",k:"acid",u:1,why:"HCl is a strong laboratory acid"},
+ {n:"Soap solution",k:"base",u:10,why:"soap is a base: bitter and slippery"},
+ {n:"Washing soda solution",k:"base",u:11,why:"washing soda is a base"},
+ {n:"Ammonia solution",k:"base",u:11,why:"ammonia is a base"},
+ {n:"Milk of magnesia (magnesium hydroxide)",k:"base",u:10,why:"magnesium hydroxide is a base"},
+ {n:"Dilute sodium hydroxide, NaOH",k:"base",u:13,why:"NaOH is a strong laboratory base"},
+ {n:"Pure water",k:"neutral",u:7,why:"pure water is neutral (pH 7)"}
+];
+var IND=[
+ {id:"lit",n:"Litmus paper",acid:["red","#d93636"],base:["blue","#2f5fd0"],neu:["purple (its own colour)","#8e5bb5"]},
+ {id:"mo",n:"Methyl orange",acid:["red","#e0342b"],base:["yellow","#f2d21f"],neu:["orange (its own colour)","#f08a24"]},
+ {id:"ph",n:"Phenolphthalein",acid:["colourless","#f4f7fa"],base:["pink","#f06fb0"],neu:["colourless","#f4f7fa"]},
+ {id:"uni",n:"Universal indicator"}
+];
+function uniColour(u){
+  if(u<=2) return ["red","#e0342b"]; if(u<=4) return ["orange","#f08a24"]; if(u<=6) return ["yellow","#f2d21f"];
+  if(u===7) return ["green","#3aa655"]; if(u<=10) return ["blue","#2f5fd0"]; return ["purple","#7b3fb0"];
+}
+function result(ind,s){
+  if(ind.id==="uni"){ var c=uniColour(s.u); return {name:c[0]+(s.k==="acid"?" (acid side)":s.k==="base"?" (base side)":" (neutral)"),hex:c[1]}; }
+  var r=ind[s.k==="acid"?"acid":s.k==="base"?"base":"neu"]; return {name:r[0],hex:r[1]};
+}
+var cur=null, curIdx=-1, tested={}, solved={};
+var order=SUBS.map(function(s,i){return i;}).sort(function(a,b){return SUBS[a].n<SUBS[b].n?-1:1;});
+function pick(i){ curIdx=i; cur=SUBS[i]; tested={}; $("cur").textContent="On the bench: "+cur.n; drawTubes(); log();
+  var c=$("pool").children; for(var k=0;k<c.length;k++) c[k].className=(+c[k].getAttribute("data-i")===i)?"on":"";
+  msg("New liquid on the bench. Add at least two indicators, then choose a bin.",""); }
+order.forEach(function(i){
+  var b=document.createElement("button"); b.type="button"; b.textContent=SUBS[i].n; b.setAttribute("data-i",i);
+  b.onclick=function(){ pick(i); }; $("pool").appendChild(b);
+});
+IND.forEach(function(ind){
+  var b=document.createElement("button"); b.type="button"; b.className="primary"; b.textContent="Add "+ind.n.toLowerCase();
+  b.onclick=function(){ addInd(ind); }; $("ibtns").appendChild(b);
+});
+function msg(t,c){ var m=$("msg"); m.textContent=t; m.className="msg "+(c||""); }
+function drawTubes(){
+  var h="";
+  IND.forEach(function(ind,i){
+    var x=40+i*150, r=tested[ind.id];
+    if(r) h+='<path d="M'+x+' 44 V112 a30 30 0 0 0 60 0 V44 Z" fill="'+r.hex+'"/>';
+    h+='<path class="glass" d="M'+x+' 20 V112 a30 30 0 0 0 60 0 V20"/>';
+    h+='<text class="t" x="'+(x+30)+'" y="164" text-anchor="middle">'+ind.n.split(" ")[0]+'</text>';
+    h+='<text class="m" x="'+(x+30)+'" y="182" text-anchor="middle">'+(r?r.name.split(" (")[0]:"not added")+'</text>';
+  });
+  $("tubes").innerHTML=h;
+}
+function log(){
+  var l=$("log"); l.innerHTML=""; var any=false;
+  IND.forEach(function(ind){ var r=tested[ind.id]; if(!r) return; any=true;
+    var li=document.createElement("li"); li.innerHTML='<span class="sw" style="background:'+r.hex+'"></span>'+ind.n+': '+r.name; l.appendChild(li); });
+  if(!any){ var li=document.createElement("li"); li.textContent="No indicator added yet."; l.appendChild(li); }
+}
+function addInd(ind){ if(!cur){ msg("Pick a liquid from the pool first.","info"); return; } tested[ind.id]=result(ind,cur); drawTubes(); log(); msg("Added "+ind.n.toLowerCase()+". Look at the colour and read its name.","info"); }
+function reset(){ tested={}; drawTubes(); log(); msg(cur?"Tubes cleared. Add the indicators again.":"Pick a liquid from the pool first.",""); }
+$("clr").onclick=reset;
+$("taste").onclick=function(){ msg("Never taste an unknown chemical. Many acids and bases burn the mouth. Use an indicator instead.","info"); };
+var vb=document.querySelectorAll("[data-v]");
+for(var vi=0;vi<vb.length;vi++){ vb[vi].onclick=function(){
+  if(!cur){ msg("Pick a liquid from the pool first.","info"); return; }
+  var n=Object.keys(tested).length;
+  if(n<2){ msg("Add at least two indicators first. Two results that agree are more convincing than one.","info"); return; }
+  var v=this.getAttribute("data-v");
+  if(v===cur.k){
+    solved[curIdx]=1;
+    var li=document.createElement("li"); li.textContent=cur.n; $("bin_"+v).appendChild(li);
+    var pb=$("pool").children; for(var q=0;q<pb.length;q++) if(+pb[q].getAttribute("data-i")===curIdx) $("pool").removeChild(pb[q]);
+    msg("Correct: this is "+(v==="neutral"?"neutral":v==="acid"?"an acid":"a base")+", because "+cur.why+". The colours you saw fit that.","ok");
+    cur=null; curIdx=-1; tested={}; drawTubes(); log(); $("cur").textContent="Nothing on the bench yet.";
+  } else {
+    var hint=cur.k==="acid"?"In an acid litmus is red, methyl orange is red and phenolphthalein is colourless.":cur.k==="base"?"In a base litmus is blue, methyl orange is yellow and phenolphthalein is pink.":"A neutral liquid gives no acid or base colour, and universal indicator is green.";
+    msg("Not quite. "+hint+" Compare that with your tubes and try again.","no");
+  }
+  $("prog").textContent="Sorted correctly: "+Object.keys(solved).length+" of "+SUBS.length;
+  if(Object.keys(solved).length===SUBS.length) msg("All sorted. Indicators let you tell acids, bases and neutral liquids apart without tasting.","ok");
+}; }
+drawTubes(); log();
+quiz([
+ {q:"Which indicator is colourless in an acid and pink in a base?", opts:["Litmus","Methyl orange","Phenolphthalein","Universal indicator"], ans:2, why:"Phenolphthalein is colourless in acid and pink in base; litmus and methyl orange swap between two other colours."},
+ {q:"You find a clear liquid with no label. What is the safe way to find out if it is an acid or a base?", opts:["Taste a drop","Test it with an indicator","Smell it closely and breathe in","Touch it with a bare finger"], ans:1, why:"Indicators show acid or base by colour. Tasting, close sniffing or touching an unknown chemical can harm you."},
+ {q:"Universal indicator turns purple in a liquid. What is the best conclusion?", opts:["A strong acid","A neutral liquid like water","A strongly basic liquid","A weak acid like vinegar"], ans:2, why:"Universal indicator runs from red (strong acid) through green (neutral) to purple (strong base)."}
+]);
+</script>
+</body>
+</html>

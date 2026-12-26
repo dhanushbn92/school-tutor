@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heat wave in a bacteria pond</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:8px}
+.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.rd div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;background:var(--bg)}
+.rd b{display:block;font-size:1.05rem}
+.verdict{min-height:3.4em;font-size:.92rem;border-left:4px solid var(--accent);padding:4px 10px;background:var(--bg);margin:8px 0}
+.ax{font-size:13px;fill:var(--muted)}
+.tally{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0}
+.tally span{width:18px;height:18px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff}
+.tally span.s{background:var(--ok)}.tally span.d{background:var(--bad)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Heat wave in a bacteria pond</h1>
+  <p class="goal" id="goal">Copy DNA with and without small errors, then send a heat wave through 50 ponds to see why variation helps a species survive.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">A pond starts with 10 identical bacteria. Each divides again and again, copying its DNA. A heat wave then kills every bacterium whose heat tolerance is below the heat-wave level. Heat tolerance of the starting bacteria is 5 (illustrative scale).</p>
+    <div class="grid">
+      <div><label for="mut">Chance a DNA copy has a small error: <span class="readout" id="mv">10</span>%</label>
+        <input id="mut" type="range" min="0" max="30" step="1" value="10" aria-label="Chance of a copying error per copy, percent"></div>
+      <div><label for="gen">Rounds of division: <span class="readout" id="gv">5</span></label>
+        <input id="gen" type="range" min="1" max="6" step="1" value="5" aria-label="Number of rounds of division"></div>
+      <div><label for="heat">Heat-wave level (kills tolerance below this): <span class="readout" id="hv">6</span></label>
+        <input id="heat" type="range" min="3" max="9" step="1" value="6" aria-label="Heat wave level"></div>
+    </div>
+    <div class="row"><button type="button" class="primary" id="one">Run one pond</button><button type="button" id="many">Run 50 ponds</button><button type="button" id="clr">Clear</button></div>
+    <svg class="stage" id="ch" viewBox="0 0 640 260" role="img" aria-label="Histogram of heat tolerance of the bacteria in the pond before the heat wave"></svg>
+    <div class="rd">
+      <div>Bacteria before the heat wave<b id="r1">-</b></div><div>Survivors<b id="r2">-</b></div><div>Ponds where the species survived<b id="r3">-</b></div>
+    </div>
+    <div class="tally" id="tally" aria-label="Result of each pond: green survived, red wiped out"></div>
+    <div class="verdict" id="vd" aria-live="polite">Press Run one pond.</div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With 0% copying errors every bacterium is identical, so the heat wave either leaves them all alive or wipes them all out. No variation, no safety net.</li>
+      <li>With some copying errors the histogram spreads out: a few bacteria are more heat-tolerant (right) and a few less (left).</li>
+      <li>Raise the heat-wave level above the starting value 5: in a population with variation, the few tolerant ones survive and multiply, so the species continues.</li>
+      <li>Run 50 ponds and compare the green and red squares at 0% and at 10% copying errors. The variation helps the species, not the individual bacteria that die.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var N0=10, START=5, MAXT=12;
+function pond(m,g){
+  var pop=[],i,k,r,n;
+  for(i=0;i<N0;i++) pop.push(START);
+  for(k=0;k<g;k++){
+    var nx=[];
+    for(i=0;i<pop.length;i++){
+      for(n=0;n<2;n++){
+        var v=pop[i];
+        if(Math.random()<m){ v+=(Math.random()<0.5?-1:1); if(v<0)v=0; if(v>MAXT)v=MAXT; }
+        nx.push(v);
+      }
+    }
+    pop=nx;
+  }
+  return pop;
+}
+function params(){
+  var m=(+$("mut").value)/100, g=+$("gen").value, h=+$("heat").value;
+  $("mv").textContent=$("mut").value; $("gv").textContent=g; $("hv").textContent=h;
+  return {m:m,g:g,h:h};
+}
+function hist(pop,h){
+  var c=[],i; for(i=0;i<=MAXT;i++) c.push(0);
+  pop.forEach(function(v){c[v]++;});
+  var mx=Math.max.apply(null,c.concat([1])), W=640,H=260,L=40,B=48,T=14, bw=(W-L-10)/(MAXT+1), s="", ph=H-B-T;
+  for(i=0;i<=MAXT;i++){
+    var x=L+i*bw, hh=ph*c[i]/mx, dies=i<h;
+    s+='<rect x="'+(x+3)+'" y="'+(T+ph-hh)+'" width="'+(bw-6)+'" height="'+hh+'" fill="'+(dies?"var(--bad)":"var(--ok)")+'" opacity="'+(dies?".75":".9")+'"/>';
+    s+='<text class="ax" x="'+(x+bw/2)+'" y="'+(H-30)+'" text-anchor="middle">'+i+'</text>';
+    s+='<text class="ax" x="'+(x+bw/2)+'" y="'+(H-14)+'" text-anchor="middle">'+(dies?"✗":"✓")+'</text>';
+    if(c[i]>0) s+='<text class="ax" x="'+(x+bw/2)+'" y="'+(T+ph-hh-3)+'" text-anchor="middle" style="fill:var(--ink)">'+c[i]+'</text>';
+  }
+  s+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+(T+ph)+'" y2="'+(T+ph)+'" stroke="var(--muted)"/>';
+  s+='<line x1="'+(L+h*bw)+'" x2="'+(L+h*bw)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/><text class="ax" x="'+(L+h*bw+4)+'" y="'+(T+10)+'" style="fill:var(--ink)">heat wave: below this dies (✗)</text>';
+  s+='<text class="ax" x="'+(L-6)+'" y="'+(T+10)+'" text-anchor="end">'+mx+'</text><text class="ax" x="'+(W/2)+'" y="'+(H-1)+'" text-anchor="middle">Heat tolerance of a bacterium (illustrative scale)</text>';
+  $("ch").innerHTML=s;
+}
+var ponds=0, surv=0;
+function once(record){
+  var p=params(), pop=pond(p.m,p.g), alive=pop.filter(function(v){return v>=p.h;}).length;
+  return {pop:pop,alive:alive,p:p};
+}
+function show(r){
+  hist(r.pop,r.p.h);
+  $("r1").textContent=r.pop.length; $("r2").textContent=r.alive;
+  var vals=r.pop.slice().sort(function(a,b){return a-b;}), lo=vals[0], hi=vals[vals.length-1];
+  var t;
+  if(r.p.m===0) t="No copying errors: all "+r.pop.length+" bacteria have tolerance "+START+". "+(r.alive>0?"The heat wave level is not above 5, so all survive.":"All of them die together because they are identical.");
+  else if(r.alive===0) t="Tolerance ranged only from "+lo+" to "+hi+", all below the heat-wave level "+r.p.h+". The whole population died. Variation exists, but here none was enough.";
+  else if(r.p.h>START) t="Most bacteria died, but "+r.alive+" tolerant ones (tolerance "+r.p.h+" or more) survived and will multiply. Variation saved the species.";
+  else t="The heat wave is mild: "+r.alive+" of "+r.pop.length+" survive. Raise the heat-wave level above 5 to see how variation matters.";
+  $("vd").textContent=t;
+}
+function addTally(ok){
+  var s=document.createElement("span"); s.className=ok?"s":"d"; s.textContent=ok?"✓":"✗"; s.setAttribute("title",ok?"species survived":"wiped out"); $("tally").appendChild(s);
+  ponds++; if(ok)surv++; $("r3").textContent=surv+" of "+ponds;
+}
+$("one").onclick=function(){ var r=once(); show(r); addTally(r.alive>0); };
+$("many").onclick=function(){ var r,i; for(i=0;i<50;i++){ r=once(); addTally(r.alive>0); } show(r); $("vd").textContent+=" Tally so far: the species survived in "+surv+" of "+ponds+" ponds."; };
+$("clr").onclick=function(){ ponds=0;surv=0;$("tally").innerHTML="";$("r1").textContent="-";$("r2").textContent="-";$("r3").textContent="-";$("ch").innerHTML="";$("vd").textContent="Press Run one pond."; };
+["mut","gen","heat"].forEach(function(id){$(id).addEventListener("input",params);});
+params();
+quiz([
+ {q:"A heat wave hits a pond of bacteria that all carry identical DNA with the same low tolerance. What is likely?", opts:["Some survive because they are clever","All die together","Half survive","They change their DNA to cope"], ans:1, why:"With no variation, one change in the environment can wipe out the whole population."},
+ {q:"Why does DNA copying that is not perfectly exact help a species?", opts:["It makes every individual stronger","It produces variations, and some may let individuals survive a change","It stops the cell dividing","It removes harmful proteins"], ans:1, why:"Variations can be harmful, neutral or helpful; helpful ones let some individuals survive when the environment changes."},
+ {q:"In the heat-wave example, who benefits from the variation?", opts:["Every bacterium that carries it","The bacteria that die","The species, because the tolerant survivors multiply","Only the first parent cell"], ans:2, why:"Variation is useful for the survival of the species rather than for the individual; the tolerant survivors carry the species on."}
+]);
+
+</script>
+</body>
+</html>

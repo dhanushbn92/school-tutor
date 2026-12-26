@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print comes to India: map hunt</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:.92rem;min-height:2.6em}
+.pin{cursor:pointer}
+.pin circle{fill:var(--accent);stroke:var(--card);stroke-width:3}
+.pin.done circle{fill:var(--ok)}
+.pin.bad circle{fill:var(--bad)}
+.pin text{font-size:15px;font-weight:700;fill:var(--ink)}
+.pin:focus-visible circle{stroke:var(--ink)}
+.vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.vrow span{flex:1 1 240px;font-size:.9rem}
+select{font:inherit;min-height:40px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Print comes to India: map hunt</h1>
+  <p class="goal" id="goal">Click the right place for each clue on a schematic map of India, then match authors to their works in print.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" id="clue" style="color:var(--ink);font-weight:600" aria-live="polite"></p>
+<svg id="svg" class="stage" viewBox="0 0 400 440" style="max-width:460px;margin:0 auto" role="group" aria-label="Schematic map of India with six places to click"></svg>
+<p class="cap" id="msg" aria-live="polite"></p>
+<div class="row"><button id="nx" type="button" class="primary" disabled>Next clue</button><button id="rst" type="button">Restart</button><span class="readout" id="cnt"></span></div>
+<h3 style="font-size:.95rem;margin:16px 0 6px">Voices in print: who wrote it?</h3>
+<div id="vr"></div>
+<div class="row" style="margin-top:6px"><button id="vc" type="button" class="primary">Check my answers</button></div>
+<p class="cap" id="vm" aria-live="polite"></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A correct click turns the pin green and shows a fact; a wrong click names the place you clicked and what happened there.</li>
+      <li>Early presses came with missionaries (Goa, Cochin); later presses served religious debate (Calcutta, Bombay, Lucknow, Deoband).</li>
+      <li>The map is schematic: positions show relative location, not exact distances.</li>
+      <li>In the author match, one name is a decoy: Tarabai Shinde wrote about upper-caste Hindu women in the 1880s.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+function el(n,a,t,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;(p||svg).appendChild(e);return e;}
+el("path",{d:"M170 15 L215 40 L225 80 L260 100 L330 110 L380 150 L350 190 L300 215 L310 250 L270 270 L240 330 L205 420 L180 425 L150 380 L110 300 L90 255 L100 215 L70 190 L100 160 L120 110 L150 60 Z",fill:"var(--bg)",stroke:"var(--muted)","stroke-width":2});
+el("text",{x:200,y:432,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},"Schematic map, not to scale");
+var P=[
+ {n:"Goa",x:118,y:300,clue:"Portuguese missionaries brought the printing press here in the mid-sixteenth century. Jesuit priests learned Konkani and printed tracts. Which place?",fact:"Goa: Portuguese missionaries brought the press in the mid-sixteenth century; Jesuits learned Konkani and printed tracts."},
+ {n:"Cochin",x:150,y:375,clue:"Catholic priests printed the first Tamil book here in 1579 and the first Malayalam book in 1713. Which place?",fact:"Cochin: the first Tamil book (1579) and the first Malayalam book (1713) were printed by Catholic priests."},
+ {n:"Calcutta",x:295,y:215,clue:"The Ramcharitmanas of Tulsidas was first printed here in 1810. Which place?",fact:"Calcutta: the Ramcharitmanas of Tulsidas was first printed here in 1810."},
+ {n:"Bombay",x:108,y:262,clue:"The Gujarati newspaper Bombay Samachar began here in 1822. Which place?",fact:"Bombay: the Gujarati Bombay Samachar began in 1822."},
+ {n:"Lucknow",x:212,y:160,clue:"The Naval Kishore Press began here in 1858 and published many religious texts in vernacular languages. Which place?",fact:"Lucknow: the Naval Kishore Press (1858) put religious books in vernacular languages in ordinary homes in north India."},
+ {n:"Deoband",x:178,y:105,clue:"The Deoband seminary, founded in 1867, published fatwas on how to live and explained religious doctrines. Which place?",fact:"Deoband: the seminary, founded in 1867, published fatwas and explained doctrines in print."}];
+var order=[0,1,2,3,4,5], k=0, done={}, ans=false, cnt=0, g=[];
+P.forEach(function(p,i){
+  var gg=el("g",{"class":"pin",tabindex:0,role:"button","aria-label":"Place: "+p.n});
+  el("circle",{cx:p.x,cy:p.y,r:12},undefined,gg);
+  var side=(p.n==="Calcutta"||p.n==="Lucknow"||p.n==="Deoband")?16:-16;
+  el("text",{x:p.x+side,y:p.y+5,"text-anchor":side>0?"start":"end"},p.n,gg);
+  gg.onclick=function(){ pick(i); };
+  gg.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);}};
+  g[i]=gg;
+});
+function paint(){ for(var i=0;i<P.length;i++) g[i].setAttribute("class","pin"+(done[i]?" done":"")); $("cnt").textContent="Found: "+cnt+" of "+P.length; }
+function clue(){ ans=false; $("nx").disabled=true; if(k<P.length){$("clue").textContent="Clue "+(k+1)+": "+P[order[k]].clue;} else {$("clue").textContent="All six found. Print spread from mission presses to newspapers and religious debate across India."; } }
+function pick(i){
+  if(k>=P.length||ans) return;
+  var t=order[k];
+  if(i===t){ ans=true; done[i]=true; cnt++; $("msg").textContent="Correct. "+P[t].fact; k++; paint(); $("nx").disabled=(k>=P.length); if(k>=P.length){$("clue").textContent="All six found. Print spread from mission presses to newspapers and religious debate across India.";} }
+  else { $("msg").textContent="That is "+P[i].n+": "+P[i].fact.split(":")[1].trim()+" Try again for the clue."; }
+}
+$("nx").onclick=function(){ clue(); $("msg").textContent=""; };
+$("rst").onclick=function(){ k=0; done={}; cnt=0; $("msg").textContent=""; paint(); clue(); };
+paint(); clue();
+/* voices */
+var V=[["Gulamgiri (1871), on caste injustice","Jyotiba Phule"],["Amar Jiban (published 1876), the first full-length autobiography in Bengali","Rashsundari Debi"],["Chhote Aur Bade Ka Sawal (1938), on how caste and class exploitation are linked","Kashibaba, a Kanpur mill worker"],["Sambad Kaumudi (begun 1821), a paper in the debate on reform","Rammohun Roy"]];
+var NAMES=["Jyotiba Phule","Rashsundari Debi","Kashibaba, a Kanpur mill worker","Rammohun Roy","Tarabai Shinde"];
+var sel=[];
+V.forEach(function(v,i){
+  var d=document.createElement("div"); d.className="vrow";
+  var s=document.createElement("span"); s.textContent=v[0]; d.appendChild(s);
+  var c=document.createElement("select"); c.setAttribute("aria-label","Author of "+v[0]);
+  var o=document.createElement("option"); o.value=""; o.textContent="Choose..."; c.appendChild(o);
+  NAMES.forEach(function(n){var op=document.createElement("option"); op.value=n; op.textContent=n; c.appendChild(op);});
+  d.appendChild(c); $("vr").appendChild(d); sel[i]=c;
+});
+$("vc").onclick=function(){
+  var ok=0, miss=[];
+  V.forEach(function(v,i){ if(sel[i].value===v[1]) ok++; else miss.push(i+1); });
+  $("vm").textContent= ok===V.length ? "All correct. Print gave a voice to women, oppressed castes, workers and reformers." : ok+" of "+V.length+" correct. Check item(s) "+miss.join(", ")+" (blank counts as unanswered). Tarabai Shinde wrote in the 1880s about the condition of upper-caste Hindu women, so she is not the author of any of these.";
+};
+
+quiz([
+ {
+  "q": "Where did Catholic priests print the first Tamil book, and when?",
+  "opts": [
+   "Cochin, 1579",
+   "Goa, 1713",
+   "Calcutta, 1810",
+   "Lucknow, 1858"
+  ],
+  "ans": 0,
+  "why": "The first Tamil book was printed by Catholic priests at Cochin in 1579."
+ },
+ {
+  "q": "Who wrote Gulamgiri (1871) on caste injustice?",
+  "opts": [
+   "Jyotiba Phule",
+   "Rammohun Roy",
+   "Kashibaba",
+   "Tulsidas"
+  ],
+  "ans": 0,
+  "why": "Jyotiba Phule wrote about caste injustice in Gulamgiri; later Ambedkar and Periyar also wrote against caste."
+ },
+ {
+  "q": "Which publication was the first full-length autobiography in Bengali?",
+  "opts": [
+   "Amar Jiban by Rashsundari Debi, published in 1876",
+   "Chhote Aur Bade Ka Sawal",
+   "The Ramcharitmanas",
+   "Bengal Gazette"
+  ],
+  "ans": 0,
+  "why": "Rashsundari Debi, who learned to read secretly in her kitchen, wrote Amar Jiban, published in 1876."
+ }
+]);
+</script>
+</body>
+</html>

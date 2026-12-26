@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaders, members, followers</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .items{display:grid;gap:6px}
+  .it{text-align:left;font-weight:500}
+  .cats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px}
+  .cats ul{margin:6px 0 0;padding-left:18px;font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Leaders, members, followers</h1>
+<p class="goal" id="goal">Sort members of a fictional party into its three components and see why a party is only a part of society.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p class="note">Fictional party: the Nadi Party. Click a description, then click the group it belongs to.</p>
+<div class="items" id="items" role="group" aria-label="People in the Nadi Party"></div>
+<div class="row" style="margin-top:10px" role="group" aria-label="Choose a group">
+ <button id="bL">Leaders</button><button id="bA">Active members</button><button id="bF">Followers</button>
+ <button id="rs">Reset</button></div>
+<p class="fb" id="msg" aria-live="polite">Select a description first.</p>
+<div class="cats">
+ <div class="box"><b>Leaders</b> <span class="tag">take major decisions, frame policy</span><ul id="L"></ul></div>
+ <div class="box"><b>Active members</b> <span class="tag">campaign, collect funds, meet voters</span><ul id="A"></ul></div>
+ <div class="box"><b>Followers</b> <span class="tag">believe in the ideas, usually vote for the party</span><ul id="F"></ul></div>
+</div>
+<p class="readout" id="sc" aria-live="polite"></p>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>A party is a <b>part</b> of society: it takes a side, which is why a strongly committed supporter is called a partisan.</li>
+<li>Followers may do no party work at all, yet they still believe in its ideas and usually vote for it.</li>
+<li>Wrong placements stay in the list and the message explains which job the person is really doing.</li>
+<li>Leaders decide and frame; active members do the work on the ground. Tasks, not titles, decide the group.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var data=[
+{t:"Chairs the policy meeting and settles the party's manifesto",g:"L",w:"Framing policy and taking major decisions is the leaders' job."},
+{t:"Spends weekends putting up posters and collecting funds",g:"A",w:"Campaigning and raising funds is the work of active members."},
+{t:"Believes in the party's ideas and votes for it, but does no party work",g:"F",w:"Believing and voting without working for the party makes one a follower."},
+{t:"Chooses the party's candidates for the coming election",g:"L",w:"In India the top party leaders choose candidates for most seats."},
+{t:"Organises a street campaign in the ward",g:"A",w:"Organising campaigns is what active members do."},
+{t:"Visits homes to stay in touch with voters",g:"A",w:"Keeping in touch with voters is part of an active member's work."},
+{t:"Watches the party's rally on TV and usually votes for it",g:"F",w:"A supporter who does not work for the party is a follower."},
+{t:"Decides the party's stand on school education",g:"L",w:"Leaders frame the party's policy."}];
+var names={L:"Leaders",A:"Active members",F:"Followers"}, sel=-1, placed={}, ok=0;
+function render(){
+  var h=$("items"); h.innerHTML="";
+  data.forEach(function(d,i){ if(placed[i]) return;
+    var b=document.createElement("button"); b.className="it"+(i===sel?" sel":""); b.textContent=d.t;
+    b.onclick=function(){sel=i; $("msg").className="fb"; $("msg").textContent="Now choose a group."; render();}; h.appendChild(b);});
+  if(!h.children.length) h.textContent="All sorted.";
+  $("sc").textContent=ok+" of "+data.length+" placed correctly";
+}
+function put(g){
+  if(sel<0){$("msg").className="fb no"; $("msg").textContent="Select a description first."; return;}
+  var d=data[sel], m=$("msg");
+  if(d.g===g){ var li=document.createElement("li"); li.textContent=d.t; $(g).appendChild(li); placed[sel]=1; ok++; m.className="fb ok"; m.textContent="Yes. "+d.w; sel=-1; }
+  else { m.className="fb no"; m.textContent="Not "+names[g]+". "+d.w; }
+  render();
+}
+$("bL").onclick=function(){put("L")}; $("bA").onclick=function(){put("A")}; $("bF").onclick=function(){put("F")};
+$("rs").onclick=function(){sel=-1;placed={};ok=0;["L","A","F"].forEach(function(k){$(k).innerHTML=""});$("msg").className="fb";$("msg").textContent="Select a description first.";render();};
+render();
+
+quiz([
+ {
+  "q": "Which group works for the party but is different from the leaders?",
+  "opts": [
+   "Active members",
+   "Followers",
+   "Independent candidates",
+   "Rival parties"
+  ],
+  "ans": 0,
+  "why": "Active members organise campaigns, collect funds and meet voters, while leaders take the major decisions."
+ },
+ {
+  "q": "Why is a political party called a 'part' of society?",
+  "opts": [
+   "It represents a certain view and takes a side on issues",
+   "It has only a few members",
+   "It is part of the Election Commission",
+   "It never contests elections"
+  ],
+  "ans": 0,
+  "why": "Parties reflect political divisions in society and stand for one view, so they are partial; 'partisan' comes from this."
+ },
+ {
+  "q": "Ravi believes in a party's ideas and always votes for it, but never works for it. He is a:",
+  "opts": [
+   "Follower",
+   "Leader",
+   "Active member",
+   "Rival"
+  ],
+  "ans": 0,
+  "why": "Followers are ordinary supporters who need not work for the party."
+ }
+]);
+</script>
+</body>
+</html>

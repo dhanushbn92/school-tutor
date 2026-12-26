@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map a field with a compass</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  svg.stage{touch-action:none}
+  .readgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+  .readgrid div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem}
+  .note{font-size:.85rem;color:var(--muted);min-height:2.6em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Map a field with a compass</h1>
+  <p class="goal" id="goal">Drag a compass around a bar magnet to see that the needle lines up with the field, and learn the rules the field lines follow.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="stage" class="stage" viewBox="0 0 600 360" role="img" aria-label="Bar magnet with field lines and a draggable compass">
+      <g id="lines"></g>
+      <g id="magnet"></g>
+      <g id="trace"></g>
+      <g id="compass" tabindex="0" role="slider" aria-label="Compass. Use arrow keys to move it" style="cursor:grab"></g>
+    </svg>
+    <div class="readgrid">
+      <div>Needle points at <span class="readout" id="rdir">0</span>&deg; (0&deg; = right, anticlockwise)</div>
+      <div>Field strength: <span class="readout" id="rstr">0</span> (relative units)</div>
+      <div id="where">Position: outside the magnet</div>
+    </div>
+    <p class="note" id="msg" aria-live="polite">Drag the compass (or focus it and press the arrow keys). The red end of the needle is its north pole.</p>
+    <div class="row">
+      <button id="bl">&larr; Left</button><button id="br">Right &rarr;</button><button id="bu">&uarr; Up</button><button id="bd">&darr; Down</button>
+      <button id="flip">Flip the magnet</button>
+      <button id="tl">Hide field lines</button>
+      <button id="tr" class="primary">Draw the line through the compass</button>
+      <button id="p1">Go near a pole</button><button id="p2">Go far away</button><button id="rs">Reset</button>
+    </div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The needle always lines up with the field line passing through it, with its red north pole pointing along the arrow on the line.</li>
+      <li>Drag the compass close to a pole: the lines crowd together and the strength number jumps up. Far away it falls.</li>
+      <li>Press "Draw the line through the compass" from several places: the lines are smooth curves and never cross each other.</li>
+      <li>Inside the magnet the field points from S to N, so every line is a closed loop (N to S outside, S to N inside).</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", PX=62, flipped=false, showLines=true, cpos={x:120,y:90};
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function poles(){return flipped?{N:{x:-PX,y:0},S:{x:PX,y:0}}:{N:{x:PX,y:0},S:{x:-PX,y:0}};}
+/* two point-pole model: B = sum of q*(r - rp)/|r-rp|^3, q=+1 at N (source), -1 at S (sink) */
+function field(x,y){
+  var p=poles(), bx=0, by=0, a=[[p.N,1],[p.S,-1]];
+  for(var i=0;i<2;i++){
+    var dx=x-a[i][0].x, dy=y-a[i][0].y, d2=dx*dx+dy*dy+1, d3=Math.pow(d2,1.5);
+    bx+=a[i][1]*dx/d3; by+=a[i][1]*dy/d3;
+  }
+  return [bx,by];
+}
+function inMagnet(x,y){return Math.abs(x)<=90&&Math.abs(y)<=20;}
+function trace(x,y,dir,maxn){
+  var pts=[[x,y]], p=poles(), tgt=dir>0?p.S:p.N;
+  for(var i=0;i<maxn;i++){
+    var f=field(x,y), m=Math.sqrt(f[0]*f[0]+f[1]*f[1]); if(m===0) break;
+    x+=dir*4*f[0]/m; y+=dir*4*f[1]/m; pts.push([x,y]);
+    if(Math.abs(x)>295||Math.abs(y)>175) break;
+    if(Math.hypot(x-tgt.x,y-tgt.y)<9) break;
+  }
+  return pts;
+}
+function S(x,y){return (300+x).toFixed(1)+","+(180-y).toFixed(1);}
+function pathOf(pts){return "M"+pts.map(function(q){return S(q[0],q[1]);}).join(" L");}
+function arrowAt(pts,i,g,col){
+  i=Math.max(1,Math.min(pts.length-1,i)); var a=pts[i-1],b=pts[i];
+  var ang=Math.atan2(b[1]-a[1],b[0]-a[0]), t=[[8,0],[-5,4.5],[-5,-4.5]].map(function(v){
+    var X=b[0]+v[0]*Math.cos(ang)-v[1]*Math.sin(ang), Y=b[1]+v[0]*Math.sin(ang)+v[1]*Math.cos(ang); return S(X,Y);});
+  el("polygon",{points:t.join(" "),fill:col},g);
+}
+function drawLines(){
+  var g=$("lines"); g.innerHTML=""; if(!showLines) return;
+  var p=poles(), col=getComputedStyle(document.documentElement).getPropertyValue("--muted")||"#5b6b7d";
+  for(var k=0;k<14;k++){
+    var th=k*Math.PI*2/14+0.2, sx=p.N.x+13*Math.cos(th), sy=p.N.y+13*Math.sin(th);
+    var pts=trace(sx,sy,1,500); if(pts.length<4) continue;
+    el("path",{d:pathOf(pts),fill:"none",stroke:col,"stroke-width":1.4},g);
+    arrowAt(pts,Math.floor(pts.length/2),g,col);
+  }
+  var dv=flipped?-1:1;
+  [-10,0,10].forEach(function(yy){
+    var x1=300-dv*70, x2=300+dv*70, y=180-yy;
+    el("line",{x1:x1,y1:y,x2:x2,y2:y,stroke:col,"stroke-width":1.4,"stroke-dasharray":"4 3"},g);
+    el("polygon",{points:(x2+8*dv)+","+y+" "+(x2-1*dv)+","+(y-4.5)+" "+(x2-1*dv)+","+(y+4.5),fill:col},g);
+  });
+}
+function drawMagnet(){
+  var g=$("magnet"); g.innerHTML=""; var left=flipped?"N":"S", right=flipped?"S":"N";
+  var lc=flipped?"#b42318":"#2563eb", rc=flipped?"#2563eb":"#b42318";
+  el("rect",{x:210,y:160,width:90,height:40,fill:lc,rx:3,opacity:.92},g); el("rect",{x:300,y:160,width:90,height:40,fill:rc,rx:3,opacity:.92},g);
+  [[255,left],[345,right]].forEach(function(t){var e=el("text",{x:t[0],y:189,"text-anchor":"middle","font-size":24,"font-weight":700,fill:"#fff"},g);e.textContent=t[1];});
+}
+function drawCompass(){
+  var g=$("compass"); g.innerHTML=""; g.setAttribute("transform","translate("+(300+cpos.x)+","+(180-cpos.y)+")");
+  var ins=inMagnet(cpos.x,cpos.y), f=ins?[flipped?-1:1,0]:field(cpos.x,cpos.y), m=Math.hypot(f[0],f[1])||1;
+  var ang=Math.atan2(f[1],f[0]), deg=((ang*180/Math.PI)+360)%360;
+  el("circle",{r:20,fill:"#fff",stroke:"#14202e","stroke-width":2},g);
+  var n=el("g",{transform:"rotate("+(-deg).toFixed(1)+")"},g);
+  el("polygon",{points:"17,0 -3,-5 -3,5",fill:"#b42318"},n); el("polygon",{points:"-17,0 -3,-5 -3,5",fill:"#9aa7b5"},n);
+  el("circle",{r:2.2,fill:"#14202e"},n);
+  $("rdir").textContent=Math.round(deg)%360;
+  if(ins){$("rstr").textContent="strong (inside)";$("where").textContent="Position: inside the magnet - field runs S to N";}
+  else{$("rstr").textContent=(m*900).toFixed(0);$("where").textContent="Position: outside the magnet";}
+}
+function clamp(){cpos.x=Math.max(-280,Math.min(280,cpos.x));cpos.y=Math.max(-165,Math.min(165,cpos.y));}
+function redraw(){clamp();drawMagnet();drawLines();drawCompass();}
+function move(dx,dy){cpos.x+=dx;cpos.y+=dy;$("trace").innerHTML="";redraw();}
+var svg=$("stage"), drag=false;
+function toLocal(ev){var pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;var q=pt.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x-300,y:180-q.y};}
+$("compass").addEventListener("pointerdown",function(ev){drag=true;try{svg.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();});
+svg.addEventListener("pointermove",function(ev){if(!drag)return;var q=toLocal(ev);cpos.x=q.x;cpos.y=q.y;$("trace").innerHTML="";redraw();});
+svg.addEventListener("pointerup",function(){drag=false;});
+$("compass").addEventListener("keydown",function(ev){var s=ev.shiftKey?5:15,k=ev.key;
+  if(k==="ArrowLeft")move(-s,0);else if(k==="ArrowRight")move(s,0);else if(k==="ArrowUp")move(0,s);else if(k==="ArrowDown")move(0,-s);else return;ev.preventDefault();});
+$("bl").onclick=function(){move(-15,0);};$("br").onclick=function(){move(15,0);};$("bu").onclick=function(){move(0,15);};$("bd").onclick=function(){move(0,-15);};
+$("flip").onclick=function(){flipped=!flipped;$("trace").innerHTML="";$("msg").textContent="Poles swapped: the needle turned round because the field now runs the other way.";redraw();};
+$("tl").onclick=function(){showLines=!showLines;$("tl").textContent=showLines?"Hide field lines":"Show field lines";redraw();};
+$("tr").onclick=function(){
+  var g=$("trace"); g.innerHTML="";
+  if(inMagnet(cpos.x,cpos.y)){$("msg").textContent="Inside the magnet the field runs straight from S to N. Move the compass outside to trace a curve.";return;}
+  var fw=trace(cpos.x,cpos.y,1,700), bw=trace(cpos.x,cpos.y,-1,700).reverse();
+  var all=bw.concat(fw.slice(1));
+  el("path",{d:pathOf(all),fill:"none",stroke:"#d97706","stroke-width":3.2},g);
+  arrowAt(all,bw.length+3,g,"#d97706");
+  $("msg").textContent="The orange line passes through the compass. The needle lies along its tangent, and the line never crosses another line.";
+};
+$("p1").onclick=function(){var p=poles();cpos={x:p.N.x+(flipped?-34:34),y:30};$("trace").innerHTML="";$("msg").textContent="Near a pole the lines are crowded: strong field.";redraw();};
+$("p2").onclick=function(){cpos={x:-230,y:140};$("trace").innerHTML="";$("msg").textContent="Far from the magnet the lines are spread out: weak field.";redraw();};
+$("rs").onclick=function(){flipped=false;showLines=true;$("tl").textContent="Hide field lines";cpos={x:120,y:90};$("trace").innerHTML="";$("msg").textContent="Drag the compass (or focus it and press the arrow keys). The red end of the needle is its north pole.";redraw();};
+redraw();
+quiz([
+  {q:"What does the direction of the red end of a compass needle show at that spot?", opts:["Direction of the field at that point","Direction toward geographic south","Direction of the strongest pole","Nothing - it points anywhere"], ans:0, why:"The needle is a tiny magnet that lines up with the field; its north pole points the way a north pole would be pushed."},
+  {q:"Where is the field of a bar magnet strongest?", opts:["Near the poles, where the lines are crowded","At the middle of the magnet's side, far from the poles","Far away from the magnet","The same everywhere"], ans:0, why:"Crowded field lines mean a strong field, and the lines crowd together near the poles."},
+  {q:"Why can two field lines never cross?", opts:["They are made of iron filings","A compass at the crossing would have to point two ways at once","Magnets only have one line","Lines repel each other because they are both red"], ans:1, why:"The field has one direction at each point, so a compass has only one way to point."}
+]);
+</script>
+</body>
+</html>

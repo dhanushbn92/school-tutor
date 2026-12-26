@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>स्वयं प्रकाश की शैली पहचानिए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .chip.sel{outline:3px solid var(--accent);background:var(--card)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  .msg{font-size:.9rem;margin:8px 0;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .badge{display:inline-block;min-width:1.6em;text-align:center;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:.8rem;font-weight:700;padding:0 6px;margin-right:6px}
+  .bucket{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .bucket h3{font-size:.9rem;margin:0 0 4px}
+  .bucket p{font-size:.82rem;margin:4px 0;padding:6px;background:var(--okbg);border-radius:8px}
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .tile{min-width:48px;font-size:1.05rem}
+  .slot{display:inline-block;min-width:48px;min-height:44px;border-bottom:3px solid var(--accent);text-align:center;font-size:1.2rem;padding:6px 8px;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">स्वयं प्रकाश की शैली पहचानिए</h1>
+  <p class="goal" id="goal">नौ कथनों को सही खाने में रखकर समझिए कि स्वयं प्रकाश की कहानियों की पहचान क्या है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="goal">लेखक : स्वयं प्रकाश (१९४७–२०१९), जन्म इंदौर, इंजीनियरी की पढ़ाई। चरण : पहले एक कथन चुनिए, फिर नीचे के तीन खानों में से सही खाने का बटन दबाइए।</p>
+    <div id="items" role="group" aria-label="कथन"></div>
+    <div class="row" id="binbtns"></div>
+    <p class="msg" id="msg" aria-live="polite">कोई कथन चुनिए।</p>
+    <div class="grid2" id="bins"></div>
+    <div class="row"><span>सही रखे : <span class="readout" id="cnt">0</span> / 9</span><button id="reset" type="button">फिर से शुरू करें</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>जब आप कोई कथन चुनते हैं तो उसके चारों ओर घेरा बन जाता है; सही खाने में जाते ही वह कारण के साथ उस खाने में दिखता है।</li>
+      <li>गलत खाने पर कथन अपनी जगह रहता है और संदेश बताता है कि वह कथन किस पहचान से जुड़ा है।</li>
+      <li>तीनों पहचान अलग-अलग हैं : आम आदमी और कस्बा, सहज बोलचाल की भाषा, हास्य-व्यंग्य।</li>
+      <li>‘नेताजी का चश्मा’ में तीनों एक साथ मिलती हैं, इसलिए यह स्वयं प्रकाश की शैली का अच्छा उदाहरण है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>स्वयं जाँचिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही हैं।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var BINS=["आम आदमी और कस्बाई परिवेश","सहज बोलचाल की भाषा","हास्य और व्यंग्य"];
+var DATA=[
+ {t:"कहानी का मुख्य पात्र फेरी लगाकर चश्मे बेचने वाला एक गरीब बूढ़ा है।",b:0,w:"पात्र किसी ऊँचे पद का नहीं, साधारण आदमी है। यह ‘आम आदमी’ की पहचान है।"},
+ {t:"घटना एक छोटे कस्बे के चौराहे पर होती है, जहाँ बाज़ार, दो स्कूल और नगरपालिका हैं।",b:0,w:"जगह कोई बड़ा शहर नहीं, छोटा कस्बा है। यह कस्बाई परिवेश है।"},
+ {t:"पानवाला कस्बे की आम सोच का प्रतिनिधि है।",b:0,w:"वह समाज के आम लोगों की प्रतिक्रिया दिखाता है, इसलिए यह आम आदमी वाली पहचान है।"},
+ {t:"‘फ्रेम’ और ‘कैप्टन’ जैसे अंग्रेज़ी शब्द ‘पखवाड़ा’ जैसे बोलचाल के शब्दों के साथ सहज आते हैं।",b:1,w:"शब्दों का यह सहज मेल बोलचाल की भाषा की निशानी है।"},
+ {t:"वाक्य छोटे और सीधे हैं, संवाद स्वाभाविक लगते हैं।",b:1,w:"छोटे वाक्य और स्वाभाविक संवाद भाषा को सरल और बोलचाल जैसा बनाते हैं।"},
+ {t:"‘कसबा’ और ‘मरियल’ जैसे देशज शब्द कस्बे का वातावरण जीवंत करते हैं।",b:1,w:"देशज शब्द भाषा को बोलचाल के पास लाते हैं।"},
+ {t:"मूर्ति लगवाने की जल्दी में चश्मा ही भूल जाना।",b:2,w:"यह व्यवस्था की जल्दबाज़ी और लापरवाही पर व्यंग्य है।"},
+ {t:"पानवाले की हँसी-ठिठोली और उसकी बातें हल्की मुस्कान लाती हैं।",b:2,w:"यह कथा का हल्का हास्य है।"},
+ {t:"लेखक का स्वर कड़वा नहीं, सहानुभूति से भरा है, फिर भी चोट सोचने पर मजबूर करती है।",b:2,w:"चुभता हुआ पर कटु नहीं, ऐसा तंज़ ही उनके व्यंग्य की पहचान है।"}
+];
+var sel=-1, placed=0, st=[];
+function render(){
+  var host=$("items"); host.innerHTML="";
+  DATA.forEach(function(d,i){
+    if(st[i]) return;
+    var b=document.createElement("button"); b.type="button"; b.className="chip"+(sel===i?" sel":"");
+    b.textContent=(i+1)+". "+d.t; b.setAttribute("aria-pressed",sel===i?"true":"false");
+    b.onclick=function(){sel=i; $("msg").className="msg"; $("msg").textContent="चुना गया : कथन "+(i+1)+"। अब सही खाना चुनिए।"; render();};
+    host.appendChild(b);
+  });
+  var bins=$("bins"); bins.innerHTML="";
+  BINS.forEach(function(n,k){
+    var d=document.createElement("div"); d.className="bucket"; var h=document.createElement("h3"); h.textContent=n; d.appendChild(h);
+    DATA.forEach(function(x,i){ if(st[i]&&x.b===k){var p=document.createElement("p"); p.textContent="✓ कथन "+(i+1)+" : "+x.w; d.appendChild(p);} });
+    bins.appendChild(d);
+  });
+  $("cnt").textContent=placed;
+}
+function init(){
+  var bb=$("binbtns"); bb.innerHTML="";
+  BINS.forEach(function(n,k){
+    var b=document.createElement("button"); b.type="button"; b.className="primary"; b.textContent="→ "+n;
+    b.onclick=function(){
+      var m=$("msg");
+      if(sel<0){m.className="msg no"; m.textContent="पहले कोई कथन चुनिए।"; return;}
+      var d=DATA[sel];
+      if(d.b===k){st[sel]=true; placed++; m.className="msg ok"; m.textContent="सही! "+d.w; sel=-1;
+        if(placed===DATA.length) m.textContent+=" सभी नौ कथन सही खानों में हैं।";}
+      else{m.className="msg no"; m.textContent="यह खाना नहीं। यह कथन ‘"+BINS[d.b]+"’ से जुड़ता है, क्योंकि : "+d.w;}
+      render();
+    };
+    bb.appendChild(b);
+  });
+  $("reset").onclick=function(){sel=-1;placed=0;st=[];$("msg").className="msg";$("msg").textContent="कोई कथन चुनिए।";render();};
+  render();
+}
+init();
+
+quiz([
+ {q:"स्वयं प्रकाश की कहानियों के पात्र आम तौर पर कैसे होते हैं?",opts:["बड़े राजा और सेनापति","दुकानदार, मजदूर, कर्मचारी जैसे साधारण लोग","केवल कवि और विद्वान","देवी-देवता"],ans:1,why:"उनकी कहानियाँ आम आदमी के जीवन से सीधे उठाई गई होती हैं।"},
+ {q:"‘मूर्ति लगवाने की जल्दी में चश्मा भूल जाना’ किस बात का उदाहरण है?",opts:["हास्य का","व्यवस्था की लापरवाही पर व्यंग्य का","भाषा के देशज शब्दों का","कथा के अंत का"],ans:1,why:"यह नगरपालिका और मूर्तिकार की जल्दबाज़ी पर तंज़ है।"},
+ {q:"स्वयं प्रकाश का जन्म-स्थान कौन-सा है?",opts:["इंदौर","भोपाल","दिल्ली","कोलकाता"],ans:0,why:"पाठ के अनुसार उनका जन्म मध्य प्रदेश के इंदौर में हुआ था।"}
+]);
+</script>
+</body>
+</html>

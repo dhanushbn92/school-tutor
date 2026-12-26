@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus the eye</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .parts button{min-height:40px;padding:6px 10px;font-size:.82rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Focus the eye</h1>
+  <p class="goal" id="goal">Move an object nearer and farther and squeeze the ciliary muscles to keep its image sharp on the retina, then click the parts of the eye to learn their jobs.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="dist">Object distance: <span class="readout" id="dv">25 cm</span></label>
+        <input id="dist" type="range" min="0" max="10" step="1" value="3" aria-label="Object distance from the eye"></div>
+      <div><label for="cil">Ciliary muscles: <span class="readout" id="cv">relaxed</span></label>
+        <input id="cil" type="range" min="0" max="100" step="1" value="0" aria-label="Ciliary muscle contraction, relaxed to fully contracted"></div>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <button class="primary" id="auto">Let the eye accommodate</button>
+      <button id="reset">Reset</button>
+      <span id="state" class="badge warn" aria-live="polite">-</span>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 780 300" role="img" aria-label="Ray diagram of a model eye: rays from an object pass through the eye lens and meet in front of, on, or behind the retina"></svg>
+    <table class="tbl" aria-label="Live readings">
+      <tr><td>Object distance u</td><td class="readout" id="r_u"></td><td>Lens-to-retina distance v (fixed)</td><td class="readout">2.3 cm</td></tr>
+      <tr><td>Focal length of lens f</td><td class="readout" id="r_f"></td><td>Power P = 1/f</td><td class="readout" id="r_p"></td></tr>
+      <tr><td>f needed for a sharp image</td><td class="readout" id="r_need"></td><td>Image forms at</td><td class="readout" id="r_img"></td></tr>
+    </table>
+    <p class="fb" style="color:var(--muted)">Model eye 2.3 cm long. Object drawn schematically, not to scale. Values computed from 1/v - 1/u = 1/f.</p>
+    <h2 style="margin-top:12px">Click a part of the eye</h2>
+    <div class="parts" id="parts"></div>
+    <p class="info" id="pinfo" aria-live="polite">Pick a part to see what it does.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Move the distance slider to a near object: the sharp image needs a shorter focal length, so the ciliary muscles must contract and the lens gets thicker.</li>
+      <li>Distance to the retina is fixed at 2.3 cm, so only f can change. Try the object at infinity: f is the longest, the muscles are relaxed.</li>
+      <li>Go closer than 25 cm: even fully contracted muscles cannot get a sharp image. That is why 25 cm is the near point.</li>
+      <li>Where the two rays cross the retina shows blur: one point means sharp, a spread means blurred.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var DIST=[10,15,20,25,30,40,60,100,200,500,Infinity];
+var V=2.3, FMAX=2.3, FMIN=1/(1/V+1/25);
+var PARTS=[
+ ["Cornea","The transparent front membrane. Most of the bending of light happens at its outer surface, where light goes from air into a denser medium."],
+ ["Iris and pupil","The iris is a muscular diaphragm that gives the eye its colour. The pupil is the hole in it: it widens in dim light and narrows in bright light."],
+ ["Eye lens","A flexible convex lens. It does only the fine tuning of focal length so that images fall on the retina."],
+ ["Ciliary muscles","They hold the lens. Relaxed: lens thin, f largest (distant objects). Contracted: lens thick, f smaller (near objects)."],
+ ["Retina","The screen at the back. A real, inverted image forms here. Rods respond to dim light and brightness; cones respond to bright light and colour."],
+ ["Optic nerve and blind spot","The optic nerve carries electrical signals to the brain. Where it leaves the eyeball there are no light-sensitive cells: the blind spot."]
+];
+var hl=-1;
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function dText(d){return isFinite(d)?d+" cm":"infinity";}
+function imgDist(f,d){var inv=1/f-(isFinite(d)?1/d:0);return inv>1e-9?1/inv:Infinity;}
+function cls(i){return hl===i?"acc":"ink";}
+function draw(){
+  var d=DIST[+$("dist").value], s=+$("cil").value;
+  var f=FMAX-(FMAX-FMIN)*s/100;
+  var need=1/(1/V+(isFinite(d)?1/d:0));
+  var vi=imgDist(f,d);
+  $("dv").textContent=dText(d);
+  $("cv").textContent=s===0?"relaxed":(s===100?"fully contracted":s+"% contracted");
+  $("r_u").textContent=isFinite(d)?"-"+d+" cm":"-infinity";
+  $("r_f").textContent=f2(f)+" cm";
+  $("r_p").textContent=f2(100/f)+" D";
+  $("r_need").textContent=f2(need)+" cm"+(need<FMIN-1e-9?" (too short!)":"");
+  var diff=vi-V, sharp=Math.abs(diff)<0.02;
+  $("r_img").textContent=isFinite(vi)?f2(vi)+" cm behind lens":"infinity";
+  var st=$("state");
+  if(sharp){st.className="badge ok";st.textContent="Sharp image on the retina";}
+  else if(diff<0){st.className="badge no";st.textContent="Image in front of retina: blurred";}
+  else{st.className="badge no";st.textContent="Image behind retina: blurred";}
+  // geometry
+  var ay=150, lx=490, rx=720, tipY=ay-70;
+  var xi=Math.min(lx+100*vi,775); if(!isFinite(vi)) xi=775;
+  var yi=ay+(xi-lx)*70/450;
+  var yB=(ay-35)+(rx-lx)*(yi-(ay-35))/(xi-lx);
+  var yA=ay+(rx-lx)*70/450;
+  var thick=14+ (FMAX-f)/(FMAX-FMIN)*16; // lens half-width visual
+  var h='';
+  h+='<path d="M470 '+(ay-62)+' Q520 40 620 40 Q745 40 745 '+ay+' Q745 260 620 260 Q520 260 470 '+(ay+62)+'" class="'+cls(0)+'" stroke-width="2" fill="none" opacity=".35"/>';
+  h+='<path d="M470 '+(ay-62)+' Q452 '+ay+' 470 '+(ay+62)+'" class="'+cls(0)+'" stroke-width="5" fill="none"/>';
+  h+='<path d="M474 '+(ay-62)+' L474 '+(ay-26)+' M474 '+(ay+26)+' L474 '+(ay+62)+'" class="'+cls(1)+'" stroke-width="7"/>';
+  h+='<ellipse cx="'+lx+'" cy="'+ay+'" rx="'+(thick/2)+'" ry="40" class="'+cls(2)+'" stroke-width="3" style="fill:var(--okbg)"/>';
+  h+='<path d="M'+(lx-6)+' '+(ay-48)+' l14 -14 M'+(lx-6)+' '+(ay+48)+' l14 14" class="'+cls(3)+'" stroke-width="9"/>';
+  h+='<path d="M722 '+(ay-74)+' Q752 '+ay+' 722 '+(ay+74)+'" class="'+cls(4)+'" stroke-width="7" fill="none" style="stroke:'+(hl===4?'var(--accent)':'var(--bad)')+'"/>';
+  h+='<path d="M740 '+(ay+60)+' L765 '+(ay+95)+'" class="'+cls(5)+'" stroke-width="8"/>';
+  // object
+  h+='<line x1="40" y1="'+ay+'" x2="40" y2="'+tipY+'" class="ink" stroke-width="4"/><polygon points="40,'+(tipY-10)+' 33,'+(tipY+4)+' 47,'+(tipY+4)+'" class="fink"/>';
+  h+='<text x="14" y="'+(ay+22)+'" font-size="13">object</text>';
+  // rays
+  h+='<polyline points="40,'+tipY+' '+lx+','+ay+' '+rx+','+yA+'" class="acc" stroke-width="2"/>';
+  h+='<polyline points="40,'+tipY+' '+lx+','+(ay-35)+' '+rx+','+yB+'" class="acc" stroke-width="2" stroke-dasharray="0"/>';
+  h+='<line x1="30" y1="'+ay+'" x2="775" y2="'+ay+'" class="ink" stroke-width="1" stroke-dasharray="3 5" opacity=".4"/>';
+  h+='<circle cx="'+rx+'" cy="'+yA+'" r="5" class="facc"/><circle cx="'+rx+'" cy="'+yB+'" r="5" class="facc" opacity=".6"/>';
+  if(Math.abs(xi-lx-100*vi)<1) h+='<circle cx="'+xi+'" cy="'+yi+'" r="5" class="fink"/><text x="'+(xi-30)+'" y="'+(yi+22)+'" font-size="13">image point</text>';
+  h+='<text x="'+(lx-34)+'" y="26" font-size="13">cornea</text><text x="'+(rx-42)+'" y="26" font-size="13">retina at 2.3 cm</text>';
+  h+='<text x="40" y="288" font-size="13" class="mut">blur spread on retina: '+f2(Math.abs(yB-yA)/100)+' cm (model units)</text>';
+  $("stage").innerHTML=h;
+}
+$("dist").addEventListener("input",draw);$("cil").addEventListener("input",draw);
+$("auto").onclick=function(){
+  var d=DIST[+$("dist").value];
+  var need=1/(1/V+(isFinite(d)?1/d:0));
+  var s=(FMAX-need)/(FMAX-FMIN)*100; s=Math.max(0,Math.min(100,Math.round(s)));
+  $("cil").value=s; draw();
+};
+$("reset").onclick=function(){$("dist").value=3;$("cil").value=0;hl=-1;$("pinfo").textContent="Pick a part to see what it does.";draw();};
+PARTS.forEach(function(p,i){
+  var b=document.createElement("button");b.textContent=p[0];
+  b.onclick=function(){hl=i;$("pinfo").textContent=p[0]+": "+p[1];draw();};
+  $("parts").appendChild(b);
+});
+draw();
+quiz([
+ {q:"You look from a far tree to a book held at 30 cm. What happens in your eye?", opts:["The distance from lens to retina increases","The ciliary muscles contract, the lens gets thicker and f decreases","The ciliary muscles relax and f increases","The pupil alone changes the focus"], ans:1, why:"The lens-to-retina distance is fixed, so a nearby object needs a shorter focal length, made by thicker lens."},
+ {q:"For a normal eye, which pair is correct?", opts:["Near point 25 cm, far point 25 m","Near point infinity, far point 25 cm","Near point 25 cm, far point infinity","Near point 2.5 cm, far point 25 cm"], ans:2, why:"A normal eye sees clearly from about 25 cm to infinity."},
+ {q:"Most of the bending of light entering the eye happens at the...", opts:["Eye lens","Retina","Iris","Outer surface of the cornea"], ans:3, why:"Light passes from air into a much denser medium at the cornea; the lens only fine-tunes the focal length."}
+]);
+
+</script>
+</body>
+</html>

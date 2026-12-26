@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steel and aluminium step by step</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  svg.flow{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+  .nd rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;rx:10}
+  .nd.done rect{fill:var(--okbg);stroke:var(--ok)}
+  .nd.act rect{fill:var(--accent);stroke:var(--accent)}
+  .nd text{fill:var(--ink);font-size:15px}.nd.act text{fill:var(--accent-ink);font-weight:700}
+  .nd .num{font-weight:700}
+  .arr{stroke:var(--muted);stroke-width:2;fill:none}
+  .cap{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:96px;margin-top:8px;font-size:.92rem}
+  .cap b{display:block;margin-bottom:2px}
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .meter{margin-top:8px;font-size:.82rem}.meter .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:2px}.meter .bar i{display:block;height:100%;background:var(--warn);transition:width .3s}
+  .chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:.88rem}.chk input{width:20px;height:20px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Steel and aluminium step by step</h1>
+  <p class="goal" id="goal">Step through how steel and aluminium are made and see why each plant needs its raw material and power close by.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row tabs" role="group" aria-label="Choose process">
+      <button id="tSteel" class="on" aria-pressed="true">Iron and steel</button>
+      <button id="tAl" aria-pressed="false">Aluminium smelting</button>
+    </div>
+    <label class="chk" id="whatif"><input type="checkbox" id="wi"> <span id="wiText"></span></label>
+    <svg class="flow" id="flow" viewBox="0 0 420 330" role="img" aria-label="Flow of the process, one box per step"></svg>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="meter"><span id="mLab"></span><div class="bar"><i id="mBar" style="width:0"></i></div></div>
+    <div class="row" style="margin-top:10px">
+      <button id="back">Back</button><button id="step" class="primary">Step</button><button id="play">Play</button><button id="reset">Reset</button>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The highlighted box is the current step; finished steps turn green.</li>
+      <li>The bulk meter is high at the start of steel-making: heavy raw material is why plants stand near the ore and coal.</li>
+      <li>Switch to aluminium: the electricity meter peaks at the smelting step.</li>
+      <li>Tick the what-if box and go to step 3 to see what goes wrong without limestone or without steady power.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var P={
+ steel:{wi:"What if: leave out the limestone",meter:"Bulk of material to carry at this step (illustrative)",
+  steps:[
+  {n:"Gather raw materials",t:"Iron ore, coking coal and limestone are the main inputs, with smaller amounts of manganese and dolomite. They are bulky and heavy, so they lose much weight in smelting.",m:90},
+  {n:"Charge the blast furnace",t:"Iron ore, coke and limestone are put into a blast furnace together.",m:80},
+  {n:"Smelt: molten iron forms",t:"Limestone acts as a flux and removes impurities, while the ore is smelted into molten iron.",alt:"Without limestone as flux the impurities are not removed, so the iron stays impure. Flux is a must.",m:60},
+  {n:"Refine molten iron into steel",t:"The molten iron is refined into steel in other furnaces.",m:40},
+  {n:"Supply other industries",t:"Steel goes into machines, tools, rails and structures, so it is a basic industry. SAIL markets steel for public sector plants. Mini steel plants use scrap or sponge iron in electric furnaces.",m:20}]},
+ al:{wi:"What if: the electricity supply is irregular",meter:"Electricity needed at this step (illustrative)",
+  steps:[
+  {n:"Mine bauxite",t:"Bauxite is a bulky, red ore with a lot of waste. NALCO's Damanjodi plant deals with bauxite and alumina.",m:30},
+  {n:"Bring ore to the plant",t:"Because bauxite is bulky, carrying it far costs a lot, so smelters need an assured supply of the ore at minimum cost.",m:20},
+  {n:"Smelt using huge power",t:"Smelting uses a huge amount of electricity, so regular supply at low cost is essential. NALCO's smelter is at Angul in Odisha.",alt:"With irregular power the smelter cannot run steadily and costs rise: the plant is not viable without assured, cheap power.",m:100},
+  {n:"Aluminium metal is made",t:"The metal is light, resistant to corrosion, a good conductor of heat and malleable, and strong when alloyed.",m:15},
+  {n:"Put to use",t:"Aluminium goes into aircraft, utensils and wires. It is the second most important metallurgical industry.",m:5}]}
+};
+var cur="steel", i=0, timer=null;
+var NS="http://www.w3.org/2000/svg";
+function stop(){if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play";}
+function render(){
+  var p=P[cur], s=p.steps[i], svg=$("flow"); svg.innerHTML="";
+  p.steps.forEach(function(st,k){
+    var g=document.createElementNS(NS,"g"); g.setAttribute("class","nd "+(k===i?"act":(k<i?"done":"")));
+    var y=6+k*64;
+    g.innerHTML='<rect x="10" y="'+y+'" width="400" height="48" rx="10"></rect><text class="num" x="26" y="'+(y+30)+'">'+(k+1)+'</text><text x="52" y="'+(y+30)+'"></text>';
+    g.children[2].textContent=st.n+(k<i?"  (done)":"");
+    svg.appendChild(g);
+    if(k<p.steps.length-1){var a=document.createElementNS(NS,"path"); a.setAttribute("class","arr"); a.setAttribute("d","M210,"+(y+48)+" L210,"+(y+62)+" M204,"+(y+56)+" L210,"+(y+63)+" L216,"+(y+56)); svg.appendChild(a);}
+  });
+  var useAlt=$("wi").checked && s.alt;
+  $("cap").innerHTML="<b></b><span></span>";
+  $("cap").children[0].textContent="Step "+(i+1)+" of "+p.steps.length+": "+s.n;
+  $("cap").children[1].textContent=useAlt?s.alt:s.t;
+  $("mLab").textContent=p.meter;
+  $("mBar").style.width=s.m+"%";
+  $("back").disabled=(i===0); $("step").disabled=(i===p.steps.length-1);
+  $("wiText").textContent=p.wi+" (affects "+(cur==="steel"?"step 3":"step 3")+")";
+}
+function setProc(c){stop();cur=c;i=0;$("tSteel").classList.toggle("on",c==="steel");$("tAl").classList.toggle("on",c==="al");$("tSteel").setAttribute("aria-pressed",c==="steel");$("tAl").setAttribute("aria-pressed",c==="al");$("wi").checked=false;render();}
+$("tSteel").onclick=function(){setProc("steel");}; $("tAl").onclick=function(){setProc("al");};
+$("wi").onchange=render;
+$("step").onclick=function(){if(i<P[cur].steps.length-1){i++;render();}};
+$("back").onclick=function(){stop();if(i>0){i--;render();}};
+$("reset").onclick=function(){stop();i=0;render();};
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(i>=P[cur].steps.length-1) i=0;
+  render(); $("play").textContent="Pause";
+  timer=setInterval(function(){ if(i<P[cur].steps.length-1){i++;render();} else stop(); },2600);
+};
+render();
+
+quiz([
+ {
+  "q": "Why is limestone added to the blast furnace?",
+  "opts": [
+   "As fuel to melt the ore",
+   "As a flux, to remove impurities",
+   "To colour the steel",
+   "To make the furnace lighter"
+  ],
+  "ans": 1,
+  "why": "Limestone is used as flux to remove impurities from the iron."
+ },
+ {
+  "q": "Why is iron and steel called a basic and heavy industry?",
+  "opts": [
+   "It only makes household goods",
+   "Other industries depend on it, and its raw materials and products are bulky and heavy",
+   "It is always run by the government",
+   "It uses very little raw material"
+  ],
+  "ans": 1,
+  "why": "Machines, tools, rails and structures come from steel, and ore, coal and steel are heavy."
+ },
+ {
+  "q": "An aluminium smelter needs two things close at hand. They are:",
+  "opts": [
+   "Cotton and labour",
+   "Bauxite at minimum cost and regular low-cost electricity",
+   "Limestone and a port",
+   "Jute and water"
+  ],
+  "ans": 1,
+  "why": "Bauxite is bulky and smelting uses a huge amount of power, so both must be assured."
+ }
+]);
+</script>
+</body>
+</html>

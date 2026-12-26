@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow light through a raindrop</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .cap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;min-height:4.2em;font-size:.92rem}
+  .stp{font-weight:700;color:var(--accent)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow light through a raindrop</h1>
+  <p class="goal" id="goal">Step through what sunlight does inside one raindrop, then change the Sun, the drops and the weather to see when a rainbow can and cannot be seen.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row" style="margin-bottom:6px">
+      <button id="prev" aria-label="Previous step">Back</button>
+      <button class="primary" id="next">Step</button>
+      <button id="play" aria-pressed="false">Play</button>
+      <button id="rst">Reset</button>
+      <span class="readout" id="stepn">Step 1 of 6</span>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 760 340" role="img" aria-label="A sunlight ray refracting into a raindrop, reflecting from the back and leaving, then a view of where an observer sees red and violet"></svg>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <p class="fb" style="color:var(--muted)" id="calc"></p>
+    <h2 style="margin-top:10px">What if... will she see a rainbow?</h2>
+    <div class="ctl">
+      <div><label for="sunpos">Where is the Sun?</label><br><select id="sunpos" aria-label="Position of the Sun relative to the observer"><option value="b">Behind the observer</option><option value="s">At her side</option><option value="f">In front of her</option></select></div>
+      <div><label for="air">The air in front of her has...</label><br><select id="air" aria-label="Water droplets in the air"><option value="w">water droplets (rain, spray, fountain)</option><option value="d">dry, clear air</option></select></div>
+      <div><label for="sky">The Sun is...</label><br><select id="sky" aria-label="Sunshine"><option value="y">shining</option><option value="n">hidden by thick clouds</option></select></div>
+    </div>
+    <p class="badge warn" id="res" aria-live="polite" style="display:block;border-radius:10px;padding:8px 12px"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In steps 2 to 4 follow one colour: red bends least on entering (water's refractive index is smaller for red), violet most. That is dispersion.</li>
+      <li>There are two refractions and one internal reflection, and the light comes back towards the same side as the Sun.</li>
+      <li>In the observer view, red comes from higher droplets, so red is on the outer edge and violet on the inner edge of the bow.</li>
+      <li>The what-if menu: the rainbow needs sunshine, droplets and the Sun behind the observer.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var R=115, CX=230, CY=170, NR=1.331, NV=1.343, step=0, timer=null;
+var HEX=["#e53935","#fb8c00","#e0b400","#2e9a4a","#1e88e5","#3949ab","#8e24aa"];
+var CAPS=[
+ "Sunlight arrives as parallel white rays. Each tiny water droplet in the air acts like a small prism.",
+ "Refraction and dispersion at the front surface: light goes from air into water and bends towards the normal. Red bends least, violet most, so the colours start to separate.",
+ "Internal reflection: the coloured rays reach the back surface of the drop and are reflected inside it.",
+ "Refraction again as the light leaves the drop. The colours spread further. Two refractions and one internal reflection send the light back towards the observer's side.",
+ "Observer view: she stands with the Sun behind her. Red reaches her eye from droplets higher in the sky, violet from lower ones.",
+ "So the bow is seen opposite the Sun with red on the outer (upper) edge and violet on the inner edge. It needs rain or spray and sunshine together."
+];
+function rad(x){return x*Math.PI/180;} function deg(x){return x*180/Math.PI;}
+function nOf(k){return NR+(NV-NR)*k/6;}
+function refr(d,n,n1,n2){var ci=-(n[0]*d[0]+n[1]*d[1]),r=n1/n2,kk=1-r*r*(1-ci*ci);if(kk<0)return null;var c=r*ci-Math.sqrt(kk);return [r*d[0]+c*n[0],r*d[1]+c*n[1]];}
+function dropPath(n,iDeg){
+  var s=Math.sin(rad(iDeg)),c=Math.cos(rad(iDeg));
+  var P1=[CX-R*c,CY-R*s], no=[-c,-s];
+  var d1=refr([1,0],no,1,n);
+  var t=-2*((P1[0]-CX)*d1[0]+(P1[1]-CY)*d1[1]); var P2=[P1[0]+d1[0]*t,P1[1]+d1[1]*t];
+  var n2=[(P2[0]-CX)/R,(P2[1]-CY)/R]; var dd=d1[0]*n2[0]+d1[1]*n2[1];
+  var d2=[d1[0]-2*dd*n2[0],d1[1]-2*dd*n2[1]];
+  t=-2*((P2[0]-CX)*d2[0]+(P2[1]-CY)*d2[1]); var P3=[P2[0]+d2[0]*t,P2[1]+d2[1]*t];
+  var n3=[(P3[0]-CX)/R,(P3[1]-CY)/R];
+  var d3=refr(d2,[-n3[0],-n3[1]],n,1);
+  return {P1:P1,P2:P2,P3:P3,d3:d3,D:d3?deg(Math.acos(Math.max(-1,Math.min(1,d3[0])))):null};
+}
+function minDev(n){ // scan for the minimum deviation of a one-reflection ray: D = 180 + 2i - 4r
+  var best=999,bi=0;
+  for(var i=30;i<=89.9;i+=0.01){var r=deg(Math.asin(Math.sin(rad(i))/n));var D=180+2*i-4*r;if(D<best){best=D;bi=i;}}
+  return {D:best,i:bi};
+}
+var MR=minDev(NR), MV=minDev(NV);
+function draw(){
+  var h='', I=58;
+  h+='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" style="fill:var(--okbg);stroke:var(--accent)" stroke-width="3" opacity=".85"/>';
+  for(var y=-1;y<=1;y+=1){ if(y!==0) h+='<line x1="10" y1="'+(CY-R*Math.sin(rad(I))+y*45)+'" x2="'+(CX-R*Math.cos(rad(I))-12)+'" y2="'+(CY-R*Math.sin(rad(I))+y*45)+'" stroke="var(--muted)" stroke-width="1.5" opacity=".5"/>'; }
+  var wy=CY-R*Math.sin(rad(I));
+  h+='<line x1="10" y1="'+wy+'" x2="'+(CX-R*Math.cos(rad(I)))+'" y2="'+wy+'" stroke="var(--muted)" stroke-width="4"/>';
+  h+='<text x="12" y="'+(wy-8)+'" font-size="13">white sunlight</text>';
+  var paths=[];
+  for(var k=0;k<7;k++){paths.push(dropPath(nOf(k),I));}
+  for(k=0;k<7;k++){
+    var p=paths[k], col=HEX[k], e='';
+    if(step>=1) h+='<line x1="'+p.P1[0]+'" y1="'+p.P1[1]+'" x2="'+p.P2[0]+'" y2="'+p.P2[1]+'" stroke="'+col+'" stroke-width="2.5"/>';
+    if(step>=2) h+='<line x1="'+p.P2[0]+'" y1="'+p.P2[1]+'" x2="'+p.P3[0]+'" y2="'+p.P3[1]+'" stroke="'+col+'" stroke-width="2.5"/>';
+    if(step>=3&&p.d3) h+='<line x1="'+p.P3[0]+'" y1="'+p.P3[1]+'" x2="'+(p.P3[0]+p.d3[0]*250)+'" y2="'+(p.P3[1]+p.d3[1]*250)+'" stroke="'+col+'" stroke-width="2.5"/>';
+  }
+  if(step>=1) h+='<text x="'+(paths[0].P1[0]-62)+'" y="'+(paths[0].P1[1]+30)+'" font-size="12">1. refraction</text>';
+  if(step>=2) h+='<text x="'+(paths[0].P2[0]+8)+'" y="'+(paths[0].P2[1]+18)+'" font-size="12">2. reflection</text>';
+  if(step>=3) h+='<text x="'+(paths[0].P3[0]-96)+'" y="'+(paths[0].P3[1]+6)+'" font-size="12">3. refraction</text>';
+  // observer panel
+  if(step>=4){
+    var E=[690,300], L=380, ar=180-MR.D, av=180-MV.D;
+    var Dr=[E[0]-L*Math.cos(rad(ar)), E[1]-L*Math.sin(rad(ar))], Dv=[E[0]-L*Math.cos(rad(av)), E[1]-L*Math.sin(rad(av))];
+    h+='<rect x="420" y="8" width="332" height="326" rx="10" style="fill:var(--card);stroke:var(--line)" stroke-width="2"/>';
+    h+='<circle cx="738" cy="30" r="12" fill="#fdd835"/><text x="660" y="52" font-size="12">Sun (behind her)</text>';
+    h+='<line x1="'+E[0]+'" y1="'+E[1]+'" x2="430" y2="'+E[1]+'" class="ink" stroke-width="1" stroke-dasharray="4 4"/><text x="430" y="'+(E[1]+16)+'" font-size="12">line directly opposite the Sun</text>';
+    h+='<circle cx="'+E[0]+'" cy="'+(E[1]-14)+'" r="8" class="fink"/><line x1="'+E[0]+'" y1="'+(E[1]-6)+'" x2="'+E[0]+'" y2="'+(E[1]+14)+'" class="ink" stroke-width="3"/><text x="'+(E[0]-34)+'" y="'+(E[1]+30)+'" font-size="12">observer</text>';
+    [[Dr,HEX[0],"red drop"],[Dv,HEX[6],"violet drop"]].forEach(function(q,j){
+      h+='<circle cx="'+q[0][0]+'" cy="'+q[0][1]+'" r="9" style="fill:var(--okbg);stroke:var(--accent)" stroke-width="2"/>';
+      h+='<line x1="740" y1="'+q[0][1]+'" x2="'+q[0][0]+'" y2="'+q[0][1]+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4"/>';
+      h+='<line x1="'+q[0][0]+'" y1="'+q[0][1]+'" x2="'+E[0]+'" y2="'+(E[1]-10)+'" stroke="'+q[1]+'" stroke-width="2.5"/>';
+      h+='<text x="'+(q[0][0]-10)+'" y="'+(q[0][1]-14+j*34)+'" font-size="12">'+q[2]+'</text>';
+    });
+    h+='<text x="440" y="280" font-size="12">red: '+f1(ar)+'° above the line</text><text x="440" y="296" font-size="12">violet: '+f1(av)+'° above the line</text>';
+    if(step>=5) h+='<text x="440" y="26" font-size="12">upper (outer) edge: RED</text><text x="440" y="42" font-size="12">lower (inner) edge: VIOLET</text>';
+  }
+  $("stage").innerHTML=h;
+  $("cap").innerHTML='<span class="stp">Step '+(step+1)+'.</span> '+CAPS[step];
+  $("stepn").textContent="Step "+(step+1)+" of 6";
+  var pr=paths[0],pv=paths[6];
+  $("calc").textContent="Computed from Snell's law (n red "+NR+", n violet "+NV+", illustrative): drawn ray at i = "+I+"° is deviated "+f1(pr.D)+"° (red) and "+f1(pv.D)+"° (violet). At minimum deviation the rays bunch up: red at "+f1(180-MR.D)+"° and violet at "+f1(180-MV.D)+"° from the line opposite the Sun.";
+  scen();
+}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function scen(){
+  var s=$("sunpos").value,a=$("air").value,k=$("sky").value,m,ok=false;
+  if(k==="n") m="No rainbow: the Sun is hidden, so there is no strong sunlight to be dispersed.";
+  else if(a==="d") m="No rainbow: with no water droplets there is nothing to refract, disperse and reflect the light.";
+  else if(s==="f") m="No rainbow: the light is sent back towards the Sun's side, not towards her eyes. She must have her back to the Sun.";
+  else if(s==="s") m="No rainbow from this position: the bow is seen opposite the Sun, so the Sun must be behind her, not at her side.";
+  else {m="Yes, a rainbow! Sunshine, droplets and the Sun behind her: she sees a circular arc opposite the Sun, red on the outer edge, violet inside.";ok=true;}
+  var r=$("res"); r.textContent=m; r.className="badge "+(ok?"ok":"no");
+}
+function go(n){step=Math.max(0,Math.min(5,n));draw();}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";$("play").setAttribute("aria-pressed","false");}
+$("next").onclick=function(){stop();go(step+1);};
+$("prev").onclick=function(){stop();go(step-1);};
+$("rst").onclick=function(){stop();go(0);};
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(step>=5) go(0);
+  $("play").textContent="Pause";$("play").setAttribute("aria-pressed","true");
+  timer=setInterval(function(){ if(step>=5){stop();return;} go(step+1); },2400);
+};
+["sunpos","air","sky"].forEach(function(id){$(id).addEventListener("change",scen);});
+draw();
+quiz([
+ {q:"How many refractions and internal reflections does the light undergo in one droplet to form the primary rainbow?", opts:["One refraction and two reflections","Two refractions and one internal reflection","Two refractions and no reflection","Three refractions"], ans:1, why:"It refracts on entering, reflects once inside from the back, then refracts again on leaving."},
+ {q:"Which colour is at the outer (upper) edge of the primary rainbow?", opts:["Violet","Green","Red","Blue"], ans:2, why:"Red light reaches the observer from droplets higher in the sky, so it forms the outer edge; violet is on the inner edge."},
+ {q:"You see a fountain's spray with sunshine, but the Sun is in front of you. What do you expect?", opts:["A bright rainbow in front of you","No rainbow; stand with the Sun behind you","A rainbow only if the spray is larger","Violet only"], ans:1, why:"The light is sent back toward the Sun's side; the observer must have the Sun behind her."}
+]);
+
+</script>
+</body>
+</html>

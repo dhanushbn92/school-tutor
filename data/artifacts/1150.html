@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How soap cleans: micelles</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.opts2{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.seg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cap2{border-left:4px solid var(--accent);padding:8px 10px;background:var(--bg);border-radius:6px;min-height:4.6em;font-size:.92rem;margin:8px 0}
+.stepl{font-weight:700;font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">How soap cleans: micelles</h1>
+  <p class="goal" id="goal">Step through soap removing oil from cloth, then switch to hard water or a detergent and see what changes.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="opts2">
+      <div class="seg" role="group" aria-label="Cleaning agent"><span class="stepl">Cleaner:</span><button id="bSoap" aria-pressed="true">Soap</button><button id="bDet" aria-pressed="false">Detergent</button></div>
+      <div class="seg" role="group" aria-label="Water type"><span class="stepl">Water:</span><button id="bSoft" aria-pressed="true">Soft water</button><button id="bHard" aria-pressed="false">Hard water (Ca2+, Mg2+)</button></div>
+    </div>
+    <svg id="svg" class="stage" viewBox="0 0 600 300" role="img" aria-label="Cleaning action of soap shown step by step"></svg>
+    <div class="cap2" id="cap" aria-live="polite"></div>
+    <div class="row">
+      <button id="back">Back</button><button class="primary" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button>
+      <span class="readout" id="stepno"></span>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In the first step the head (circle) is water-loving and the tail (zigzag) is oil-loving.</li>
+      <li>Tails push into the oil and heads face the water, forming a micelle that lifts the oil off the cloth.</li>
+      <li>With soap in hard water most molecules turn grey (scum) and the oil stays on the cloth.</li>
+      <li>Switch the cleaner to detergent: the grey scum disappears even in hard water.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+var N=14, hard=false, det=false, step=0, tw=null, playing=false, timer=null, cur=null;
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+var SC=[[60,70,30],[130,150,200],[210,60,100],[270,150,330],[340,70,260],[410,160,150],[480,80,20],[540,150,300],[100,110,70],[190,120,240],[300,105,180],[380,115,40],[450,120,120],[520,60,210]];
+var CA=[[110,95],[230,110],[330,150],[420,70],[490,125],[160,165]];
+var RX=48, RY=28;
+function freeCount(){return (hard&&!det)?4:N;}
+function layout(s){
+  var L={}, fc=freeCount(), lift=!(hard&&!det);
+  var oil={x:300,y:208};
+  if(s===4&&lift)oil.y=110; if(s===5){if(lift){oil.y=110;oil.x=760;}}
+  L.oil=oil;
+  for(var k=0;k<N;k++){
+    var m={x:SC[k][0],y:SC[k][1],a:SC[k][2],o:1,g:0,s:1};
+    if(s===0){m.o=(k===0)?1:0;if(k===0){m.x=300;m.y=110;m.a=0;m.s=3;}}
+    else if(s===1){m.o=0;}
+    else{
+      var scum=(k>=fc);
+      if(scum){
+        var c=CA[k%6];m.g=1;m.a=SC[k][2];
+        if(s===2||s===3){m.x=c[0]+((k%2)?10:-10);m.y=c[1]+12;}
+        else{m.x=c[0]+((k%2)?10:-10);m.y=244;}
+      } else if(s>=3){
+        var th,cx=oil.x,cy=oil.y,j=k;
+        if(s===3||!lift)th=Math.PI+Math.PI*(j+0.5)/fc; else th=2*Math.PI*j/fc;
+        m.x=cx+(RX+4)*Math.cos(th);m.y=cy+(RY+4)*Math.sin(th);m.a=th*180/Math.PI;
+      }
+    }
+    L["m"+k]=m;
+  }
+  for(var i=0;i<6;i++){L["c"+i]={x:CA[i][0],y:CA[i][1],o:(hard&&s>=1)?1:0};}
+  return L;
+}
+function draw(L,s){
+  svg.innerHTML="";
+  el(svg,"rect",{x:0,y:0,width:600,height:300,fill:"#dbeafe",opacity:.35});
+  var w=el(svg,"text",{x:8,y:20,"font-size":15,fill:"var(--muted)"});w.textContent="water";
+  el(svg,"rect",{x:0,y:236,width:600,height:64,fill:"#d6c7a8"});
+  for(var i=0;i<600;i+=24)el(svg,"line",{x1:i,y1:236,x2:i+12,y2:300,stroke:"#b8a77f","stroke-width":2});
+  var cl=el(svg,"text",{x:8,y:292,"font-size":14,fill:"#4b3f27"});cl.textContent="cloth";
+  if(s>=1){
+    el(svg,"ellipse",{cx:L.oil.x,cy:L.oil.y,rx:RX,ry:RY,fill:"#f2c230",stroke:"#a47c00","stroke-width":2});
+    var t=el(svg,"text",{x:L.oil.x,y:L.oil.y+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"#4a3800"});t.textContent="oil / grease";
+  }
+  for(var i=0;i<6;i++){var c=L["c"+i];if(c.o>0.01){el(svg,"circle",{cx:c.x,cy:c.y,r:11,fill:"#fb923c",opacity:c.o});var tc=el(svg,"text",{x:c.x,y:c.y+4,"text-anchor":"middle","font-size":11,fill:"#3b1d00",opacity:c.o});tc.textContent=(i%2?"Mg²⁺":"Ca²⁺");}}
+  for(var k=0;k<N;k++){
+    var m=L["m"+k]; if(m.o<0.01)continue;
+    var g=el(svg,"g",{transform:"translate("+m.x+" "+m.y+") rotate("+m.a+") scale("+m.s+")",opacity:m.o});
+    el(g,"path",{d:"M-16 0 l3 -3 l3 6 l3 -6 l3 6 l3 -3 l2 0",fill:"none",stroke:m.g?"#777":"var(--ink)","stroke-width":1.6/Math.max(1,m.s*0.6)});
+    el(g,"circle",{cx:8,cy:0,r:5,fill:m.g?"#888":"var(--accent)"});
+  }
+  if(s===0){
+    var a=el(svg,"text",{x:300,y:200,"text-anchor":"middle","font-size":16,"font-weight":700,fill:"var(--accent)"});a.textContent="ionic head - hydrophilic (water-loving), at the right end";
+    var b=el(svg,"text",{x:300,y:226,"text-anchor":"middle","font-size":16,"font-weight":700,fill:"var(--ink)"});b.textContent="long hydrocarbon tail - hydrophobic (oil-loving), at the left end";
+  }
+}
+var CAPS={
+ 0:"A soap molecule has two ends: a long hydrocarbon TAIL that avoids water but likes oil, and an ionic carboxylate HEAD that likes water. Soap is the sodium or potassium salt of a long-chain fatty acid. (Detergents also have a long chain with a charged end.)",
+ 1:"Dirt on cloth is usually oily or greasy and traps dust. Water alone cannot wash oil off.",
+ 2:"Soap is added to the water and its molecules spread through it, heads towards the water, tails seeking something oily.",
+ 3:"The tails dissolve in the oil droplet while the ionic heads stay in the water. The oil is now surrounded by soap molecules.",
+ 4:"Rubbing pulls the oil off the cloth. Tails inward and heads outward make a ball called a micelle: the oil is carried away as an emulsion.",
+ 5:"Rinsing washes the micelles and the oil away with the water. Micelles scatter light, so a soap solution looks cloudy."
+};
+function cap(s){
+  var t=CAPS[s], hs=(hard&&!det);
+  if(hard&&s>=1&&s<=2&&!det)t=CAPS[s]+" The hard water also contains Ca²⁺ and Mg²⁺ ions.";
+  if(hs&&s===2)t="Soap meets the Ca²⁺ and Mg²⁺ ions of hard water. They react to form an insoluble, sticky precipitate called SCUM (grey molecules). Most of the soap is wasted before any foam appears.";
+  if(hs&&s===3)t="Only a few soap molecules are left free, so the oil droplet is hardly surrounded. The grey scum stays in the water and on the cloth.";
+  if(hs&&s===4)t="Too few free soap molecules to form micelles: the oil stays on the cloth and scum sticks to it. Cleaning is poor.";
+  if(hs&&s===5)t="After rinsing, oil and scum remain on the cloth. Hard water makes soap work badly.";
+  if(hard&&det){
+    if(s===2)t="A detergent's charged end does not form an insoluble precipitate with Ca²⁺ and Mg²⁺, so no scum forms and all the molecules stay free.";
+    if(s===5)t="Micelles and oil are rinsed away even in hard water: detergents work in hard water. (A drawback: branched-chain detergents are not easily broken down by microorganisms, so they can pollute water.)";
+  }
+  $("cap").textContent=t; $("stepno").textContent="Step "+(s+1)+" of 6";
+}
+function go(s,animate){
+  var from=cur||layout(0), to=layout(s);
+  step=s; cap(s);
+  if(tw){cancelAnimationFrame(tw);tw=null;}
+  if(!animate||reduce){cur=to;draw(to,s);return;}
+  var t0=null;
+  function f(ts){
+    if(t0===null)t0=ts; var u=Math.min((ts-t0)/800,1), e=u*u*(3-2*u), M={};
+    for(var key in to){M[key]={};for(var p in to[key]){var a=(from[key]&&from[key][p]!==undefined)?from[key][p]:to[key][p];M[key][p]=a+(to[key][p]-a)*e;}}
+    draw(M,s);
+    if(u<1)tw=requestAnimationFrame(f); else {cur=to;tw=null;}
+  }
+  tw=requestAnimationFrame(f);
+}
+function stop(){playing=false;clearInterval(timer);$("play").textContent="Play";}
+function adv(){if(step<5)go(step+1,true);else stop();}
+$("play").onclick=function(){
+  if(playing){stop();return;}
+  if(step>=5)go(0,false);
+  playing=true;$("play").textContent="Pause";
+  timer=setInterval(function(){if(step>=5){stop();}else adv();},2600);
+};
+$("step").onclick=function(){stop();if(step<5)go(step+1,true);};
+$("back").onclick=function(){stop();if(step>0)go(step-1,true);};
+$("reset").onclick=function(){stop();cur=null;go(0,false);};
+function setMode(){
+  $("bSoap").setAttribute("aria-pressed",!det);$("bDet").setAttribute("aria-pressed",det);
+  $("bSoft").setAttribute("aria-pressed",!hard);$("bHard").setAttribute("aria-pressed",hard);
+  stop();cur=null;go(0,false);
+}
+$("bSoap").onclick=function(){det=false;setMode();};
+$("bDet").onclick=function(){det=true;setMode();};
+$("bSoft").onclick=function(){hard=false;setMode();};
+$("bHard").onclick=function(){hard=true;setMode();};
+go(0,false);
+
+quiz([
+ {q:"In a micelle, which way do the hydrophobic tails of soap point?",opts:["Outward into the water","Inward, towards the oil","They lie flat on the cloth","They point both ways"],ans:1,why:"Tails dissolve in the oil at the centre; the ionic heads point outward into the water."},
+ {q:"Why does soap form scum in hard water?",opts:["Ca2+ and Mg2+ ions react with soap to form an insoluble precipitate","Hard water is acidic","Soap is a base","Hard water has no ions"],ans:0,why:"Calcium and magnesium ions make an insoluble sticky scum, wasting soap and cleaning poorly."},
+ {q:"Why can a detergent clean well even in hard water?",opts:["It is not a salt","Its charged end does not form an insoluble precipitate with Ca2+ and Mg2+","It has no hydrocarbon chain","It dissolves the cloth"],ans:1,why:"Detergents give no scum, so all their molecules stay free to surround the oil."}
+]);
+</script>
+</body>
+</html>

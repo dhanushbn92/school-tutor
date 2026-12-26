@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make globalisation fair</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.meters{display:grid;gap:8px;margin:8px 0}
+.m{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:.88rem}
+.track{position:relative;height:18px;background:var(--line);border-radius:9px;overflow:hidden}
+.fill{height:100%;background:var(--accent);transition:width .3s}
+.goalmark{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}
+.cardb{text-align:left;font-weight:500;line-height:1.3;padding:10px}
+.cardb[aria-pressed=true]{border:3px solid var(--accent);background:var(--okbg)}
+.cardb small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+.win{font-weight:700}
+.note{font-size:.85rem;color:var(--muted)}
+@media (max-width:420px){.m{grid-template-columns:100px 1fr 40px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Make globalisation fair</h1>
+  <p class="goal" id="goal">Choose up to four actions and try to lift workers, small producers and trade rules to the goal together.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">You advise the government of a developing country. Choose up to 4 actions to make globalisation fairer. All three meters start at 30 (illustrative); the black mark is the goal of 60. The effect sizes are game values, not data.</p>
+    <div class="meters" id="meters"></div>
+    <div class="cards" id="cards" role="group" aria-label="Policy actions"></div>
+    <div class="row"><span class="readout" id="picks"></span><button id="reset">Reset</button></div>
+    <p class="win" id="status" aria-live="polite"></p>
+    <ul id="why" class="notice"></ul>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each action moves the three meters differently; the list under the cards explains what each chosen action does.</li>
+      <li>Actions that look attractive to investors, such as dropping labour protection, push a meter down.</li>
+      <li>Helping small producers, enforcing labour laws and negotiating fairer WTO rules each raise a different meter, so one action is never enough.</li>
+      <li>Public pressure from unions, NGOs and consumer groups adds a smaller push to several meters at once.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var METERS=["Workers' rights and wages","Small producers' strength","Fairness of trade rules"];
+var ACT=[
+ {t:"Enforce labour laws and the minimum wage",e:[30,0,0],why:"Making laws protect workers is part of the government's role."},
+ {t:"Give small producers credit, technology, training and marketing support",e:[0,30,0],why:"Support lets small producers improve until they can compete."},
+ {t:"Join other developing countries to ask the WTO for fairer rules",e:[0,5,30],why:"Developing countries argue that rules should give them time and space to protect farmers and small industries."},
+ {t:"Use trade barriers selectively, within the agreed rules",e:[0,15,15],why:"Selective barriers can protect farmers and small industries where needed."},
+ {t:"Support unions, NGOs and consumer groups in campaigning",e:[10,0,10],why:"Their campaigns and public opinion have had an effect on the working of the WTO."},
+ {t:"Let firms hire only temporary workers at any wage, to attract investors",e:[-20,0,0],why:"This is the kind of flexibility the chapter criticises: insecure jobs and low wages."},
+ {t:"Remove every trade barrier at once",e:[0,-25,-15],why:"Industries with no time to improve cannot face imports, and farmers cannot match subsidised rivals."},
+ {t:"Stop checking whether factories follow labour laws",e:[-25,0,0],why:"Without enforcement, workers lose rights such as the minimum wage."}
+];
+var START=30, GOAL=60, MAXP=4, on={};
+function vals(){var v=[START,START,START]; ACT.forEach(function(a,i){if(on[i]) for(var k=0;k<3;k++) v[k]+=a.e[k];}); return v.map(function(x){return Math.max(0,Math.min(100,x));});}
+function sign(n){return n>0?"+"+n:(n<0?"-"+(-n):"0");}
+function render(){
+  var v=vals(), n=Object.keys(on).filter(function(k){return on[k];}).length;
+  var m=$("meters"); m.innerHTML="";
+  METERS.forEach(function(name,k){
+    var d=document.createElement("div"); d.className="m";
+    d.innerHTML="<span>"+name+"</span><div class='track' role='img' aria-label='"+name+" "+v[k]+" out of 100, goal "+GOAL+"'><div class='fill' style='width:"+v[k]+"%'></div><div class='goalmark' style='left:"+GOAL+"%'></div></div><span class='readout'>"+v[k]+(v[k]>=GOAL?" ok":"")+"</span>";
+    m.appendChild(d);
+  });
+  var c=$("cards"); c.innerHTML="";
+  ACT.forEach(function(a,i){
+    var b=document.createElement("button"); b.className="cardb"; b.setAttribute("aria-pressed",String(!!on[i]));
+    b.innerHTML=a.t+"<small>Workers "+sign(a.e[0])+", Small producers "+sign(a.e[1])+", Rules "+sign(a.e[2])+"</small>";
+    b.onclick=function(){
+      if(on[i]){on[i]=false;} else if(n<MAXP){on[i]=true;} else {$("status").textContent="You already hold 4 actions. Remove one first."; return;}
+      render();
+    };
+    c.appendChild(b);
+  });
+  $("picks").textContent="Actions chosen: "+n+" of "+MAXP;
+  var all=v[0]>=GOAL&&v[1]>=GOAL&&v[2]>=GOAL;
+  $("status").textContent=all?"Goal reached: all three meters are at "+GOAL+" or more. Globalisation is now shared more fairly.":(n===0?"Choose actions to begin.":"Not yet: raise the meters that are below "+GOAL+" (marked without 'ok').");
+  var w=$("why"); w.innerHTML="";
+  ACT.forEach(function(a,i){if(on[i]){var li=document.createElement("li"); li.textContent=a.t+": "+a.why; w.appendChild(li);}});
+}
+$("reset").onclick=function(){on={};render();};
+render();
+
+quiz([
+ {q:"Which action is part of the government's role in making globalisation fair?", opts:["Enforcing labour laws such as the minimum wage","Removing all rules for firms","Banning every import","Ending support for small producers"], ans:0, why:"The government can make laws that protect workers and see that they are implemented."},
+ {q:"Why do developing countries join together in the WTO?", opts:["To press together for fairer rules and room to protect farmers and small industries","To raise their tariffs without any limit","To leave world trade for good","To end subsidies to farmers in poor countries"], ans:0, why:"Together they have more weight in asking for rules that suit developing countries."},
+ {q:"What have trade unions, NGOs and consumer organisations done?", opts:["Made globalisation unfair","Raised their voice for fair rules and better labour conditions","Stopped all trade","Given tariffs to the WTO"], ans:1, why:"Their campaigns and public opinion have influenced how the WTO works."}
+]);
+</script>
+</body>
+</html>

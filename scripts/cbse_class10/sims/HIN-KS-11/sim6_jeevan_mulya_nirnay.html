@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>आप क्या चुनेंगे?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.85rem;color:var(--muted);margin:6px 0}
+  .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2.stack{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">आप क्या चुनेंगे?</h1>
+<p class="goal" id="goal">आज की चार स्थितियों में निर्णय लेकर देखिए कि सादगी और दिखावे के चुनाव से सहजता और बोझ कैसे बदलते हैं।</p>
+<div class="card">
+<h2>करके देखिए</h2>
+<p class="note">आप आज के विद्यार्थी हैं। हर स्थिति में एक विकल्प चुनिए और देखिए कि 'सहजता' और 'दिखावे का बोझ' का पैमाना कैसे बदलता है (अंक संकेतात्मक/illustrative हैं)।</p>
+<div class="grid2 stack">
+<div><span class="note">सहजता <span class="readout" id="v1">50</span></span><div class="bar"><i id="b1" style="width:50%"></i></div></div>
+<div><span class="note">दिखावे का बोझ <span class="readout" id="v2">50</span></span><div class="bar"><i id="b2" style="width:50%;background:var(--warn)"></i></div></div></div>
+<p class="note" id="sc"></p>
+<div id="scene" class="q"></div>
+<p class="fb" id="fbk" aria-live="polite"></p>
+<div class="row"><button id="nx" class="primary" hidden>आगे बढ़ें</button><button id="rst">फिर से खेलें</button></div>
+</div>
+<div class="card">
+<h2>ध्यान दीजिए</h2>
+<ul class="notice">
+<li>हर विकल्प चुनते ही दोनों पैमाने बदलते हैं और कारण की पंक्ति बताती है कि पाठ के किस मूल्य से यह जुड़ा है।</li>
+<li>एक ही स्थिति में तीनों विकल्प आज़माने के लिए 'फिर से खेलें' दबाइए।</li>
+<li>दिखावे का बोझ बढ़ाने वाले विकल्प नवाब साहब के व्यवहार जैसे हैं: इच्छा दबाना और नाटक करना।</li>
+<li>अंक संकेतात्मक हैं; असली बात यह है कि सादगी और सहजता का मूल्य दिखावे से अधिक है।</li>
+</ul>
+</div>
+<div class="card">
+<h2>खुद जाँचिए</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var S=[
+{q:"दोस्त पूछते हैं कि छुट्टियों में आप कहाँ गए। आप गाँव में दादी के घर गए थे, पर दोस्त महँगी जगहों की फ़ोटो डाल रहे हैं।",o:[
+["सच बताते हैं और गाँव की मज़ेदार बातें सुनाते हैं।",20,-15,"सच को सहज ढंग से कहना ही असली बड़प्पन है; आपको किसी को प्रभावित करने का बोझ नहीं रहा।"],
+["किसी महँगी जगह की पुरानी फ़ोटो डालकर बात टाल देते हैं।",-15,20,"अब आपको झूठ याद रखना पड़ेगा। जो हम नहीं हैं, उसे दिखाना थकाने वाला और खोखला होता है।"],
+["बात बदल देते हैं और चुप रहते हैं।",-5,5,"बचना आसान है, पर नवाब साहब की तरह यह भी अपनी असलियत छिपाने की झिझक है।"]]},
+{q:"परिवार की आमदनी कुछ कम हो गई है। दोस्त नए महँगे ब्रांड के जूते लेकर आए हैं और आप पर भी दबाव है।",o:[
+["अपनी हैसियत स्वीकार करके पुराने जूतों में ही सहज रहते हैं।",20,-20,"बदले समय और स्थिति को स्वीकारना अधिक समझदारी है, पुरानी पहचान से चिपकना नहीं।"],
+["उधार लेकर वही ब्रांड ख़रीदते हैं।",-20,25,"झूठी शान के लिए बोझ बढ़ा — यह वही कृत्रिमता है जिस पर यशपाल ने व्यंग्य किया।"],
+["दोस्तों से आँखें चुराने लगते हैं।",-10,10,"सामना करने से बचना ('आँखें चुराना') मन का बोझ बढ़ाता है, हल नहीं देता।"]]},
+{q:"स्कूल-पत्रिका के लिए कहानी लिखनी है। आपके पास एक सच्चा अनुभव है, पर वह साधारण लगता है।",o:[
+["अपने सच्चे अनुभव को घटना, पात्र और विचार के साथ लिखते हैं।",20,-10,"कहानी को भी वास्तविक भोजन की तरह यथार्थ चाहिए; कल्पना तभी सार्थक है जब वह जीवन के सच से जुड़ी हो।"],
+["केवल सजे-सजाए बड़े शब्द लिखते हैं, जिनमें कोई घटना या पात्र नहीं।",-15,20,"यह 'खीरे की महक' जैसी कहानी है — दिखावा बहुत, पोषण कुछ नहीं।"],
+["कल्पना और सच्चे अनुभव को मिलाकर लिखते हैं।",15,-5,"कल्पना का स्थान है, बशर्ते वह जीवन के सच्चे अनुभव से जुड़ी हो।"]]},
+{q:"दोस्त के घर साधारण नाश्ता (खीरा-जैसी साधारण चीज़) परोसा गया है, और आपको भूख भी लगी है।",o:[
+["धन्यवाद कहकर आराम से खा लेते हैं।",20,-15,"साधारण चीज़ खाने में शर्म क्यों? असली बड़प्पन सहज होने में है।"],
+["'मैं तो ऐसा कुछ नहीं खाता' कहकर मना कर देते हैं, पर मन ललचाता रहता है।",-20,20,"यह नवाब साहब का द्वंद्व है — इच्छा भी, और प्रतिष्ठा की चिंता भी।"],
+["बिना खाए केवल सूँघकर रख देते हैं।",-10,15,"खाना न खाकर भी तृप्त दिखना खोखला नाटक है; वही 'लखनवी अंदाज़' की व्यर्थता है।"]]}
+];
+var i=0,s1=50,s2=50,picked=false;
+function clamp(x){return Math.max(0,Math.min(100,x));}
+function bars(){$("v1").textContent=s1;$("v2").textContent=s2;$("b1").style.width=s1+"%";$("b2").style.width=s2+"%";}
+function show(){
+  var sc=$("scene");sc.innerHTML="";picked=false;$("nx").hidden=true;$("fbk").textContent="";$("fbk").className="fb";
+  if(i>=S.length){
+    var m=s1>=70&&s2<=40?"आप सहज रहे और दिखावे से बचे — यही पाठ की सीख है: असली प्रतिष्ठा आचरण से बनती है।":(s1<=40?"इस बार दिखावे का बोझ भारी रहा। याद रखिए, जो हैं उसे छिपाकर जो नहीं हैं उसे दिखाना थकाने वाला है — फिर खेलकर दूसरे विकल्प आज़माइए।":"आपका संतुलन मिला-जुला रहा; कुछ जगह सहजता चुनी, कुछ जगह झिझक रही।");
+    sc.textContent="अंतिम परिणाम: सहजता "+s1+", दिखावे का बोझ "+s2+". "+m;$("sc").textContent="चारों स्थितियाँ पूरी हुईं।";return;}
+  $("sc").textContent="स्थिति "+(i+1)+" / "+S.length;
+  var p=document.createElement("p");p.textContent=S[i].q;sc.appendChild(p);
+  S[i].o.forEach(function(o,k){var b=document.createElement("button");b.className="item";b.textContent=o[0];
+    b.onclick=function(){
+      if(picked)return;picked=true;s1=clamp(s1+o[1]);s2=clamp(s2+o[2]);bars();
+      b.classList.add(o[1]>0?"ok":"no");$("fbk").className="fb "+(o[1]>0?"ok":"no");
+      $("fbk").textContent=(o[1]>0?"सहजता बढ़ी, दिखावे का बोझ घटा। ":"सहजता घटी, दिखावे का बोझ बढ़ा। ")+o[3];
+      $("nx").hidden=false;$("nx").textContent=i===S.length-1?"परिणाम देखें":"आगे बढ़ें";};
+    sc.appendChild(b);});
+}
+$("nx").onclick=function(){i++;show();};
+$("rst").onclick=function(){i=0;s1=50;s2=50;bars();show();};
+show();
+
+quiz([
+{q:"'जो हम हैं, उसे छिपाकर जो नहीं हैं, उसे दिखाना' पाठ के अनुसार कैसा है?",opts:["बुद्धिमानी","अंततः थकाने वाला और खोखला","अनिवार्य","सम्मान दिलाने वाला"],ans:1,why:"पाठ का संदेश है कि दिखावे की होड़, चाहे सोशल मीडिया पर हो, खोखली होती है।"},
+{q:"बदली हुई स्थिति में पुरानी पहचान से चिपके रहने के बारे में पाठ क्या सिखाता है?",opts:["हर हाल में पुरानी शान बनाए रखो","नई स्थिति को स्वीकार करना अधिक समझदारी है","किसी को कुछ मत बताओ","दूसरों की नकल करो"],ans:1,why:"नवाब साहब समय से हारे हुए दिखते हैं; पाठ बदलते समय को स्वीकारने की सीख देता है।"},
+{q:"साहित्य में कल्पना और यथार्थ के संतुलन पर लेखक का क्या मत है?",opts:["कल्पना की कोई जगह नहीं","कल्पना का स्थान है, पर वह जीवन के सच्चे अनुभव से जुड़ी होनी चाहिए","केवल कल्पना ही काफ़ी है","यथार्थ लिखना व्यर्थ है"],ans:1,why:"यशपाल कल्पना के विरोधी नहीं, बल्कि उसे यथार्थ से जोड़ने के पक्षधर हैं।"}
+]);
+</script>
+</body>
+</html>

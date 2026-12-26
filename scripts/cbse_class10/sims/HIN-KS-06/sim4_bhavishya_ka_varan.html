@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>अतीत छोड़ें, भविष्य चुनें</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">अतीत छोड़ें, भविष्य चुनें</h1>
+  <p class="goal" id="goal">चार मोड़ों पर कदम चुनकर देखिए कि अधूरेपन के बीच भी भविष्य-वरण कैसे संभव है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 8px;font-size:.9rem">आप एक विद्यार्थी हैं। चार मोड़ों पर अपना कदम चुनिए। चलता हुआ बिंदु बताएगा कि आप अतीत की ओर अटके हैं या भविष्य के वरण की ओर बढ़ रहे हैं।</p>
+    <svg id="svg" class="stage" viewBox="0 0 640 90" role="img" aria-label="अतीत से भविष्य तक की रेखा पर आपकी स्थिति"></svg>
+    <div id="scn"></div>
+    <div id="out" class="note" aria-live="polite" style="display:none"></div>
+    <div class="row" style="margin-top:8px"><button id="nxt" class="primary" style="display:none">अगला मोड़ →</button><button id="reset">फिर से खेलें</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>हर चुनाव पर बिंदु रेखा पर बाएँ (अतीत का बोझ) या दाएँ (भविष्य का वरण) खिसकता है।</li>
+      <li>एक ही मोड़ पर अलग-अलग विकल्पों के कारण अलग-अलग बताए गए हैं।</li>
+      <li>यादों को दबाना भी सही नहीं बताया गया; संतुलन ही ठीक है।</li>
+      <li>अंतिम स्थिति के साथ सार दिखता है और ‘फिर से खेलें’ से आप दूसरी राह आज़मा सकते हैं।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var S=[
+ {t:"मोड़ १: कम अंक",d:"परीक्षा में अपेक्षित अंक नहीं आए। मन भारी है।",
+  c:[["दिन-रात सोचते रहना: ‘काश पहले पढ़ा होता’","पछतावे में उलझे रहने से कुछ नहीं बदलता; यह अतीत का बोझ बढ़ाता है।",-2],
+     ["गलतियों से सीख लेकर अगली तैयारी की योजना बनाना","कवि का आह्वान यही है: जो न मिला उसे भूलकर आगे का समय अपनाओ।",2],
+     ["इसे दूसरों की गलती बताकर टाल देना","इससे यथार्थ का सामना नहीं होता और सीखने का मौका छूटता है।",-1]]},
+ {t:"मोड़ २: चूका हुआ अवसर",d:"चयन-परीक्षा में आपका नाम नहीं आया, जबकि एक मित्र का आ गया।",
+  c:[["अवसर के ‘न मिलने’ का शोक मनाते रहना","जो नहीं मिला उसका शोक कविता के अनुसार निरर्थक पुकार है।",-2],
+     ["मित्र को बधाई देना और दूसरे अवसर खोजना","यथार्थ को स्वीकारकर आगे बढ़ना ही भविष्य-वरण है।",2],
+     ["चुपचाप हार मान लेना","निराशा से कुछ नहीं बदलेगा; कविता निराशा नहीं, व्यावहारिक आशावाद सिखाती है।",-1]]},
+ {t:"मोड़ ३: पुरानी मधुर यादें",d:"पुराने स्कूल की मीठी यादें आपको खींच रही हैं, जबकि नई कक्षा में काम बाकी है।",
+  c:[["यादों का आनंद लेना, पर आज का काम समय पर करना","यादें बुरी नहीं हैं; कवि केवल उनमें खो जाने से सावधान करता है।",2],
+     ["पूरा दिन यादों में बिताना","यादों को वर्तमान से अधिक वास्तविक मानना: यही ‘छाया को छूना’ है।",-2],
+     ["यादों को बुरा मानकर दबा देना","कवि यादों को बुरा नहीं कहता; संतुलन चाहिए, दबाना नहीं।",0]]},
+ {t:"मोड़ ४: देर से खिला फूल",d:"आपको वह सफलता कुछ देर से मिली जिसकी आशा पहले थी: जैसे वसंत बीतने के बाद फूल खिले।",
+  c:[["खुश होकर उसे अपनाना और आगे की यात्रा बढ़ाना","देर या अधूरापन जीवन में होता है; कवि कहता है कि इसमें शोक की बात नहीं।",2],
+     ["शिकायत करना कि यह इतनी देर से क्यों मिली","असमय या अधूरी चीज़ पर रोते रहने से कुछ नहीं मिलता।",-1],
+     ["सफलता को ठुकरा देना","जो मिल रहा है उसे अपनाना ही वरण है; ठुकराने से दुविधा और बढ़ेगी।",-2]]}];
+var idx=0, pos=0, answered=false;
+function line(){
+  var x=60+(pos+8)/16*520;
+  var g='<line x1="60" y1="55" x2="580" y2="55" stroke="#888" stroke-width="4"/><text x="60" y="30" font-size="15" fill="#b45309">अतीत का बोझ</text><text x="580" y="30" text-anchor="end" font-size="15" fill="#16803c">भविष्य का वरण</text>';
+  g+='<circle cx="'+x+'" cy="55" r="12" fill="'+(pos>=0?"#16803c":"#b42318")+'" stroke="#222" stroke-width="2"/><text x="'+x+'" y="82" text-anchor="middle" font-size="13" fill="#222">आप ('+pos+')</text>';
+  $("svg").innerHTML=g;
+}
+function show(){
+  answered=false; var s=S[idx], box=$("scn"); box.innerHTML="";
+  var t=document.createElement("div"); t.innerHTML="<b>"+s.t+"</b><p style='margin:4px 0 8px'>"+s.d+"</p>"; box.appendChild(t);
+  var g=document.createElement("div"); g.className="grid";
+  s.c.forEach(function(c,k){var b=document.createElement("button"); b.className="opt"; b.style.textAlign="left"; b.textContent=c[0]; b.onclick=function(){choose(k);}; g.appendChild(b);});
+  box.appendChild(g); $("out").style.display="none"; $("nxt").style.display="none"; line();
+}
+function choose(k){
+  if(answered) return; answered=true; var c=S[idx].c[k], o=$("out");
+  pos=Math.max(-8,Math.min(8,pos+c[2]*2));
+  o.style.display="block"; o.className="note"+(c[2]<0?" bad":""); o.textContent=c[1];
+  Array.prototype.forEach.call($("scn").querySelectorAll("button"),function(b,i){b.disabled=true;});
+  line();
+  if(idx<S.length-1) $("nxt").style.display="inline-block";
+  else o.textContent+=" — अंतिम स्थिति "+pos+": "+(pos>=4?"आपने अतीत का बोझ उतारकर भविष्य को चुना, जैसा तीसरे छंद का आह्वान है।":(pos>=0?"आप आगे बढ़ रहे हैं, पर कहीं-कहीं अतीत ने रोका।":"आप अतीत में अटके रहे; फिर खेलकर दूसरे विकल्प आज़माइए।"));
+}
+$("nxt").onclick=function(){idx++; show();};
+$("reset").onclick=function(){idx=0; pos=0; show();};
+show();
+
+quiz([{q: "तीसरे छंद में ‘दुविधा-हत साहस’ का क्या अर्थ है?", opts: ["ऐसा साहस जो बहुत बढ़ गया है", "साहस होते हुए भी दुविधा से आहत, इसलिए रास्ता साफ़ नहीं दिखता", "भय से मुक्त मन", "विजय का उत्सव"], ans: 1, why: "कवि बताता है कि साहस तो है, पर दुविधा उसे जकड़े है, इसलिए आगे का पंथ दिखाई नहीं देता।"}, {q: "‘देह सुखी हो पर मन के दुख का अंत नहीं’ से क्या सीख मिलती है?", opts: ["शरीर का सुख ही सब कुछ है", "भौतिक सुविधाओं से मन की शांति की गारंटी नहीं मिलती", "देह को कष्ट देना चाहिए", "मन का कोई महत्व नहीं"], ans: 1, why: "सच्चा सुख भीतर की शांति और आत्मविश्वास में है, केवल सुविधाओं में नहीं।"}, {q: "‘जो न मिला भूल उसे, कर तू भविष्य-वरण’ का संदेश क्या है?", opts: ["हर चीज़ का शोक मनाते रहना", "अतीत का बोझ उतारकर भविष्य को अपनाना", "कुछ भी न करना", "पुरानी बातों को दोहराना"], ans: 1, why: "वरण का अर्थ स्वीकार या चयन है: जो नहीं मिला उसे छोड़कर आगे के समय को सकारात्मक ढंग से अपनाना।"}]);
+</script>
+</body>
+</html>

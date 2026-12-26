@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a wire's resistance</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .big{font-size:1.4rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Design a wire's resistance</h1>
+  <p class="goal" id="goal">Change the material, length and thickness of a wire and watch its resistance follow R = rho l / A, then stretch it or cut it to see what happens to R.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="mat">Material</label><br><select id="mat" aria-label="Material of the wire"></select></div>
+      <div><label for="len">Length l: <span class="readout" id="lv">1.0 m</span></label>
+        <input id="len" type="range" min="1" max="100" step="1" value="10" aria-label="Length in tenths of a metre"></div>
+      <div><label for="ar">Area of cross-section A: <span class="readout" id="av">1.0 mm&sup2;</span></label>
+        <input id="ar" type="range" min="1" max="50" step="1" value="10" aria-label="Area of cross-section in tenths of a square millimetre"></div>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <button id="stretch">Stretch to double length (volume constant)</button>
+      <button id="cut">Cut into two equal halves (keep one)</button>
+      <button id="ref">Mark this wire as the reference</button>
+      <button id="rst">Reset</button>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 760 130" role="img" aria-label="A wire drawn longer or thicker according to the sliders"></svg>
+    <table class="tbl" aria-label="Calculation"><tr><td>Resistivity rho</td><td class="readout" id="rr"></td><td>Length l</td><td class="readout" id="rl"></td></tr>
+      <tr><td>Area A (in m&sup2;)</td><td class="readout" id="ra"></td><td>R = rho l / A</td><td class="readout big" id="rR"></td></tr>
+      <tr><td>Reference wire R</td><td class="readout" id="rref"></td><td>This wire compared with it</td><td class="readout" id="rrat"></td></tr></table>
+    <p class="info" id="msg" aria-live="polite"></p>
+    <h2 style="margin-top:10px">Same size of wire, different material</h2>
+    <svg id="stage2" class="stage" viewBox="0 0 760 250" role="img" aria-label="Bar chart on a log scale of the resistance of wires of the same size made of different materials"></svg>
+    <p class="fb" style="color:var(--muted)">Resistivity values are illustrative room-temperature values. Resistance also changes with temperature.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Double the length and R doubles. Double the area and R halves. Try each on its own and read the ratio to the reference wire.</li>
+      <li>Stretching a wire to twice its length at constant volume halves its area, so R becomes four times as large (not just double).</li>
+      <li>In the bar chart the scale is logarithmic: nichrome and other alloys have much higher resistivity than copper, which is why heating elements are alloys and connecting wires are copper.</li>
+      <li>A thick, short copper wire has almost no resistance; a thin, long nichrome wire has a lot.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var MAT=[["Copper",1.7e-8],["Aluminium",2.8e-8],["Tungsten",5.6e-8],["Nichrome (alloy)",1.1e-6],["Example alloy",1.0e-6]];
+var refR=null;
+MAT.forEach(function(m,i){var o=document.createElement("option");o.value=i;o.textContent=m[0]+" (rho = "+m[1].toExponential(1)+" ohm m)";$("mat").appendChild(o);});
+$("mat").value="0";
+function eng(x){ if(x===0) return "0"; var a=Math.abs(x); if(a>=1000||a<0.001) return x.toExponential(2); return a>=10?x.toFixed(1):x.toFixed(3); }
+function state(){return {m:+$("mat").value, l:+$("len").value/10, A:+$("ar").value/10};}
+function Rof(m,l,A){return MAT[m][1]*l/(A*1e-6);}
+function draw(){
+  var s=state(), R=Rof(s.m,s.l,s.A);
+  if(refR===null) refR=R;
+  $("lv").textContent=s.l.toFixed(1)+" m"; $("av").innerHTML=s.A.toFixed(1)+" mm&sup2;";
+  $("rr").textContent=MAT[s.m][1].toExponential(1)+" ohm m"; $("rl").textContent=s.l.toFixed(1)+" m";
+  $("ra").textContent=(s.A*1e-6).toExponential(1)+" m²"; $("rR").textContent=eng(R)+" ohm";
+  $("rref").textContent=eng(refR)+" ohm"; $("rrat").textContent="x "+eng(R/refR);
+  var wlen=30+s.l/10*600, th=8+Math.sqrt(s.A)*16;
+  var h='<rect x="40" y="'+(55-th/2)+'" width="'+wlen+'" height="'+th+'" rx="'+(th/2)+'" style="fill:#b87333;stroke:var(--ink)" stroke-width="2"/>';
+  h+='<line x1="40" y1="108" x2="'+(40+wlen)+'" y2="108" class="ink" stroke-width="2"/><text x="'+(40+wlen/2-30)+'" y="125" font-size="13">length l = '+s.l.toFixed(1)+' m</text>';
+  h+='<circle cx="'+(40+wlen+30)+'" cy="55" r="'+th/2+'" style="fill:#d9a06a;stroke:var(--ink)" stroke-width="2"/><text x="'+(40+wlen+10)+'" y="22" font-size="12">area A</text>';
+  $("stage").innerHTML=h;
+  var q=R/refR, m="";
+  m="R = rho l / A = "+MAT[s.m][1].toExponential(1)+" x "+s.l.toFixed(1)+" / "+(s.A*1e-6).toExponential(1)+" = "+eng(R)+" ohm. ";
+  m+=Math.abs(q-1)<0.005?"This is the reference wire.":"Compared with the reference wire, R is x"+eng(q)+".";
+  $("msg").textContent=m;
+  // chart
+  var lo=-4, hi=3, g='', bx=190, bw=520;
+  g+='<text x="10" y="18" font-size="13">R for l = '+s.l.toFixed(1)+' m, A = '+s.A.toFixed(1)+' mm² (log scale)</text>';
+  MAT.forEach(function(mm,i){
+    var r=Rof(i,s.l,s.A), lg=Math.max(lo,Math.min(hi,Math.log10(r))), w=(lg-lo)/(hi-lo)*bw, y=34+i*42;
+    g+='<text x="10" y="'+(y+20)+'" font-size="13" '+(i===s.m?'font-weight="700"':'')+'>'+mm[0]+'</text><rect x="'+bx+'" y="'+y+'" width="'+Math.max(2,w)+'" height="28" rx="4" style="fill:'+(i===s.m?'var(--accent)':'var(--muted)')+'" opacity="'+(i===s.m?1:.55)+'"/><text x="'+(bx+Math.max(2,w)+6)+'" y="'+(y+19)+'" font-size="12">'+eng(r)+' ohm</text>';
+  });
+  [-4,-2,0,2].forEach(function(e){var x=bx+(e-lo)/(hi-lo)*bw; g+='<line x1="'+x+'" y1="30" x2="'+x+'" y2="244" class="ink" stroke-width="0.5" opacity=".4"/><text x="'+(x-10)+'" y="246" font-size="11">1e'+e+'</text>';});
+  $("stage2").innerHTML=g;
+}
+["mat","len","ar"].forEach(function(id){$(id).addEventListener("input",draw);$(id).addEventListener("change",draw);});
+$("stretch").onclick=function(){
+  var l=+$("len").value*2, a=Math.round(+$("ar").value/2);
+  if(l>100||a<1){$("msg").textContent="Cannot stretch further within the slider range. Press Reset or shorten the wire first.";return;}
+  $("len").value=l;$("ar").value=a;draw();
+  $("msg").textContent+=" (Stretched: length x2, area /2, so R is x4 the value just before.)";
+};
+$("cut").onclick=function(){var l=Math.round(+$("len").value/2); $("len").value=Math.max(1,l); draw();};
+$("ref").onclick=function(){var s=state();refR=Rof(s.m,s.l,s.A);draw();};
+$("rst").onclick=function(){$("mat").value="0";$("len").value=10;$("ar").value=10;refR=null;draw();};
+draw();
+quiz([
+ {q:"A wire has resistance 8 ohm. It is stretched uniformly to double its length (volume constant). Its new resistance is...", opts:["16 ohm","32 ohm","8 ohm","4 ohm"], ans:1, why:"Length 2l and area A/2 give R' = rho (2l)/(A/2) = 4R = 32 ohm."},
+ {q:"The resistivity is 1.0 x 10^-6 ohm m. What is R of a wire 2 m long with cross-section 0.5 mm^2?", opts:["0.25 ohm","1 ohm","4 ohm","4 x 10^-6 ohm"], ans:2, why:"R = rho l / A = 1.0e-6 x 2 / 0.5e-6 = 4 ohm (convert mm^2 to m^2 by multiplying by 10^-6)."},
+ {q:"Why are alloys like nichrome used in heating elements while copper is used in connecting wires?", opts:["Alloys have higher resistivity and do not oxidise readily when hot; copper has very low resistivity","Copper melts at a lower temperature than any alloy","Alloys conduct better than copper","Copper has high resistivity so it heats up"], ans:0, why:"A high-resistivity alloy gets hot and resists oxidation; copper's low resistivity wastes little energy in transmission."}
+]);
+
+</script>
+</body>
+</html>

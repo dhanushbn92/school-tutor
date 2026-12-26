@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push a rod with Fleming's rule</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  table.fl{border-collapse:collapse;width:100%;font-size:.88rem}
+  table.fl td,table.fl th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Push a rod with Fleming's rule</h1>
+  <p class="goal" id="goal">Set up the aluminium-rod experiment, switch on the current and see how the force depends on current, field, length, angle and direction.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="stage" class="stage" viewBox="0 0 600 320" role="img" aria-label="Top view of a rod between magnet poles, and a gauge showing the push on the rod"></svg>
+    <div class="ctl">
+      <div><label for="cur">Current I: <span class="readout" id="curv">3</span> A</label><input id="cur" type="range" min="0" max="5" step="1" value="3"></div>
+      <div><label for="fld">Field B: <span class="readout" id="fldv">0.5</span> T</label><input id="fld" type="range" min="0.1" max="1" step="0.1" value="0.5"></div>
+      <div><label for="len">Length of rod in field L: <span class="readout" id="lenv">10</span> cm</label><input id="len" type="range" min="5" max="20" step="5" value="10"></div>
+      <div><label for="ang">Angle between rod and field: <span class="readout" id="angv">90</span>&deg;</label><input id="ang" type="range" min="0" max="90" step="5" value="90"></div>
+    </div>
+    <div class="row">
+      <button id="sw" class="primary" aria-pressed="false">Switch is OFF - press to switch ON</button>
+      <button id="rc">Reverse the current</button>
+      <button id="sp">Swap the magnet's poles</button>
+      <button id="rs">Reset</button>
+    </div>
+    <div class="box">
+      <table class="fl" aria-label="Fleming's left-hand rule summary">
+        <tr><th>Forefinger: Field B</th><td id="tB"></td></tr>
+        <tr><th>Middle finger: Current I</th><td id="tI"></td></tr>
+        <tr><th>Thumb: Force F (thrust)</th><td id="tF"></td></tr>
+        <tr><th>Size of force (illustrative)</th><td id="tM"></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Switch ON with the rod at 90 degrees: it is pushed. Reverse the current and the push reverses; swap the poles and it reverses again.</li>
+      <li>Reverse both the current and the poles together: the force goes back to its first direction.</li>
+      <li>Slide the angle down to 0 degrees: the rod lies along the field and no force acts. At 90 degrees the force is largest.</li>
+      <li>More current, a stronger field or a longer rod in the field all make the force (and the push on the gauge) bigger.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", on=false, sI=1, sB=1; /* sB=+1: N pole on left so B points right (+x) */
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function tx(g,x,y,s,sz,anchor,fill){var t=el("text",{x:x,y:y,"font-size":sz||15,"text-anchor":anchor||"start",fill:fill||"currentColor"},g);t.textContent=s;return t;}
+function head(g,x,y,ang,col,sz){var p=[[sz,0],[-sz*.7,sz*.6],[-sz*.7,-sz*.6]].map(function(v){return (x+v[0]*Math.cos(ang)-v[1]*Math.sin(ang)).toFixed(1)+","+(y+v[0]*Math.sin(ang)+v[1]*Math.cos(ang)).toFixed(1);});el("polygon",{points:p.join(" "),fill:col},g);}
+function draw(){
+  var I=+$("cur").value, B=+$("fld").value, L=+$("len").value, th=+$("ang").value;
+  $("curv").textContent=I;$("fldv").textContent=B.toFixed(1);$("lenv").textContent=L;$("angv").textContent=th;
+  var r=th*Math.PI/180;
+  /* axes: x right (field direction when sB=+1), y toward viewer (up), z down the screen. right-handed */
+  var Bv=[sB*B,0,0], iv=[sI*Math.cos(r),0,sI*Math.sin(r)];
+  var ev=on&&I>0?1:0;
+  var F=cross(iv,Bv); /* direction of I x B */
+  var mag=B*I*(L/100)*Math.sin(r)*ev, fy=F[1];
+  var g=$("stage"); g.innerHTML=""; var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e";
+  /* poles */
+  var leftN=sB>0;
+  el("rect",{x:20,y:60,width:90,height:170,rx:6,fill:leftN?"#b42318":"#2563eb"},g); el("rect",{x:490,y:60,width:90,height:170,rx:6,fill:leftN?"#2563eb":"#b42318"},g);
+  tx(g,65,155,leftN?"N":"S",38,"middle","#fff");tx(g,535,155,leftN?"S":"N",38,"middle","#fff");
+  /* field arrows */
+  [90,145,200].forEach(function(y){el("line",{x1:116,y1:y,x2:484,y2:y,stroke:"#5b6b7d","stroke-width":1.5,"stroke-dasharray":"6 4"},g);
+    head(g,sB>0?484:116,y,sB>0?0:Math.PI,"#5b6b7d",8);});
+  tx(g,300,50,"Top view: field B runs from N to S",14,"middle",ink);
+  /* rod: centre at (300,145), screen direction (cos r, sin r) */
+  var half=L*4.5, cxr=300, cyr=145, dx=half*Math.cos(r)*sI, dy=half*Math.sin(r)*sI;
+  /* A end = start, B end = arrow tip: current flows along iv direction (sI included) */
+  var x1=cxr-dx,y1=cyr-dy,x2=cxr+dx,y2=cyr+dy;
+  el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:"#9aa7b5","stroke-width":12,"stroke-linecap":"round"},g);
+  el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:"#14202e","stroke-width":2,"stroke-opacity":.5},g);
+  if(I>0&&on) head(g,cxr+dx*0.2,cyr+dy*0.2,Math.atan2(dy,dx),"#d97706",14);
+  tx(g,300,305,I>0&&on?"Orange arrow: direction of current in the rod":"Switch is OFF or current is 0 - no current in the rod",13,"middle",ink);
+  /* push gauge on right panel (small) */
+  var gx=300, off=Math.max(-1,Math.min(1,fy*Math.min(1,mag/0.12)));
+  el("rect",{x:230,y:238,width:140,height:34,rx:6,fill:"none",stroke:ink,"stroke-opacity":.35},g);
+  el("circle",{cx:300+0,cy:255,r:9,fill:"#9aa7b5",stroke:ink},g);
+  if(ev&&mag>0&&fy!==0){
+    var up=fy>0; el("line",{x1:300,y1:252,x2:300,y2:up?224:286,stroke:"#16803c","stroke-width":4},g);
+    head(g,300,up?224:286,up?-Math.PI/2:Math.PI/2,"#16803c",10);
+    tx(g,320,up?232:292,up?"pushed UP (towards you)":"pushed DOWN (away from you)",13,"start",ink);
+  }
+  /* summary table */
+  $("tB").textContent=sB>0?"to the right (N pole on the left, S pole on the right)":"to the left (N pole on the right, S pole on the left)";
+  var cd=Math.abs(Math.sin(r))<1e-9?(sI>0?"to the right (along the field)":"to the left (along the field)"):"along the rod, in the direction of the orange arrow";
+  $("tI").textContent=I===0||!on?"none - switch off or current is 0":cd+" (angle "+th+"° to the field)";
+  var ft=!ev?"no force (no current flowing)":(Math.abs(F[1])<1e-9?"zero - the rod lies along the field":(F[1]>0?"UP, out of the page towards you":"DOWN, into the page away from you"));
+  $("tF").textContent=ft;
+  $("tM").textContent=ev?("F = B x I x L x sin(angle) = "+B.toFixed(1)+" x "+I+" x "+(L/100).toFixed(2)+" x "+Math.sin(r).toFixed(2)+" = "+mag.toFixed(3)+" N"):"0 N";
+  $("sw").textContent=on?"Switch is ON - press to switch OFF":"Switch is OFF - press to switch ON"; $("sw").setAttribute("aria-pressed",on);
+}
+["cur","fld","len","ang"].forEach(function(i){$(i).addEventListener("input",draw);});
+$("sw").onclick=function(){on=!on;draw();};
+$("rc").onclick=function(){sI=-sI;draw();};
+$("sp").onclick=function(){sB=-sB;draw();};
+$("rs").onclick=function(){on=false;sI=1;sB=1;$("cur").value=3;$("fld").value=0.5;$("len").value=10;$("ang").value=90;draw();};
+draw();
+quiz([
+  {q:"The rod is placed along the direction of the magnetic field and the switch is on. What happens?", opts:["It is pushed with maximum force","No force acts on it","It is pushed with half the maximum force","It is pulled towards the S pole"], ans:1, why:"F is proportional to sin of the angle between current and field; at 0 degrees the force is zero."},
+  {q:"You reverse only the direction of the current. The force on the rod...", opts:["stays the same","becomes zero","reverses direction","doubles"], ans:2, why:"Force direction depends on both field and current directions; reversing one of them reverses the force."},
+  {q:"A proton moves north in a field pointing vertically downward. Using the left-hand rule, it is deflected towards...", opts:["East","West","Up","It is not deflected"], ans:1, why:"Moving proton = conventional current to the north; field down; the left-hand rule gives a force to the west."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be Mij's keeper</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.opt2{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0}
+.opt2.bad{background:var(--badbg);border-color:var(--bad)}
+.sit{font-size:.92rem;margin:6px 0 8px}
+.log{list-style:none;padding:0;margin:8px 0 0}
+.log li{border-left:4px solid var(--accent);padding:4px 8px;margin:4px 0;font-size:.85rem;background:var(--bg)}
+.bar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Be Mij's keeper</h1>
+<p class="goal" id="goal">Make four decisions as Gavin Maxwell and see why patience, observation and humour build trust with a wild animal.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 6px;font-size:.9rem">You are Gavin Maxwell, keeper of a young wild otter. Make four decisions. A wrong choice shows its cost, then you try again. Watch the trust bar (illustrative).</p>
+<div>Trust between Mij and Maxwell: <span class="readout" id="tv">0</span>%</div>
+<div class="bar" aria-hidden="true"><i id="tb"></i></div>
+<div id="st"></div>
+<ul class="log" id="log" aria-live="polite"></ul>
+<div class="row"><button id="rst">Start again</button></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Good decisions raise the trust bar; each wrong choice costs a little and explains why.</li><li>Every good decision follows what the chapter shows Maxwell doing.</li><li>The log at the bottom becomes a short summary of how he treats Mij.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var R=[
+{s:"Decision 1. During the flight Mij gets out of his box. Other passengers are nearby. What do you do?",
+ o:[["Shout at him and punish him.",false,"Maxwell does not punish or shout; fear would only make a frightened cub worse."],
+    ["Stay calm, handle him patiently and gently, and get him back without alarming people.",true,"This is Maxwell's way: patience and gentle firmness."],
+    ["Pretend nothing happened and leave him loose.",false,"A loose, anxious otter on a flight is a real worry; the keeper stays responsible."],
+    ["Hand him to a stranger.",false,"Maxwell keeps the care of Mij himself; the bond depends on it."]],
+ log:"Handled the escape calmly, without shouting or punishment.", up:25},
+{s:"Decision 2. Mij is restless and upset in the box. How do you read his behaviour?",
+ o:[["He is simply naughty.",false,"That ignores what the writer observes: Mij's moods change quickly when he is shut in."],
+    ["Watch him closely: being confined in a dark box with strange noises and smells makes him anxious.",true,"A good keeper studies the animal's behaviour and needs before judging it."],
+    ["Shut the lid tighter so he stops.",false,"More confinement is the cause of the trouble, not the cure."],
+    ["Decide he is a pet dog and treat him like one.",false,"Mij is a wild otter cub from the marshes of Iraq, not a dog or a cat."]],
+ log:"Read the restlessness as fear of confinement.", up:25},
+{s:"Decision 3. In his new home Mij finds the bath, splashes, and the floor floods. What now?",
+ o:[["Scold him and ban water.",false,"A water animal needs water; banning it would go against his nature."],
+    ["See that water is his natural element, accept the mess with humour, and give him play in water.",true,"Joy in the bath showed what he needs; the household accepts some mess."],
+    ["Give him away.",false,"The piece shows a bond growing, not a keeper who gives up."],
+    ["Pretend he does not like water.",false,"He clearly loves it; that would ignore what you observed."]],
+ log:"Accepted the flooded floor and gave him water to play in.", up:25},
+{s:"Decision 4. Mij pushes a ball with his paws and expects you to take part. What do you do?",
+ o:[["Join in with affection and a sense of humour.",true,"He plays like a young child and expects people to join in; Maxwell responds with affection."],
+    ["Take the ball away because pets should not play.",false,"Play is part of his nature, and Maxwell respects that."],
+    ["Ignore him completely.",false,"Trust grows when the keeper responds to the animal's feelings."],
+    ["Laugh at him unkindly.",false,"The humour in the piece is affectionate, never cruel."]],
+ log:"Played with him, with affection and humour.", up:25}
+];
+var r=0,good=0,tries=0,trust=0;
+function setT(){ $("tv").textContent=trust; $("tb").style.width=trust+"%"; }
+function show(){
+  var h=$("st"); h.innerHTML="";
+  if(r>=R.length){var d=document.createElement("div"); d.className="fb ok"; d.style.fontSize=".95rem"; d.textContent="Bond built: "+good+" of "+R.length+" decisions right on the first try. Maxwell watches, adapts and gives Mij what he needs, so trust grows from patience, not force."; h.appendChild(d); return;}
+  var p=document.createElement("p"); p.className="sit"; p.textContent=R[r].s; h.appendChild(p);
+  R[r].o.forEach(function(o,i){var b=document.createElement("button"); b.className="opt2"; b.textContent=o[0]; b.onclick=function(){pick(i,b);}; h.appendChild(b);});
+  var f=document.createElement("div"); f.className="fb"; f.id="fbk"; f.setAttribute("aria-live","polite"); h.appendChild(f);
+}
+function pick(i,b){
+  var o=R[r].o[i], f=$("fbk");
+  if(o[1]){
+    if(tries===0) good++; f.className="fb ok"; f.textContent="Good decision. "+o[2];
+    var li=document.createElement("li"); li.textContent=R[r].log; $("log").appendChild(li);
+    trust=Math.min(100,trust+R[r].up); setT(); r++; tries=0; setTimeout(show,900);
+  } else {tries++; b.classList.add("bad"); b.disabled=true; f.className="fb no"; f.textContent="Think again. "+o[2]; trust=Math.max(0,trust-5); setT();}
+}
+$("rst").onclick=function(){r=0;good=0;tries=0;trust=0;$("log").innerHTML="";setT();show();};
+setT(); show();
+
+quiz([{"q": "Which words best describe Maxwell as Mij's keeper?", "opts": ["Cruel and careless", "Patient, observant, affectionate and humorous", "Frightened and silent", "Bored and distant"], "ans": 1, "why": "He studies the animal, adapts to its needs and treats it with respect."}, {"q": "How does trust grow between Maxwell and Mij?", "opts": ["Through force and punishment", "Through patience and understanding of the animal's nature", "By keeping Mij shut in the box", "By ignoring his needs"], "ans": 1, "why": "The theme is a bond built through patience and understanding, not force."}, {"q": "What do the flooded floors show about keeping a wild creature?", "opts": ["It should never be kept", "The household must accept some mess as the price of respecting the animal's nature", "Otters hate baths", "Mess is the writer's fault"], "ans": 1, "why": "Maxwell laughs at the chaos but accepts it; the wild and human worlds need care to fit together."}]);
+</script>
+</body>
+</html>

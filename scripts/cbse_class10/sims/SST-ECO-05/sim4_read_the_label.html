@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the label</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.svg{max-width:440px;margin:0 auto}
+.lab{display:grid;gap:6px;margin:8px 0}
+.lab .r{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center}
+.lab select{font:inherit;min-height:40px;max-width:100%}
+.lab .fb{grid-column:1 / span 2}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:end}
+.ctl label{display:flex;justify-content:space-between}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.note{font-size:.85rem;color:var(--muted)}
+.pn{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the label</h1>
+  <p class="goal" id="goal">Label the printed marks on a honey jar and compute the date of expiry to judge whether a pack can still be sold.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Part A. A jar of honey from a made-up brand. Read what is printed at each numbered pin and say what it shows.</p>
+    <svg id="jar" class="stage svg" viewBox="0 0 400 340" role="img" aria-label="A honey jar label with six numbered pins"></svg>
+    <div class="lab" id="lab"></div>
+    <p class="note">Part B. Work out the date of expiry and decide whether a shop may still sell the pack (dates are illustrative; the pack is made on the 1st).</p>
+    <div class="grid2">
+      <div class="ctl"><label for="mm">Month of manufacture (1st of the month)</label><select id="mm" style="font:inherit;min-height:40px"></select></div>
+      <div class="ctl"><label for="life">Shelf life <span class="readout" id="lifeV"></span></label><input id="life" type="range" min="1" max="12" step="1" value="6"></div>
+      <div class="ctl"><label for="sm">Month of sale</label><select id="sm" style="font:inherit;min-height:40px"></select></div>
+      <div class="ctl"><label for="sd">Day of sale <span class="readout" id="sdV"></span></label><input id="sd" type="range" min="1" max="28" step="1" value="5"></div>
+    </div>
+    <div class="out" id="exp" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="reset">Reset</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each pin's choice explains what that mark or line tells a buyer; the Agmark badge grades farm produce and the licence number shows food safety approval.</li>
+      <li>Part B adds the shelf life to the date of manufacture: 1 March plus 6 months gives 1 September, as in the chapter.</li>
+      <li>Move the sale date past the expiry date: the verdict changes to 'expired', which breaks the right to safety and to be informed.</li>
+      <li>Marks can be forged, so the label alone is not enough: check the number and buy from a reliable seller.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var PINS=[
+ {x:70,y:118,ans:"agmark",say:"Round badge with 'AGMARK' and a grade",why:"Agmark is the certification mark for agricultural commodities such as honey; it shows the produce is graded as claimed."},
+ {x:300,y:120,ans:"licence",say:"'Lic. No.' followed by a long number",why:"A food safety licence number (FSSAI) shows the packaged food is made under the food safety law."},
+ {x:300,y:170,ans:"mrp",say:"'Rs 280 incl. all taxes'",why:"The maximum retail price: a seller may not charge more than this."},
+ {x:70,y:200,ans:"mfg",say:"'Packed: 01 March'",why:"The date of manufacture tells how old the pack is."},
+ {x:300,y:220,ans:"exp",say:"'Use before: 01 September'",why:"The date of expiry: after this the pack is unsafe to sell or use."},
+ {x:70,y:255,ans:"ing",say:"'Honey 100%'",why:"The ingredients line tells what the product contains, so a buyer can spot adulteration or an allergen."}
+];
+var OPT=[["agmark","Agmark (quality grade for farm produce)"],["licence","Food safety licence number"],["mrp","MRP (maximum retail price)"],["mfg","Date of manufacture"],["exp","Date of expiry"],["ing","Ingredients"]];
+var done={};
+function drawJar(){
+  var s="<rect x='30' y='20' width='340' height='300' rx='28' fill='none' stroke='currentColor' stroke-width='3'/><rect x='110' y='6' width='180' height='22' rx='6' fill='#b45309'/>";
+  s+="<rect x='46' y='70' width='308' height='230' rx='10' fill='#fde68a' opacity='.55'/><text x='200' y='60' text-anchor='middle' font-size='22' font-weight='700' fill='currentColor'>Sunhill Honey</text>";
+  s+="<circle cx='70' cy='118' r='26' fill='#fff' stroke='#16803c' stroke-width='3'/><text x='70' y='115' text-anchor='middle' font-size='9' font-weight='700' fill='#16803c'>AGMARK</text><text x='70' y='127' text-anchor='middle' font-size='9' fill='#16803c'>Grade A</text>";
+  s+="<text x='134' y='123' font-size='15' fill='currentColor'>Lic. No. 1000 0000 0000 00</text>";
+  s+="<text x='134' y='175' font-size='15' fill='currentColor'>Rs 280 incl. all taxes</text>";
+  s+="<text x='134' y='205' font-size='15' fill='currentColor'>Packed: 01 March</text>";
+  s+="<text x='134' y='238' font-size='15' fill='currentColor'>Use before: 01 September</text>";
+  s+="<text x='134' y='275' font-size='15' fill='currentColor'>Honey 100%</text>";
+  var ys=[118,123,175,205,238,275];
+  PINS.forEach(function(p,i){
+    var cy=[100,123,170,200,220,255][i], cx=[28+6,108,108,108,108,108][i];
+    cx=(i===0)?100:100; cy=[100,123,170,200,220,255][i];
+    var ok=!!done[i];
+    s+="<circle cx='"+(i===0?36:110)+"' cy='"+(i===0?96:(ys[i]-5))+"' r='12' fill='"+(ok?"#16803c":"#2563eb")+"'/><text x='"+(i===0?36:110)+"' y='"+((i===0?96:(ys[i]-5))+5)+"' text-anchor='middle' font-size='14' font-weight='700' fill='#fff'>"+(ok?"\u2713":(i+1))+"</text>";
+  });
+  $("jar").innerHTML=s;
+}
+function buildLab(){
+  var h=$("lab"); h.innerHTML="";
+  PINS.forEach(function(p,i){
+    var r=document.createElement("div"); r.className="r";
+    var id="pin"+i;
+    r.innerHTML="<span class='pn'>"+(i+1)+"</span>";
+    var box=document.createElement("div");
+    var lab=document.createElement("label"); lab.setAttribute("for",id); lab.textContent="Pin "+(i+1)+" shows: "+p.say; box.appendChild(lab); box.appendChild(document.createElement("br"));
+    var sel=document.createElement("select"); sel.id=id;
+    var o0=document.createElement("option"); o0.value=""; o0.textContent="What is it?"; sel.appendChild(o0);
+    OPT.forEach(function(o){var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; sel.appendChild(op);});
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    sel.onchange=function(){
+      if(!sel.value){fb.textContent="";fb.className="fb";delete done[i];drawJar();return;}
+      if(sel.value===p.ans){fb.className="fb ok";fb.textContent="Correct. "+p.why;done[i]=true;}
+      else{fb.className="fb no";fb.textContent="Not this one. "+p.why;delete done[i];}
+      drawJar();
+    };
+    box.appendChild(sel); box.appendChild(fb); r.appendChild(box); h.appendChild(r);
+  });
+}
+var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fill(id,sel){var s=$(id); MON.forEach(function(m,i){var o=document.createElement("option"); o.value=i; o.textContent=m; s.appendChild(o);}); s.value=sel;}
+fill("mm",2); fill("sm",8);
+function dstr(d){return d.getUTCDate()+" "+MON[d.getUTCMonth()]+" "+d.getUTCFullYear();}
+function calc(){
+  var life=+$("life").value, mm=+$("mm").value, sm=+$("sm").value, sd=+$("sd").value;
+  $("lifeV").textContent=life+" months"; $("sdV").textContent=sd;
+  var mfg=new Date(Date.UTC(2025,mm,1)), expd=new Date(Date.UTC(2025,mm+life,1)), sale=new Date(Date.UTC(2025,sm,sd));
+  var diff=Math.round((sale-expd)/86400000), txt;
+  if(diff>=0) txt="<b>Expired.</b> The pack is on sale "+diff+" day"+(diff===1?"":"s")+" after its expiry date. Selling it violates the right to safety and to be informed.";
+  else txt="<b>Within date.</b> "+(-diff)+" day"+(diff===-1?"":"s")+" remain before expiry.";
+  $("exp").innerHTML="<div>Manufactured: "+dstr(mfg)+"</div><div>Expiry = "+dstr(mfg)+" + "+life+" months = <b>"+dstr(expd)+"</b></div><div>Sale date: "+dstr(sale)+"</div><div>"+txt+"</div>";
+}
+["mm","life","sm","sd"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc);});
+$("reset").onclick=function(){$("mm").value=2;$("life").value=6;$("sm").value=8;$("sd").value=5;done={};buildLab();drawJar();calc();};
+buildLab(); drawJar(); calc();
+
+quiz([
+ {q:"Which mark certifies the quality grade of agricultural produce such as honey, pulses or spices?", opts:["Hallmark","Agmark","ISI mark","ISO"], ans:1, why:"Agmark grades agricultural commodities; the Hallmark is for gold and ISI for industrial and consumer products."},
+ {q:"A juice is made on 1 March with a shelf life of 6 months. A shop sells it on 5 September. What follows?", opts:["It is fresh until October","It expired on 1 September, so selling it is wrong","It never expires","Only the MRP matters"], ans:1, why:"1 March + 6 months = 1 September; selling on 5 September means selling an expired product."},
+ {q:"Why should you keep the bill and warranty card as well as checking marks?", opts:["Marks can be forged and the bill is proof if you must complain","Bills make goods cheaper","Warranty cards replace the MRP","They are needed only by the shop"], ans:0, why:"Certification does not remove the need for care; the bill and warranty card are evidence in a complaint."}
+]);
+</script>
+</body>
+</html>

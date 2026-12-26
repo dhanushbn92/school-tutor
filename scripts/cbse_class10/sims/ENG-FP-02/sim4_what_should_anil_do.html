@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What should Anil do, and why?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">What should Anil do, and why?</h1>
+  <p class="goal" id="goal">Decide as Anil at four moments and see how trust, patience and silence shape Hari.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span class="tag" id="prog"></span></div>
+    <p><b id="rolet"></b></p><p id="sit"></p>
+    <div id="ch" class="opts"></div>
+    <p class="msg" id="m" aria-live="polite"></p>
+    <div class="row"><button id="nx" style="display:none" class="primary">Next moment</button><button id="rst">Start again</button></div>
+    <div id="sum" class="msg"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Each choice shows a consequence that follows the story's facts, with a verdict: wise, understandable or unwise.</li><li>Anil's trust is not foolish: treating Hari as someone who can be good makes it easier for Hari to become good.</li><li>His silence about the theft does more than punishment could: it gives a second chance and lets conscience finish the work.</li><li>Compare your choices with what Anil actually does in the story.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var SC=[
+ {s:"Hari's meal, cooked after his claim that he could cook, is so bad that it is thrown to the stray dogs. You are Anil. What do you do?",
+  o:[{t:"Send Hari away for lying.",v:"unwise",c:"Hari would return to a life of cheating people; Anil in the story does not drive him away."},
+     {t:"Laugh it off and teach him to cook properly.",v:"wise",c:"This is what Anil does. It shows patience and humour and gives Hari a first experience of someone treating a failure kindly."},
+     {t:"Scold him at length, then let him stay.",v:"understandable",c:"Understandable after a lie, but the story's Anil is not angry for long, and kindness works better on a boy who has never been trusted."}]},
+ {s:"Hari has been with you a while and you have been teaching him to write his own name. You have just sold some writing. What do you do with the money?",
+  o:[{t:"Keep trusting him: hide it under the mattress as usual and go on with the lessons.",v:"understandable",c:"This is what Anil does. It is a real risk (Hari steals it), yet the trust is what later turns Hari back. Trust works as a gift, not a guarantee."},
+     {t:"Lock Hari out of the room and stop the lessons.",v:"unwise",c:"Showing distrust confirms what Hari has always known from people and removes the very thing that can change him."},
+     {t:"Give Hari all the money to test him.",v:"unwise",c:"This is careless, not wise trust; nothing in the story shows Anil doing such a thing."}]},
+ {s:"In the morning you find the money back under the mattress. You are making tea and Hari comes in. What do you do?",
+  o:[{t:"Say nothing about the theft, give him a fifty-rupee note towards his wages and tell him you will start whole sentences today.",v:"wise",c:"This is Anil's choice. Hari understands that Anil knows and forgives, which gives him a second chance without words."},
+     {t:"Demand an explanation and a promise never to do it again.",v:"understandable",c:"Honest, but it would make Hari defensive. In the story, the silence works because Hari is left to face his own conscience."},
+     {t:"Hand him over and be done with it.",v:"unwise",c:"Punishment would end the chance of reform; Anil's trust, unbroken even by the theft, did what punishment could not."}]},
+ {s:"Looking back: was Anil right to say nothing at all about the theft?",
+  o:[{t:"Yes. The silence forgives and trusts, and Hari's own conscience does the rest.",v:"wise",c:"The forgiveness is more powerful because it is unspoken, and it matches the story's belief in second chances."},
+     {t:"No. A thief must be told clearly that stealing is wrong.",v:"understandable",c:"Honesty about wrongdoing matters, but Hari already knew; he returned the money himself. Anil's silence is a wise reading of this boy."},
+     {t:"It does not matter what Anil does.",v:"unwise",c:"What Anil does matters greatly: his trust, patience and silence are the main influence on Hari."}]}
+];
+var i=0, tally={wise:0,understandable:0,unwise:0};
+function show(){
+  var s=SC[i]; $("prog").textContent="Moment "+(i+1)+" of "+SC.length; $("rolet").textContent="You are Anil"; $("sit").textContent=s.s;
+  var h=$("ch"); h.innerHTML=""; $("m").textContent=""; $("m").className="msg"; $("nx").style.display="none"; h.setAttribute("data-done","");
+  s.o.forEach(function(o){ var b=document.createElement("button"); b.className="opt"; b.textContent=o.t;
+    b.onclick=function(){ if(h.getAttribute("data-done")) return; h.setAttribute("data-done","1"); tally[o.v]++;
+      if(o.v==="wise")b.classList.add("right");else if(o.v==="unwise")b.classList.add("wrong");else b.style.outline="3px solid var(--warn)";
+      $("m").className="msg "+(o.v==="wise"?"ok":(o.v==="unwise"?"no":"")); $("m").textContent="Verdict: "+o.v+". "+o.c; $("nx").style.display="inline-block"; $("nx").textContent=(i<SC.length-1)?"Next moment":"See summary"; };
+    h.appendChild(b);});
+}
+$("nx").onclick=function(){ if(i<SC.length-1){i++;show();} else { $("sum").className="msg ok"; $("sum").textContent="Summary: "+tally.wise+" wise, "+tally.understandable+" understandable, "+tally.unwise+" unwise choices. Kindness and trust can turn a thief into an honest person."; $("nx").style.display="none"; } };
+$("rst").onclick=function(){i=0;tally={wise:0,understandable:0,unwise:0};$("sum").textContent="";show();};
+show();
+
+quiz([{"q": "Why does Anil's trust work on Hari?", "opts": ["It is foolish and Hari takes advantage", "By treating Hari as someone who can be good, he makes it easier for Hari to become good", "Hari fears him", "Anil pays him a salary"], "ans": 1, "why": "Anil's trust is not foolish; it gives Hari a picture of himself as better than a thief."}, {"q": "What does Anil's silence the next morning tell us?", "opts": ["He did not notice", "He knew what happened, understood that the money was returned, and chose to forgive", "He plans to punish Hari", "He will send him away"], "ans": 1, "why": "Silence is his way of giving a second chance."}, {"q": "Which quality is shown when Anil takes the failed meal in good humour?", "opts": ["Anger", "Patience and humour", "Greed", "Fear"], "ans": 1, "why": "He is not angry for long and teaches Hari to cook properly."}]);
+</script>
+</body>
+</html>

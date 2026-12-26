@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>गाँव का फ़ैसला : फसल की सीख</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">गाँव का फ़ैसला : फसल की सीख</h1>
+  <p class="goal" id="goal">पाँच स्थितियों में फ़ैसला लेकर देखिए कि ‘फसल’ की श्रम-गौरव, प्रकृति-प्रेम और सामूहिकता की सीख कैसे लागू होती है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 8px;font-size:.9rem">आप एक गाँव के विद्यार्थी हैं। पाँच स्थितियों में अपना फ़ैसला चुनिए; हर फ़ैसले का असर तीन पैमानों पर दिखेगा, जो ‘फसल’ कविता के संदेश से जुड़े हैं।</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:8px" id="meters"></div>
+    <div id="scn"></div>
+    <div id="out" class="note" aria-live="polite" style="display:none"></div>
+    <div class="row" style="margin-top:8px"><button id="nxt" class="primary" style="display:none">अगली स्थिति →</button><button id="reset">फिर से खेलें</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>तीनों पैमाने (श्रम, प्रकृति, सामूहिकता) हर फ़ैसले के बाद ऊपर-नीचे होते हैं।</li>
+      <li>एक ही विकल्प किसी पैमाने को बढ़ाता है और किसी को घटा सकता है; कारण नीचे लिखा आता है।</li>
+      <li>अंत में कुल अंक बताते हैं कि आपके फ़ैसले कविता के संदेश के कितने निकट थे।</li>
+      <li>‘फिर से खेलें’ दबाकर दूसरे विकल्प आज़माइए और असर की तुलना कीजिए।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var M=["श्रम का सम्मान","प्रकृति के प्रति संवेदना","सामूहिकता"];
+var S=[
+ {t:"स्थिति १: थाली में बचा अन्न",d:"भोजन के बाद आपकी थाली में आधा अन्न बच गया है, और आपको कचरे के डिब्बे के पास जाना है।",
+  c:[["थाली का बचा अन्न फेंक देना","अन्न के पीछे करोड़ों हाथों का श्रम और प्रकृति की देन है; उसे बर्बाद करना दोनों का निरादर है।",[-2,-1,0]],
+     ["आगे से उतना ही परोसना जितना खा सकें, और बचे अन्न का सही उपयोग करना","कविता की सीख यही है कि अन्न की बर्बादी न हो: थाली तक पहुँचा अन्न असंख्य लोगों के परिश्रम का फल है।",[2,1,0]],
+     ["कहना कि पैसे दिए हैं तो फेंकने का हक़ है","अन्न की कीमत केवल पैसों से नहीं, मेहनत और प्रकृति से तय होती है। यह सोच कविता के विपरीत है।",[-2,-1,-1]]]},
+ {t:"स्थिति २: कटाई का दिन",d:"खेत में कटाई चल रही है। मज़दूर कड़ी धूप में थके हुए हैं।",
+  c:[["उनके काम को हल्का मानकर अनदेखा करना","कविता श्रम को ‘गरिमा’ और ‘महिमा’ कहती है। अनदेखी करना श्रमिकों का अपमान है।",[-2,0,-1]],
+     ["पानी-छाया का इंतज़ाम करना और धन्यवाद कहना","हर हाथ का थोड़ा-थोड़ा योगदान है; आभार और सहायता श्रम-गौरव की भावना को निभाती है।",[2,0,1]],
+     ["अपने काम में लगे रहना, दूसरों से कोई मतलब नहीं रखना","यह अपमान तो नहीं, पर कविता की सामूहिकता की भावना के अनुकूल भी नहीं है।",[0,0,-1]]]},
+ {t:"स्थिति ३: नल खुला है",d:"खेत के पास का नल खुला पड़ा है और पानी बह रहा है।",
+  c:[["नल बंद कर देना और बाकी को भी बताना","कवि पानी को जादू कहता है: बीज को अंकुर और पौधा बनाने वाला प्राकृतिक नियम। उसे बचाना कृतज्ञता है।",[0,2,1]],
+     ["सोचना कि नदियाँ अनगिनत हैं, बहने दो","फसल अनेक नदियों के जल से बनती है, पर संसाधन सीमित हैं: लापरवाही प्रकृति के प्रति संवेदना के विपरीत है।",[0,-2,0]],
+     ["बंद तो करना, पर चुपचाप चले जाना","पानी बच गया, यह अच्छा है; पर बाकी लोगों को जोड़ने से सामूहिक प्रभाव और बढ़ता।",[0,1,0]]]},
+ {t:"स्थिति ४: अलग-अलग मिट्टी",d:"आपके गाँव की मिट्टी पड़ोसी गाँव से अलग रंग और गुण की है। पड़ोसी की फसल दूसरी होती है।",
+  c:[["जिज्ञासा से सीखना कि मिट्टी के गुण से अलग फसलें क्यों होती हैं","कविता कहती है कि अलग रंग और स्वभाव की मिट्टियाँ अलग फसलों को जन्म देती हैं; यह विविधता का सम्मान है।",[1,2,1]],
+     ["अपने गाँव की मिट्टी को ही सबसे अच्छा बताना","हर मिट्टी का अपना गुण-धर्म है; किसी को तुच्छ मानना कविता की दृष्टि नहीं है।",[0,-1,-1]],
+     ["इस पर ध्यान ही नहीं देना","यह चूक नुकसानदेह तो नहीं, पर सीखने का अवसर खो देती है।",[0,0,0]]]},
+ {t:"स्थिति ५: सामूहिक काम",d:"गाँव के खेतों की सफ़ाई के लिए सब मिलकर काम करने वाले हैं। आपको भी बुलाया गया है।",
+  c:[["साथ जाकर काम में हाथ बँटाना","‘करोड़ों हाथों के स्पर्श’ का अर्थ ही सहयोग है: एक-एक हाथ मिलकर बड़ा फल देता है।",[1,1,2]],
+     ["कहना कि एक हाथ से कुछ नहीं होता","कविता ठीक इसके उलट कहती है कि हर हाथ का थोड़ा-थोड़ा योगदान मिलकर फसल बनाता है।",[-1,0,-2]],
+     ["सिर्फ़ फोटो खींचकर लौट आना","दिखावा श्रम का स्थान नहीं ले सकता; कविता श्रम के गौरव की बात करती है।",[-1,0,-1]]]}];
+var idx=0, sc=[0,0,0], answered=false;
+function meters(){
+  var h=$("meters"); h.innerHTML="";
+  M.forEach(function(n,i){
+    var v=Math.max(-6,Math.min(10,sc[i])), pct=Math.round((v+6)/16*100);
+    var d=document.createElement("div"); d.innerHTML='<label>'+n+': <b class="readout">'+sc[i]+'</b></label><div class="bar" role="img" aria-label="'+n+' '+sc[i]+'"><i style="width:'+pct+'%"></i></div>';
+    h.appendChild(d);
+  });
+}
+function show(){
+  answered=false; var s=S[idx], box=$("scn"); box.innerHTML="";
+  var t=document.createElement("div"); t.innerHTML="<b>"+s.t+"</b><p style='margin:4px 0 8px'>"+s.d+"</p>"; box.appendChild(t);
+  var g=document.createElement("div"); g.className="grid";
+  s.c.forEach(function(c,k){var b=document.createElement("button"); b.className="opt"; b.style.textAlign="left"; b.textContent=c[0]; b.onclick=function(){choose(k);}; g.appendChild(b);});
+  box.appendChild(g); $("out").style.display="none"; $("nxt").style.display="none"; meters();
+}
+function choose(k){
+  if(answered) return; answered=true; var c=S[idx].c[k], o=$("out");
+  for(var i=0;i<3;i++) sc[i]+=c[2][i];
+  o.style.display="block"; var good=c[2][0]+c[2][1]+c[2][2]>=3; o.className="note"+(c[2][0]+c[2][1]+c[2][2]<=0?" bad":""); o.textContent=c[1];
+  Array.prototype.forEach.call($("scn").querySelectorAll("button"),function(b,i){b.disabled=true; if(i===k) b.classList.add("sel");});
+  meters();
+  if(idx<S.length-1){$("nxt").style.display="inline-block";}
+  else{var tot=sc[0]+sc[1]+sc[2]; o.textContent+=" — सारांश: कुल अंक "+tot+". "+(tot>=14?"आपने श्रम, प्रकृति और सहयोग, तीनों का आदर किया: यही ‘फसल’ का संदेश है।":(tot>=6?"आपके अधिकतर फ़ैसले संवेदनशील रहे; कुछ जगह और सोचना बाकी है।":"कई फ़ैसलों में श्रम या प्रकृति की अनदेखी हुई; फिर खेलकर अलग विकल्प आज़माइए."));}
+}
+$("nxt").onclick=function(){idx++; show();};
+$("reset").onclick=function(){idx=0; sc=[0,0,0]; show();};
+show();
+
+quiz([{q: "‘फसल’ कविता का श्रम-गौरव से जुड़ा मुख्य संदेश क्या है?", opts: ["केवल बड़े किसान ही सम्मान के योग्य हैं", "अनगिनत मेहनतकश हाथों का श्रम आदरणीय है", "श्रम के बिना भी अन्न उग सकता है", "मशीन ही एकमात्र समाधान है"], ans: 1, why: "कवि ‘गरिमा’ और ‘महिमा’ जैसे शब्दों से करोड़ों हाथों के श्रम को सम्मान देता है।"}, {q: "कविता की ‘एक नहीं, दो नहीं’ जैसी बार-बार आने वाली शैली से क्या प्रभाव पड़ता है?", opts: ["संख्या की विशालता का बोध और कथन में बल", "कविता छोटी हो जाती है", "तुकबंदी का नियम पूरा होता है", "पाठक भ्रमित होता है"], ans: 0, why: "पुनरुक्ति से योगदान देने वाले तत्वों और लोगों की गिनती से परे विशालता दिखती है।"}, {q: "‘हवा की थिरकन’ में कौन-सा अलंकार है?", opts: ["अनुप्रास", "मानवीकरण", "विरोधाभास", "यमक"], ans: 1, why: "हवा को नर्तक की तरह थिरकता दिखाया गया है, यानी निर्जीव पर मानव-क्रिया का आरोप: मानवीकरण।"}]);
+</script>
+</body>
+</html>

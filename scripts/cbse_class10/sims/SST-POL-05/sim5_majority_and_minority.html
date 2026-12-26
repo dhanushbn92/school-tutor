@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Majority and minority</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .ms{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:8px 0}
+  .opt2{display:block;width:100%;text-align:left;margin-top:6px;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Majority and minority</h1>
+<p class="goal" id="goal">Decide for the majority community of an invented country and see how treating the minority fairly or unfairly changes unity.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p class="note">Invented country: Eastland. The Valley community is the majority; the Hill community is the minority. Scores are illustrative.</p>
+<div class="ms" id="ms"></div>
+<div class="box" id="stage" aria-live="polite"></div>
+<div class="row" style="margin-top:8px"><button id="rs">Start again</button></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>Three meters: the Hill community's trust, the country's unity, and the Hill community's real chance to become a majority or share power.</li>
+<li>Working with the minority raises all three; majority domination feels easy but lowers them.</li>
+<li>The final text links your choices to the chapter: today's minority must have a real chance to be part of a future majority.</li>
+<li>Run it again with the other choices and compare the outcomes.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var R=[
+{q:"Round 1. Both communities speak different languages. The Valley majority can pass a law making only its language official. What do you do?",
+ o:[{t:"Pass the law, since the majority is larger",d:[-25,-20,-15],r:"The minority feels excluded and its trust falls. Majority rule used as a licence to dominate puts stability at risk."},
+    {t:"Negotiate a settlement that recognises both languages",d:[20,15,10],r:"Differences are discussed openly and settled by negotiation and compromise."}]},
+{q:"Round 2. Jobs and offices in the government. How are they filled?",
+ o:[{t:"Fill them only from the majority community",d:[-20,-15,-20],r:"The government no longer reflects the wishes of all, only of the larger group."},
+    {t:"Give the Hill community a fair share of voice and power",d:[20,15,20],r:"The government reflects all groups, which gives them a reason to stay within the system."}]},
+{q:"Round 3. The Hill community protests peacefully for more say in local decisions. Your response?",
+ o:[{t:"Ignore the protest; it is only a minority",d:[-25,-20,-10],r:"A group with no legitimate way to be heard may feel pushed outside the system."},
+    {t:"Hold talks and let the community form parties and bargain",d:[20,20,10],r:"Democracy gives groups a legitimate way to put forward demands without arms."}]},
+{q:"Round 4. An election is near. The Hill community has never won enough seats to take part in government. What do you support?",
+ o:[{t:"A rule that keeps the majority in power for ever",d:[-15,-15,-30],r:"Majority rule is democratic only when the majority is not permanent."},
+    {t:"Keep elections open and protect minority rights in the meantime",d:[15,15,30],r:"Today's minority keeps a real chance to become a majority in the future."}]}];
+var step=0,m,log;
+function bar(n,v){return "<div><div class='tag'>"+n+": <b>"+v+"</b></div><div class='meter' role='img' aria-label='"+n+" "+v+" out of 100'><i style='width:"+v+"%'></i></div></div>";}
+function meters(){ $("ms").innerHTML=bar("Hill community's trust",m[0])+bar("Unity of the country",m[1])+bar("Hill community's chance to share or win power",m[2]); }
+function render(){
+  meters(); var s=$("stage"); s.innerHTML="";
+  if(step<R.length){ var p=document.createElement("div"); p.textContent=R[step].q; s.appendChild(p);
+    R[step].o.forEach(function(o,k){var b=document.createElement("button"); b.className="opt2"; b.textContent=o.t; b.onclick=function(){choose(o,k);}; s.appendChild(b);}); }
+  else { var fair=log.filter(function(x){return x;}).length;
+    s.innerHTML="<b>Result.</b> You chose to work with the minority "+fair+" of 4 times. "+(fair===4?"Eastland stays united: the majority worked with the minority, so both groups kept a reason to remain in the system.":(fair===0?"Eastland is close to the Sri Lanka lesson: majority dominance fed long conflict, and the minority felt excluded.":"Mixed record: each unfair choice left some groups feeling excluded. Compare with the Belgium lesson, where communities share power."))+" Democracy is judged by whether it reduces social conflict by giving all groups a share of voice and power."; }
+}
+function choose(o,k){
+  for(var i=0;i<3;i++) m[i]=Math.max(0,Math.min(100,m[i]+o.d[i])); log.push(k===1);
+  var s=$("stage"); s.innerHTML="<p>"+o.r+"</p>"; var b=document.createElement("button"); b.className="primary"; b.textContent=step<3?"Next round":"See result"; b.onclick=function(){step++;render();}; s.appendChild(b); meters();
+}
+function reset(){step=0;m=[50,50,50];log=[];render();}
+$("rs").onclick=reset; reset();
+
+quiz([
+ {
+  "q": "What condition must hold for a democracy to handle social diversity peacefully?",
+  "opts": [
+   "The majority must be ready to work with the minority",
+   "The minority must give up its demands",
+   "One language must be forced on all",
+   "Differences must not be discussed"
+  ],
+  "ans": 0,
+  "why": "The government must reflect the wishes of all, not only of the larger group."
+ },
+ {
+  "q": "When is majority rule truly democratic?",
+  "opts": [
+   "When the majority is not permanent and minority rights are protected",
+   "When the majority can do anything",
+   "When elections are cancelled",
+   "When minorities are excluded from parties"
+  ],
+  "ans": 0,
+  "why": "Today's minority must have a real chance to become a majority, and its rights are protected meanwhile."
+ },
+ {
+  "q": "Which of these shows that dominance by the majority is dangerous?",
+  "opts": [
+   "Sri Lanka, where majority dominance fed a long conflict",
+   "Belgium, where communities share power",
+   "Any country with elections",
+   "A country with many parties"
+  ],
+  "ans": 0,
+  "why": "The chapter contrasts Sri Lanka's experience with Belgium's power sharing."
+ }
+]);
+</script>
+</body>
+</html>

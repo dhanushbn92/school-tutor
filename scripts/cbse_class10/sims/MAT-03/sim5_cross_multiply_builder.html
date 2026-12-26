@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the cross-multiplication</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Build the cross-multiplication</h1>
+  <p class="goal">Fill in coefficients and formula parts for a pair, including a reducible pair, and check your values.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><label for="pz">Pair:</label><select id="pz" aria-label="Choose the pair"><option value="0">2x + 3y = 13 and 5x - 2y = 4</option><option value="1">3x - 2y = 4 and 4x + 3y = 11</option><option value="2">2/x + 3/y = 13 and 5/x - 4/y = -2 (reducible)</option></select></div>
+    <p id="note" style="margin:6px 0;font-size:.88rem"></p>
+    <p style="margin:6px 0"><b>Step 1.</b> Write each as <span class="mono">a x + b y + c = 0</span> (constant moved to the left):</p>
+    <div class="row">a1<input type="number" id="a1" aria-label="a1"> b1<input type="number" id="b1" aria-label="b1"> c1<input type="number" id="c1" aria-label="c1"></div>
+    <div class="row" style="margin-top:4px">a2<input type="number" id="a2" aria-label="a2"> b2<input type="number" id="b2" aria-label="b2"> c2<input type="number" id="c2" aria-label="c2"></div>
+    <div class="row" style="margin-top:6px"><button id="k1" type="button" class="primary">Check step 1</button></div>
+    <div id="s2" style="display:none;margin-top:8px"><p style="margin:6px 0"><b>Step 2.</b> Build the parts: x = (b1c2 - b2c1) / (a1b2 - a2b1), y = (c1a2 - c2a1) / (a1b2 - a2b1)</p>
+    <div class="row">top for x<input type="number" id="nx" aria-label="b1c2 minus b2c1"> top for y<input type="number" id="ny" aria-label="c1a2 minus c2a1"> bottom<input type="number" id="dn" aria-label="a1b2 minus a2b1"><button id="k2" type="button" class="primary">Check step 2</button></div></div>
+    <div class="verdict" id="res" aria-live="polite">Enter the six coefficients.</div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Step 1 teaches the form ax + by + c = 0; the sign of c is the usual slip.</li>
+      <li>The denominator a1b2 - a2b1 is shared by x and y.</li>
+      <li>The reducible pair works only after u = 1/x and v = 1/y.</li>
+      <li>The final line substitutes back, so the answer proves itself.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var PZ=[{c:[2,3,-13,5,-2,-4],red:false},{c:[3,-2,-4,4,3,-11],red:false},{c:[2,3,-13,5,-4,2],red:true}],cur,D,NX,NY;
+function gcd(a,b){return b?gcd(b,a%b):Math.abs(a);}
+function red(n,d){var q=gcd(n,d)||1;n=n/q;d=d/q;if(d<0){n=-n;d=-d;}return d===1?String(n):n+"/"+d;}
+function setup(){cur=PZ[+$("pz").value].c;var c=cur;D=c[0]*c[4]-c[3]*c[1];NX=c[1]*c[5]-c[4]*c[2];NY=c[2]*c[3]-c[5]*c[0];
+ ["a1","b1","c1","a2","b2","c2","nx","ny","dn"].forEach(function(i){$(i).value="";});$("s2").style.display="none";
+ $("note").textContent=PZ[+$("pz").value].red?"Hint: put u = 1/x and v = 1/y first. The pair becomes 2u + 3v = 13 and 5u - 4v = -2, and a, b, c refer to u and v.":"Remember the constant moves to the left side, so it changes sign.";
+ $("res").className="verdict";$("res").textContent="Enter the six coefficients.";}
+$("k1").onclick=function(){var ids=["a1","b1","c1","a2","b2","c2"],ok=true,bad=[];ids.forEach(function(i,k){if($(i).value===""||+$(i).value!==cur[k]){ok=false;bad.push(i);}});var r=$("res");
+ if(ok){r.className="verdict u";r.textContent="Step 1 correct. Now the parts of the formula.";$("s2").style.display="block";}
+ else{r.className="verdict n";r.textContent="Check: "+bad.join(", ")+". Each c is the constant moved to the left, e.g. 2x + 3y = 13 gives c = -13.";}};
+$("k2").onclick=function(){var r=$("res"),a=+$("nx").value,b=+$("ny").value,d=+$("dn").value;
+ if(d!==D){r.className="verdict n";r.textContent="Bottom should be a1b2 - a2b1 = "+cur[0]+" x "+cur[4]+" - "+cur[3]+" x "+cur[1]+" (mind the signs).";return;}
+ if(a!==NX||b!==NY){r.className="verdict n";r.textContent="Tops: x uses b1c2 - b2c1, y uses c1a2 - c2a1. Mind the order of the products.";return;}
+ var t="Correct: x = "+NX+"/"+D+" = "+red(NX,D)+", y = "+NY+"/"+D+" = "+red(NY,D)+".";
+ if(PZ[+$("pz").value].red){t+=" These are u and v, so the original x = 1/u = "+red(D,NX)+" and y = 1/v = "+red(D,NY)+".";}
+ var ch1=cur[0]*NX/D+cur[1]*NY/D+cur[2],ch2=cur[3]*NX/D+cur[4]*NY/D+cur[5];t+=" Check: a1x+b1y+c1 = "+Math.round(ch1*1e9)/1e9+", a2x+b2y+c2 = "+Math.round(ch2*1e9)/1e9+".";
+ r.className="verdict u";r.textContent=t;};
+$("pz").addEventListener("change",setup);setup();
+
+quiz([{"q": "For 2x + 3y = 13, what are a1, b1 and c1 in a1x + b1y + c1 = 0?", "opts": ["2, 3, 13", "2, 3, -13", "-2, -3, 13", "13, 2, 3"], "ans": 1, "why": "Move 13 to the left: 2x + 3y - 13 = 0, so c1 = -13."}, {"q": "In cross-multiplication, when does the method fail to give a unique solution?", "opts": ["When a1b2 - a2b1 = 0", "When c1 = 0", "When x = y", "When a1 = b2"], "ans": 0, "why": "A zero denominator means a1/a2 = b1/b2, so the lines are parallel or coincident."}, {"q": "2/x + 3/y = 13 is reducible. Which substitution turns it into a linear pair?", "opts": ["u = x, v = y", "u = 1/x, v = 1/y", "u = x + y", "u = 2x"], "ans": 1, "why": "With u = 1/x and v = 1/y the equation is 2u + 3v = 13, linear in u and v."}]);
+</script>
+</body>
+</html>

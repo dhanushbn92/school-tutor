@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parabola and its discriminant</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .eq{font-family:Consolas,Menlo,monospace;font-weight:700}
+  .tile{min-width:52px}.tile.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;margin:4px 0}.item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .line{padding:6px 10px;border-left:4px solid var(--accent);background:var(--bg);margin:6px 0;border-radius:6px}
+  .msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:.9rem}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--badbg);color:var(--bad)}.msg.info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  svg.stage{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Parabola and its discriminant</h1>
+  <p class="goal" id="goal">Move a, b and c, watch the parabola meet the x-axis twice, once or never, and link it to the sign of b² − 4ac.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="grid3">
+      <div><label for="ia">a: <span class="readout" id="va">1</span></label><input id="ia" type="range" min="-3" max="3" step="0.5" value="1" aria-label="a"></div>
+      <div><label for="ib">b: <span class="readout" id="vb">-2</span></label><input id="ib" type="range" min="-8" max="8" step="0.5" value="-2" aria-label="b"></div>
+      <div><label for="ic">c: <span class="readout" id="vc">-3</span></label><input id="ic" type="range" min="-8" max="8" step="0.5" value="-3" aria-label="c"></div>
+    </div>
+    <svg class="stage" id="svg" viewBox="0 0 400 300" role="img" aria-label="Graph of y = ax squared + bx + c with its roots marked"></svg>
+    <div class="msg info" id="ro" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="rs">Reset to x² − 2x − 3</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The discriminant D = b² − 4ac decides how many times the curve meets the x-axis: D > 0 twice, D = 0 once (touching), D < 0 never.</li>
+      <li>Roots are the x-values where the curve crosses the axis, shown as dots.</li>
+      <li>The readout shows the value of c that would give equal roots (c = b² / 4a) for the current a and b.</li>
+      <li>Changing the sign of a flips the curve but does not change D when c = 0.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function N(v){var r=Math.round(v*10000)/10000; if(r===0) r=0; return String(r).replace("-","−");}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(n,d){ if(d<0){n=-n;d=-d;} var g=gcd(n,d); n/=g; d/=g; return d===1?N(n):N(n)+"/"+d; }
+function g(i){return +$(i).value;}
+var NS="http://www.w3.org/2000/svg";
+function px(x){return 200+x*(400/12);}function py(y){return 150-y*15;}
+function draw(){var a=g("ia"),b=g("ib"),c=g("ic"),s=$("svg");$("va").textContent=N(a);$("vb").textContent=N(b);$("vc").textContent=N(c);
+ var D=b*b-4*a*c,h='<defs><clipPath id="cp"><rect x="0" y="0" width="400" height="300"/></clipPath></defs>';
+ for(var x=-6;x<=6;x++){h+='<line x1="'+px(x)+'" y1="0" x2="'+px(x)+'" y2="300" stroke="currentColor" opacity=".08"/>';}
+ for(var y=-10;y<=10;y+=2){h+='<line x1="0" y1="'+py(y)+'" x2="400" y2="'+py(y)+'" stroke="currentColor" opacity=".08"/>';}
+ h+='<line x1="0" y1="150" x2="400" y2="150" stroke="currentColor" stroke-width="2"/><line x1="200" y1="0" x2="200" y2="300" stroke="currentColor" stroke-width="1"/><text x="385" y="143" font-size="14" fill="currentColor">x</text>';
+ var pts=[];for(var i=-120;i<=120;i++){var xx=i/20;pts.push(px(xx).toFixed(1)+","+py(a*xx*xx+b*xx+c).toFixed(1));}
+ var col=a===0?"#b45309":(D>0?"#16803c":(D===0?"#2563eb":"#b42318"));
+ h+='<polyline clip-path="url(#cp)" fill="none" stroke="'+col+'" stroke-width="3" points="'+pts.join(" ")+'"/>';
+ var msg;
+ if(a===0){msg="a = 0: this is a straight line, not a quadratic. Set a to a non-zero value.";}
+ else{var det="D = b² − 4ac = ("+N(b)+")² − 4("+N(a)+")("+N(c)+") = "+N(D)+".";
+  var ceq=b*b/(4*a);
+  if(D>0){var s2=Math.sqrt(D),r1=(-b+s2)/(2*a),r2=(-b-s2)/(2*a);msg=det+" D > 0: two distinct real roots, x = "+N(r1)+" and x = "+N(r2)+".";[r1,r2].forEach(function(r){h+='<circle cx="'+px(r)+'" cy="150" r="6" fill="'+col+'" stroke="#fff"/>';});}
+  else if(D===0){var r0=-b/(2*a);msg=det+" D = 0: two equal real roots, x = "+N(r0)+" (the curve just touches the axis).";h+='<circle cx="'+px(r0)+'" cy="150" r="6" fill="'+col+'" stroke="#fff"/>';}
+  else{msg=det+" D < 0: no real roots; the curve never meets the x-axis.";}
+  msg+=" For equal roots with this a and b, c would be b²/4a = "+N(ceq)+".";}
+ s.innerHTML=h;$("ro").textContent=msg;}
+["ia","ib","ic"].forEach(function(k){$(k).addEventListener("input",draw);});
+$("rs").onclick=function(){$("ia").value=1;$("ib").value=-2;$("ic").value=-3;draw();};draw();
+quiz([
+ {q:"For x² + 2x + 5 = 0, what is the nature of the roots?", opts:["Two distinct real roots","Two equal real roots","No real roots","One real root only"], ans:2, why:"D = 4 − 20 = −16 < 0, so the curve never meets the x-axis."},
+ {q:"4x² − 12x + 9 = 0 has D equal to", opts:["0, so the roots are equal","288","−144","36"], ans:0, why:"D = 144 − 4(4)(9) = 144 − 144 = 0, so the parabola touches the axis at x = 3/2."},
+ {q:"For what value of k does x² + 4x + k = 0 have equal roots?", opts:["k = 16","k = 4","k = 2","k = −4"], ans:1, why:"D = 16 − 4k = 0 gives k = 4."}
+]);
+</script>
+</body>
+</html>

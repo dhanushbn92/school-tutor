@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move the assumed mean</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .seg button{margin:0 6px 6px 0} .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .big{font-size:1.15rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Move the assumed mean</h1>
+  <p class="goal" id="goal">Slide the assumed mean a and compare the direct, assumed-mean and step-deviation methods: the arithmetic shrinks but the mean never changes.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose data set" id="sets"></div>
+    <label for="a">Assumed mean a = <span class="readout" id="av"></span></label>
+    <input id="a" type="range" aria-label="Assumed mean a">
+    <p class="note" id="aq"></p>
+    <div class="tw"><table id="tb"></table></div>
+    <div class="box" id="res" aria-live="polite"></div>
+    <svg id="bars" class="stage" viewBox="0 0 600 150" role="img" aria-label="Bar chart comparing how big the products are in each method"></svg>
+    <p class="note">Bars show the total size of the products in the last column of each method (sum of |f x|, |f d|, |f u|). Illustrative figures.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Drag a to a class mark near the middle: the d and u columns get small and many entries become 0.</li>
+      <li>The three means in the box always agree, to every decimal place, wherever a is.</li>
+      <li>When a is not a class mark the deviations are not multiples of h, so u is no longer a whole number and the step-deviation method loses its advantage.</li>
+      <li>In the step-deviation method you must multiply by h at the end: the box shows a + h times (sum f u)/n.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var SETS=[
+ {name:"Electricity bills (Rs), 50 homes",cls:[[300,400,6],[400,500,11],[500,600,17],[600,700,10],[700,800,6]],a0:550},
+ {name:"Marks, 60 students",cls:[[0,20,4],[20,40,10],[40,60,18],[60,80,20],[80,100,8]],a0:50},
+ {name:"Text messages, 40 students",cls:[[0,10,4],[10,20,8],[20,30,14],[30,40,9],[40,50,5]],a0:25}];
+var cur=0;
+function setup(){
+  var c=SETS[cur].cls, h=c[0][1]-c[0][0], lo=(c[0][0]+c[0][1])/2-h, hi=(c[c.length-1][0]+c[c.length-1][1])/2+h;
+  var a=$("a"); a.min=lo; a.max=hi; a.step=h/2; a.value=SETS[cur].a0; draw();
+}
+function draw(){
+  var c=SETS[cur].cls, h=c[0][1]-c[0][0], a=+$("a").value; $("av").textContent=a;
+  var n=0,sfx=0,sfd=0,sfu=0,ax=0,ad=0,au=0, allint=true;
+  var body='<thead><tr><th>Class</th><th>f</th><th>x</th><th>f x</th><th>d = x - a</th><th>f d</th><th>u = d / h</th><th>f u</th></tr></thead><tbody>';
+  c.forEach(function(r){
+    var f=r[2],x=(r[0]+r[1])/2,d=x-a,u=d/h; n+=f; sfx+=f*x; sfd+=f*d; sfu+=f*u; ax+=Math.abs(f*x); ad+=Math.abs(f*d); au+=Math.abs(f*u);
+    if(Math.abs(u-Math.round(u))>1e-9)allint=false;
+    body+='<tr><td>'+r[0]+' - '+r[1]+'</td><td>'+f+'</td><td>'+x+'</td><td>'+f*x+'</td><td>'+d+'</td><td>'+f*d+'</td><td>'+Math.round(u*100)/100+'</td><td>'+Math.round(f*u*100)/100+'</td></tr>';
+  });
+  body+='<tr><th>Total</th><th>'+n+'</th><th></th><th>'+sfx+'</th><th></th><th>'+sfd+'</th><th></th><th>'+Math.round(sfu*100)/100+'</th></tr></tbody>';
+  $("tb").innerHTML=body;
+  var m1=sfx/n, m2=a+sfd/n, m3=a+h*sfu/n;
+  $("res").innerHTML='Direct: '+sfx+' / '+n+' = <b>'+m1.toFixed(2)+'</b><br>Assumed mean: '+a+' + ('+sfd+' / '+n+') = <b>'+m2.toFixed(2)+'</b><br>Step-deviation: '+a+' + '+h+' x ('+(Math.round(sfu*100)/100)+' / '+n+') = <b>'+m3.toFixed(2)+'</b>'
+    +'<br>'+((Math.abs(m1-m2)<1e-9&&Math.abs(m1-m3)<1e-9)?'<span class="ok">All three methods agree.</span>':'<span class="no">They differ - check the arithmetic.</span>');
+  $("aq").textContent=allint?"a is a class mark, so every u is a whole number: ideal for the step-deviation method.":"a is not a class mark, so some u values are fractions; the method still works but is no easier.";
+  var vals=[ax,ad,au], names=["f x","f d","f u"], mx=Math.max.apply(null,vals)||1, g="";
+  vals.forEach(function(v,i){var w=480*v/mx;g+='<text x="4" y="'+(34+i*42)+'" font-size="15" fill="currentColor">'+names[i]+'</text><rect x="60" y="'+(14+i*42)+'" width="'+Math.max(w,2)+'" height="26" fill="'+["#2563eb","#b45309","#16803c"][i]+'"/><text x="'+(66+Math.max(w,2))+'" y="'+(33+i*42)+'" font-size="14" fill="currentColor">'+Math.round(v*100)/100+'</text>';});
+  $("bars").innerHTML=g;
+}
+var sb=$("sets");
+SETS.forEach(function(s,i){var b=document.createElement("button");b.textContent=s.name;b.setAttribute("aria-pressed",String(i===0));b.onclick=function(){cur=i;Array.prototype.forEach.call(sb.children,function(q,j){q.setAttribute("aria-pressed",String(j===i));});setup();};sb.appendChild(b);});
+$("a").addEventListener("input",draw); setup();
+quiz([
+ {q:"Why do we subtract an assumed mean a from each class mark?",opts:["To change the mean","To get smaller numbers, since mean = a + (sum f d) / n gives the same answer","Because class marks are wrong","To remove the largest class"],ans:1,why:"x = a + d for every class, so sum f x = a n + sum f d; dividing by n returns the same mean with smaller arithmetic."},
+ {q:"In the step-deviation method with a = 550, h = 100, sum f u = -1 and n = 50, the mean is:",opts:["550 - 1/50 = 549.98","550 + 100 x (-1/50) = 548","550 + (-1) = 549","-1/50"],ans:1,why:"Mean = a + h x (sum f u) / n = 550 - 100/50 = 548. Forgetting to multiply by h is a common mistake."},
+ {q:"The step-deviation method is easiest when:",opts:["The classes have unequal widths","Every deviation is a multiple of the class width h","The frequencies are all equal","The assumed mean is far from all class marks"],ans:1,why:"Dividing d by h gives small whole numbers u only when a is a class mark and the classes have equal width."}
+]);
+
+</script>
+</body>
+</html>

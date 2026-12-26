@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weigh the case against Horace</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .tile{font-weight:500;text-align:left}
+  .tile.sel{outline:3px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .tile.done{opacity:.55}
+  .msg{font-size:.88rem;min-height:2.6em;margin:8px 0;padding:8px 10px;border-radius:9px;border:1px solid var(--line)}
+  .msg.ok{background:var(--okbg);border-color:var(--ok)}.msg.no{background:var(--badbg);border-color:var(--bad)}
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Weigh the case against Horace</h1>
+  <p class="goal" id="goal">Decide as the officer and watch each choice add a link from the opened safe to Horace's punishment.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal">You are the officer working on the case. Make each decision; the chain on the right grows from the opening of the safe to Horace's punishment.</p>
+    <div class="two"><div>
+      <div class="readout" id="dn" aria-live="polite"></div>
+      <p id="sq" style="margin:6px 0"></p>
+      <div class="opts" id="so"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="row"><button id="nx" class="primary" style="display:none">Next decision</button><button id="rst">Start again</button></div>
+    </div>
+    <div><h2 style="font-size:.9rem">Cause and effect so far</h2><ol id="chain" style="padding-left:20px;margin:0"></ol></div></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each right decision adds one sentence to the chain on the right.</li>
+      <li>Every wrong choice tells you why it fails; try the others until the chain moves.</li>
+      <li>The first link is the gloves coming off; the last is the library and the anger at one phrase.</li>
+      <li>Horace's arrest comes days later, not at the scene.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var C0=["Horace takes his gloves off to open the safe and the lady takes the jewels."];
+var D=[
+ {q:"Fingerprints are found all over the drawing room: on the safe, the painting and other surfaces. What do they tell you?",
+  o:[["Someone with bare hands handled the safe and the room, and these are Horace's","ok"],["The owner's wife left them, so nobody was burgled","The owner's wife was not the one working at the safe. The prints were Horace's, found all over the room."],["They prove nothing at all","Fingerprints can identify a person, so they are strong evidence here."]],
+  r:"The fingerprints put Horace in the room, handling the safe.", c:"Fingerprints on the safe, painting and other surfaces point to Horace."},
+ {q:"Horace says the owner's wife asked him to open the safe. What do you do?",
+  o:[["Check the story with the real owner's wife","ok"],["Accept it and close the case","A burglar's word needs checking against the people it concerns. Accepting it would ignore the missing jewels and the prints."],["Ignore the story without asking anyone","A fair officer asks, even if the story sounds odd. Asking is what shows it is false."]],
+  r:"The real owner's wife says no such thing happened.", c:"The real owner's wife denies that any such thing happened."},
+ {q:"The prints are Horace's, his story is denied and there is no proof of the young woman. What is your decision?",
+  o:[["Arrest Horace","ok"],["Let him go because he sounds sincere","All the proof points at him, and the story he tells is not believed."],["Arrest the real owner's wife","She is the victim and has denied the story; there is nothing against her."]],
+  r:"Horace is arrested a few days after the robbery, not at the scene.", c:"Horace is arrested a few days later, while planning to buy his books."},
+ {q:"In prison Horace becomes an assistant in the library and gets angry at the phrase honour among thieves. Why?",
+  o:[["He trusted another thief and was tricked by her","ok"],["He thinks all thieves are honest","The reverse: he learned there is no such honour. A thief cannot trust another thief."],["He is angry at the books","The books are his love; the anger is about being tricked, not about books."]],
+  r:"He had trusted a fellow thief and learned too late that there was none to trust.", c:"Sentenced to prison, he works as an assistant in the library and bristles at that phrase."}
+];
+var n=0, chain=[], locked=false;
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+c;}
+function drawChain(){var o=$("chain");o.innerHTML="";chain.forEach(function(x){var li=document.createElement("li");li.textContent=x;o.appendChild(li);});}
+function show(){var d=D[n];locked=false;$("dn").textContent="Decision "+(n+1)+" of "+D.length;$("sq").textContent=d.q;
+ var h=$("so");h.innerHTML="";$("nx").style.display="none";say("","");
+ d.o.forEach(function(op){var b=document.createElement("button");b.className="opt";b.textContent=op[0];
+  b.onclick=function(){if(locked&&op[1]!=="ok")return;
+   if(op[1]==="ok"){if(locked)return;locked=true;b.classList.add("right");chain.push(d.c);drawChain();say("Good decision. "+d.r,"ok");
+    $("nx").style.display="";$("nx").textContent=n<D.length-1?"Next decision":"See the whole chain";}
+   else{b.classList.add("wrong");say("Not this. "+op[1]+" Try another choice.","no");}};
+  h.appendChild(b);});}
+$("nx").onclick=function(){
+ if(n<D.length-1){n++;show();}
+ else{$("sq").textContent="Chain complete: opening the safe with bare hands led, step by step, to the arrest and prison. Crime does not pay for Horace: he loses the jewels, the books, his freedom and his good name.";$("so").innerHTML="";$("nx").style.display="none";$("dn").textContent="Case closed";say("","");}};
+$("rst").onclick=function(){n=0;chain=C0.slice();drawChain();show();};
+chain=C0.slice();drawChain();show();
+
+quiz([
+ {
+  "q": "What mainly leads the police to Horace?",
+  "opts": [
+   "His fingerprints all over the room",
+   "A phone call from the lady",
+   "The servants' evidence",
+   "A note he left"
+  ],
+  "ans": 0,
+  "why": "He removed his gloves for the lock and left prints on the safe and other surfaces."
+ },
+ {
+  "q": "What happens when Horace says the owner's wife asked him to open the safe?",
+  "opts": [
+   "The police thank him",
+   "He is not believed and the real wife denies it",
+   "The jewels are returned at once",
+   "The lady is found"
+  ],
+  "ans": 1,
+  "why": "The real wife says no such thing happened, so his story fails."
+ },
+ {
+  "q": "What does his anger at the phrase honour among thieves show?",
+  "opts": [
+   "He thinks thieves are fair",
+   "He wants to rob again",
+   "He trusted another thief and was tricked",
+   "He blames the books"
+  ],
+  "ans": 2,
+  "why": "He learned there was no honour to rely on."
+ }
+]);
+</script>
+</body>
+</html>

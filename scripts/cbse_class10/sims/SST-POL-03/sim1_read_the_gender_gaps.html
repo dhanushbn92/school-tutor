@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the gender gaps</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;margin:3px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.good{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .chip.done{opacity:.7;cursor:default}
+  .bk{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bk h3{font-size:.85rem;margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .msg{font-size:.88rem;min-height:2.6em;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .bar{height:22px;border-radius:5px;background:var(--accent);transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the gender gaps</h1>
+  <p class="goal" id="goal">Switch between literacy, the child sex ratio and the laws, and compute what a ratio like 919 means for a block.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="tag">Figures are those given in the chapter (Census 2011) unless marked illustrative.</p>
+    <div class="row" role="group" aria-label="Choose an indicator"><button class="chip" data-t="0">Literacy</button><button class="chip" data-t="1">Child sex ratio</button><button class="chip" data-t="2">Laws and gaps</button></div>
+    <div id="p0"><svg id="c0" viewBox="0 0 640 220" class="stage" role="img" aria-label="Bar chart: about 82 per cent of men and about 65 per cent of women are literate"></svg></div>
+    <div id="p1" hidden>
+      <div class="row"><label for="sr">Child sex ratio (girls per 1000 boys): <span class="readout" id="srv">919</span></label></div>
+      <input id="sr" type="range" min="800" max="1000" step="1" value="919" aria-label="Girls per 1000 boys">
+      <div class="row"><label for="bo">Boys aged 0 to 6 in a block: <span class="readout" id="bov">12500</span></label></div>
+      <input id="bo" type="range" min="1000" max="20000" step="500" value="12500" aria-label="Number of boys aged 0 to 6">
+      <svg id="c1" viewBox="0 0 640 140" class="stage" role="img" aria-label="Bars comparing boys and girls in the age group 0 to 6"></svg>
+    </div>
+    <div id="p2" hidden><div id="laws"></div></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The literacy bars show a gap of about 17 percentage points.</li>
+      <li>As you slide the ratio towards 1000, the girls' bar grows to match the boys'.</li>
+      <li>A ratio below 1000 means fewer girls per 1000 boys; 919 is the Census 2011 figure.</li>
+      <li>Laws exist for equal pay, dowry and domestic violence, but implementation is a challenge.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var tab=0;
+function bars(svg,rows,max){
+  var h="";
+  rows.forEach(function(r,k){var y=20+k*70, w=r.v/max*470; h+='<text x="8" y="'+(y+24)+'" font-size="15" fill="currentColor">'+r.l+'</text><rect x="150" y="'+y+'" width="'+w+'" height="38" rx="5" fill="'+r.c+'"/><text x="'+(158+w)+'" y="'+(y+25)+'" font-size="15" font-weight="700" fill="currentColor">'+r.t+'</text>';});
+  svg.innerHTML=h;
+}
+function show(t){
+  tab=t; [0,1,2].forEach(function(k){$("p"+k).hidden=(k!==t);});
+  document.querySelectorAll("[data-t]").forEach(function(b){b.classList.toggle("sel",+b.getAttribute("data-t")===t);});
+  if(t===0){ bars($("c0"),[{l:"Men",v:82,c:"#2563eb",t:"about 82%"},{l:"Women",v:65,c:"#b45309",t:"about 65%"}],100);
+    $("msg").textContent="Gap: about 82 - 65 = 17 percentage points. Fewer girls than boys go on to higher studies, partly because families value boys' education more."; }
+  if(t===1) calc();
+  if(t===2) $("msg").textContent="Press a law to see what it says. The chapter notes that implementation is a challenge.";
+}
+function calc(){
+  var r=+$("sr").value, b=+$("bo").value; $("srv").textContent=r; $("bov").textContent=b;
+  var g=Math.round(b*r/1000), def=b-g;
+  var svg=$("c1"), wb=b/20000*470, wg=g/20000*470;
+  svg.innerHTML='<text x="8" y="40" font-size="15" fill="currentColor">Boys</text><rect x="90" y="18" width="'+wb+'" height="30" rx="5" fill="#2563eb"/><text x="'+(98+wb)+'" y="40" font-size="14" font-weight="700" fill="currentColor">'+b+'</text><text x="8" y="100" font-size="15" fill="currentColor">Girls</text><rect x="90" y="78" width="'+wg+'" height="30" rx="5" fill="#b45309"/><text x="'+(98+wg)+'" y="100" font-size="14" font-weight="700" fill="currentColor">'+g+'</text>';
+  $("msg").textContent="Girls = "+b+" x "+r+" / 1000 = "+g+". Compared with a balanced ratio of about 1000, there are "+(b*1000/1000-g)+" fewer girls. (Census 2011 child sex ratio was 919.)";
+}
+var LAWS=[
+ {t:"Equal Remuneration Act, 1976",d:"Men and women must be paid equal wages for equal work. Yet women are still paid less than men for the same work."},
+ {t:"Dowry Prohibition Act, 1961",d:"Tries to protect women from the harm linked to dowry."},
+ {t:"Protection of Women from Domestic Violence Act, 2005",d:"Tries to protect women from violence at home."}];
+var lw=$("laws");
+LAWS.forEach(function(l){var b=document.createElement("button");b.className="chip";b.style.display="block";b.textContent=l.t;b.onclick=function(){$("msg").textContent=l.t+": "+l.d+" Implementation is a challenge.";};lw.appendChild(b);});
+document.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){show(+b.getAttribute("data-t"));};});
+$("sr").addEventListener("input",calc); $("bo").addEventListener("input",calc);
+show(0);
+
+quiz([{"q": "Why is gender called a social fact, not just a biological one?", "opts": ["Because women and men are physically identical", "Because society decides the roles women and men should play", "Because laws decide biology", "Because only men do paid work"], "ans": 1, "why": "Biology shows differences, but roles such as 'cooking is women's work' are learnt through family and social habits."}, {"q": "A block has 12,500 boys aged 0 to 6 and a child sex ratio of 940. How many girls are there?", "opts": ["11,750", "12,500", "13,298", "940"], "ans": 0, "why": "12,500 x 940 / 1000 = 11,750."}, {"q": "Which law says men and women must be paid equal wages for equal work?", "opts": ["Dowry Prohibition Act, 1961", "Equal Remuneration Act, 1976", "Domestic Violence Act, 2005", "The 73rd Amendment"], "ans": 1, "why": "The Equal Remuneration Act of 1976 requires equal pay for equal work, though women are still paid less in practice."}]);
+</script>
+</body>
+</html>

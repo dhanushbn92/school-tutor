@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathe, burn glucose, make ATP</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.kv{border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.kv small{display:block;color:var(--muted);font-size:.75rem}
+.kv b{font-size:1.02rem;font-variant-numeric:tabular-nums}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sub{font-size:.9rem;font-weight:700;margin:12px 0 6px}
+.res{border-left:4px solid var(--accent);padding:8px 10px;background:var(--bg);border-radius:6px;font-size:.9rem;min-height:5em}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Breathe, burn glucose, make ATP</h1>
+  <p class="goal" id="goal">Change breath size and rate to see air moved per minute, compare three respiration pathways and convert ATP to energy.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="two">
+     <div>
+      <div class="sub">A. Breathing and air moved per minute</div>
+      <svg id="svg" class="stage" viewBox="0 0 300 240" role="img" aria-label="Chest diagram: ribs, lungs and diaphragm"></svg>
+      <label for="ph">Breathing cycle: <span class="readout" id="phv"></span></label>
+      <input id="ph" type="range" min="0" max="100" step="1" value="0" aria-label="Breathing cycle from fully out to fully in">
+      <div class="row"><button id="play">Play breathing</button></div>
+      <label for="tv">Air per breath (tidal volume): <span class="readout" id="tvv"></span> mL</label>
+      <input id="tv" type="range" min="200" max="1000" step="50" value="500" aria-label="Tidal volume in millilitres">
+      <label for="rt">Breaths per minute: <span class="readout" id="rtv"></span></label>
+      <input id="rt" type="range" min="6" max="40" step="1" value="12" aria-label="Breaths per minute">
+      <div class="grid" id="g1"></div>
+     </div>
+     <div>
+      <div class="sub">B. What happens to glucose?</div>
+      <div class="seg" id="paths" role="group" aria-label="Choose a situation"></div>
+      <div class="res" id="pres"></div>
+      <div class="grid" id="g2"></div>
+      <label for="atp">ATP made by the cell: <span class="readout" id="atpv"></span> mole</label>
+      <input id="atp" type="range" min="0" max="10" step="0.5" value="2" aria-label="Moles of ATP">
+      <div class="grid" id="g3"></div>
+     </div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>As the cycle moves to 100%, the ribs rise, the diaphragm flattens and the lungs enlarge.</li>
+      <li>Air per minute is tidal volume times breaths per minute: at 500 mL and 12 breaths it is 6 L (an illustrative resting value).</li>
+      <li>Carbon is conserved in all three pathways: 6 C of glucose ends up in the products.</li>
+      <li>Each mole of ATP releases about 30.5 kJ, so 2 mole stores about 61 kJ.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+function kv(host,arr){host.innerHTML="";arr.forEach(function(a){var d=document.createElement("div");d.className="kv";d.innerHTML="<small></small><b></b>";d.firstChild.textContent=a[0];d.lastChild.textContent=a[1];host.appendChild(d);});}
+function drawChest(p){
+  svg.innerHTML="";
+  el(svg,"line",{x1:150,y1:8,x2:150,y2:62,stroke:"var(--muted)","stroke-width":8,"stroke-linecap":"round"});
+  var lbl=el(svg,"text",{x:160,y:22,"font-size":12,fill:"var(--muted)"});lbl.textContent="trachea";
+  el(svg,"path",{d:"M150 62 L110 92 M150 62 L190 92",stroke:"var(--muted)","stroke-width":5,fill:"none"});
+  [-1,1].forEach(function(sd){
+    el(svg,"ellipse",{cx:150+sd*40,cy:118,rx:30+12*p,ry:48+10*p,fill:"#f4a3a8",opacity:.85,stroke:"#c0525e","stroke-width":2});
+    for(var i=0;i<5;i++){
+      var y=58+i*24-p*(10-i*1.5), w=62+i*6+p*(10+i);
+      el(svg,"path",{d:"M150 "+(58+i*22)+" Q "+(150+sd*(w+14))+" "+(y-6)+" "+(150+sd*w)+" "+(y+34),fill:"none",stroke:"var(--ink)","stroke-width":3,"stroke-linecap":"round"});
+    }
+  });
+  var cy=150+ (1-p)*(-12) + p*34;
+  el(svg,"path",{d:"M55 196 Q150 "+(196-(1-p)*58-p*2)+" 245 196",fill:"none",stroke:"#d97706","stroke-width":6,"stroke-linecap":"round"});
+  var t=el(svg,"text",{x:150,y:222,"text-anchor":"middle","font-size":13,fill:"var(--ink)"});t.textContent="diaphragm "+(p>0.5?"flat (low)":"dome (up)");
+  var t2=el(svg,"text",{x:150,y:238,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"var(--accent)"});
+  t2.textContent=p>0.55?"ribs lifted, chest bigger: air rushes IN":p<0.45?"ribs down, chest smaller: air pushed OUT":"changing...";
+}
+function upd1(){
+  var tv=+$("tv").value, rt=+$("rt").value, p=(+$("ph").value)/100;
+  $("tvv").textContent=tv;$("rtv").textContent=rt;$("phv").textContent=Math.round(p*100)+"% (0 = fully out, 100 = fully in)";
+  drawChest(p);
+  var mv=tv*rt;
+  kv($("g1"),[["Air drawn in so far this breath",Math.round(p*tv)+" mL"],["Air per minute",mv+" mL"],["Air per minute",(mv/1000).toFixed(1)+" L"],["Compared with resting (6 L)",(mv/6000).toFixed(2)+" x"]]);
+}
+var raf=null,t0=0;
+function loop(ts){
+  if(!t0)t0=ts;var T=60000/(+$("rt").value), u=((ts-t0)%T)/T, p=(1-Math.cos(2*Math.PI*u))/2;
+  $("ph").value=Math.round(p*100);upd1();raf=requestAnimationFrame(loop);
+}
+$("play").onclick=function(){
+  if(raf){cancelAnimationFrame(raf);raf=null;t0=0;$("play").textContent="Play breathing";return;}
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){$("ph").value=$("ph").value>50?0:100;upd1();return;}
+  $("play").textContent="Pause";raf=requestAnimationFrame(loop);
+};
+["tv","rt","ph"].forEach(function(id){$(id).addEventListener("input",upd1);});
+/* B: pathways with carbon tally */
+var PW=[
+ {n:"Oxygen present (any cell)",where:"Step 1 in cytoplasm, then pyruvate is broken down in mitochondria",eq:"C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O + energy",prods:[["CO2",6,1],["H2O",0,6]],en:"large amount of energy",note:"Aerobic respiration: pyruvate is broken down completely into carbon dioxide and water."},
+ {n:"No oxygen: yeast",where:"Cytoplasm (fermentation)",eq:"C6H12O6 -> 2 C2H5OH + 2 CO2 + energy",prods:[["ethanol",4,2],["CO2",2,2]],en:"small amount of energy",note:"Anaerobic respiration in yeast: pyruvate becomes ethanol and carbon dioxide."},
+ {n:"Little oxygen: muscle sprint",where:"Cytoplasm of muscle cells",eq:"glucose -> 2 lactic acid (3C each) + energy",prods:[["lactic acid",6,2]],en:"small amount of energy",note:"When oxygen is short in muscle cells, pyruvate (3C) becomes lactic acid (3C). Its build-up causes cramps."}
+];
+var pc=0;
+function pathBtns(){var h=$("paths");h.innerHTML="";PW.forEach(function(p,i){var b=document.createElement("button");b.textContent=p.n;b.setAttribute("aria-pressed",i===pc);b.onclick=function(){pc=i;pathBtns();upd2();};h.appendChild(b);});}
+function sub(s){return s.replace(/([A-Za-z])(\d+)/g,function(m,a,d){return a+d.replace(/\d/g,function(x){return String.fromCharCode(8320+(+x));});});}
+function upd2(){
+  var p=PW[pc], C=0;
+  p.prods.forEach(function(x){C+=x[1];});
+  $("pres").innerHTML="";
+  var b=document.createElement("b");b.textContent=sub(p.eq).replace("->","→");$("pres").appendChild(b);
+  $("pres").appendChild(document.createElement("br"));
+  $("pres").appendChild(document.createTextNode(p.note));
+  kv($("g2"),[["Where",p.where],["Energy released",p.en],["Carbon in glucose","6 C"],["Carbon in the products",C+" C (conserved: "+(C===6?"yes":"no")+")"]]);
+  upd3();
+}
+function upd3(){
+  var m=+$("atp").value;$("atpv").textContent=m;
+  kv($("g3"),[["Energy stored","about "+(m*30.5).toFixed(1)+" kJ"],["per mole of ATP","30.5 kJ"]]);
+}
+$("atp").addEventListener("input",upd3);
+pathBtns();upd1();upd2();
+
+quiz([
+ {q:"A person breathes 500 mL per breath, 12 times a minute. How much air is moved per minute?",opts:["512 mL","6000 mL (6 L)","600 mL","60 L"],ans:1,why:"Tidal volume x breaths per minute = 500 x 12 = 6000 mL = 6 L."},
+ {q:"What happens to the ribs and diaphragm when we breathe in?",opts:["Ribs lift and the diaphragm flattens, so the chest gets larger","Ribs come down and the diaphragm domes up","Ribs lift and diaphragm domes up","Nothing moves; the lungs pull air in themselves"],ans:0,why:"A larger chest cavity lets air rush in; the reverse movements push air out."},
+ {q:"Which pathway gives ethanol and CO2 from pyruvate?",opts:["Aerobic respiration","Lactic acid pathway in muscle","Anaerobic respiration in yeast","Photosynthesis"],ans:2,why:"In the absence of oxygen, yeast converts pyruvate to ethanol and carbon dioxide (fermentation)."}
+]);
+</script>
+</body>
+</html>

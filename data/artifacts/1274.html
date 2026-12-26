@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light up the two-dice table</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;max-width:420px}
+  .g div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:6px 0;font-size:.85rem;font-variant-numeric:tabular-nums;min-height:34px}
+  .g .h{background:var(--bg);font-weight:700;color:var(--muted)} .g .on{background:var(--okbg);border-color:var(--ok);font-weight:700;color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Light up the two-dice table</h1>
+  <p class="goal" id="goal">Pick an event for two dice, see its favourable cells light up among the 36, and test whether a two-coin game is fair.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="ev">Event: </label>
+      <select id="ev" aria-label="Choose an event for two dice">
+        <option value="sum">sum = k</option><option value="ge">sum is at least k</option><option value="dbl">a doublet (both dice equal)</option>
+        <option value="prime">sum is a prime number</option><option value="prod">product = k</option></select>
+      <label for="k">k = <span class="readout" id="kv"></span></label>
+      <input id="k" type="range" min="2" max="12" step="1" value="7" aria-label="The value k" style="max-width:220px">
+    </div>
+    <div class="g" id="g" role="img" aria-label="Table of the 36 outcomes of two dice, favourable ones highlighted"></div>
+    <div class="box" id="res" aria-live="polite"></div>
+    <svg id="bars" class="stage" viewBox="0 0 600 190" role="img" aria-label="Number of outcomes for each sum from 2 to 12"></svg>
+    <h2 style="margin-top:14px">Is the two-coin game fair?</h2>
+    <label for="gm">Rule: </label>
+    <select id="gm" aria-label="Choose a game rule"><option value="0">A wins if both coins show the same face, otherwise B</option><option value="1">A wins only on two heads, otherwise B</option><option value="2">A wins on at least one head, otherwise B</option></select>
+    <div class="box" id="gres" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The 36 cells never change; only the highlighted ones do. Probability = highlighted cells / 36, reduced to a fraction.</li>
+      <li>In the bar chart the sums are not equally likely: 7 has 6 outcomes, 2 and 12 have just 1 each. "11 sums, so 1/11 each" is wrong.</li>
+      <li>Doublets lie on the diagonal; sums of 7 lie on the other diagonal.</li>
+      <li>A game is fair only when both players have the same probability of winning, here 2/4 each for "same face / different face".</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var PR=[2,3,5,7,11];
+function holds(a,b,e,k){
+  if(e==="sum")return a+b===k; if(e==="ge")return a+b>=k; if(e==="dbl")return a===b;
+  if(e==="prime")return PR.indexOf(a+b)>=0; return a*b===k;
+}
+function render(){
+  var e=$("ev").value, k=+$("k").value; $("kv").textContent=k;
+  $("k").disabled=(e==="dbl"||e==="prime");
+  var h='<div class="h">1st\\2nd</div>',m=0;
+  for(var b=1;b<=6;b++)h+='<div class="h">'+b+'</div>';
+  for(var a=1;a<=6;a++){h+='<div class="h">'+a+'</div>';for(b=1;b<=6;b++){var on=holds(a,b,e,k);if(on)m++;h+='<div class="'+(on?"on":"")+'">'+(on?"("+a+","+b+")":a+b)+'</div>';}}
+  $("g").innerHTML=h;
+  var lab=({sum:"sum = "+k,ge:"sum >= "+k,dbl:"a doublet",prime:"sum is prime (2, 3, 5, 7 or 11)",prod:"product = "+k})[e];
+  $("res").innerHTML='Event: <b>'+lab+'</b>. Highlighted cells show the pair; the other cells show their sum.<br>Favourable m = <b>'+m+'</b>, total n = 36, P = '+m+'/36 = <b>'+frac(m,36)+'</b>'+(m===0?' (impossible with these dice)':'')+'.';
+  var cnt=[],g="",mx=6;
+  for(var s=2;s<=12;s++){var c=0;for(var a2=1;a2<=6;a2++)for(var b2=1;b2<=6;b2++)if(a2+b2===s)c++;cnt.push(c);}
+  cnt.forEach(function(c,i){var s2=i+2,bh=c*20,x=40+i*49,hot=(e==="sum"&&s2===k)||(e==="ge"&&s2>=k)||(e==="prime"&&PR.indexOf(s2)>=0);
+    g+='<rect x="'+x+'" y="'+(150-bh)+'" width="40" height="'+bh+'" fill="'+(hot?"#16803c":"#93a3b8")+'"/><text x="'+(x+20)+'" y="'+(144-bh)+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">'+c+'</text><text x="'+(x+20)+'" y="170" text-anchor="middle" font-size="13" fill="currentColor">'+s2+'</text>';});
+  g+='<text x="300" y="187" text-anchor="middle" font-size="12" fill="currentColor">sum of the two dice (bar = number of outcomes, total 36)</text>';
+  $("bars").innerHTML=g;
+  game();
+}
+function game(){
+  var r=+$("gm").value, outs=["HH","HT","TH","TT"], a=0;
+  outs.forEach(function(o){var w=(r===0)?(o[0]===o[1]):(r===1?o==="HH":o.indexOf("H")>=0);if(w)a++;});
+  var b=4-a, fair=(a===b);
+  $("gres").innerHTML='Outcomes: HH, HT, TH, TT.<br>A wins in '+a+' of 4: P(A) = '+frac(a,4)+'. B wins in '+b+' of 4: P(B) = '+frac(b,4)+'.<br>'+(fair?'<span class="ok">The game is fair: both have the same chance.</span>':'<span class="no">The game is unfair: the player with the larger probability is favoured.</span>');
+}
+$("ev").onchange=render; $("k").addEventListener("input",render); $("gm").onchange=game;
+render();
+quiz([
+ {q:"Two dice are thrown. P(sum = 7) is:",opts:["1/11","6/36 = 1/6","7/36","1/12"],ans:1,why:"The favourable pairs are (1,6), (2,5), (3,4), (4,3), (5,2), (6,1): 6 outcomes out of 36."},
+ {q:"Why is P(sum = 2) not 1/11 even though there are 11 possible sums?",opts:["The sums are not equally likely: 2 has only one outcome, (1,1), so P = 1/36","Because 2 is even","Because dice are unfair","Because the sum 2 cannot happen"],ans:0,why:"The 36 ordered pairs are equally likely, not the 11 sums."},
+ {q:"Two coins: A wins if both show the same face, B if they differ. The game is:",opts:["Unfair, favouring A","Unfair, favouring B","Fair, each has probability 1/2","Fair only if there are three coins"],ans:2,why:"Same face: HH, TT = 2 of 4; different: HT, TH = 2 of 4, so both have 1/2."}
+]);
+
+</script>
+</body>
+</html>

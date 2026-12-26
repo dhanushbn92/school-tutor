@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull the lines apart</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pull the lines apart</h1>
+  <p class="goal">Move the coefficients of two lines and see when they cross, run parallel or coincide.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><button id="p1" type="button">Cross at one point</button><button id="p2" type="button">Parallel</button><button id="p3" type="button">Same line</button><button id="rs" type="button">Reset</button></div>
+    <div class="g" id="sl" style="margin-top:8px"></div>
+    <div class="eq" id="e1"></div><div class="eq" id="e2"></div>
+    <div class="verdict" id="vd" aria-live="polite"></div>
+    <svg id="stage" class="stage" viewBox="0 0 400 400" style="max-width:460px" role="img" aria-label="Graph of the two lines, solid blue and dashed orange, on a grid from -10 to 10"></svg>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Press the three presets: each shows one of the three possible pictures.</li>
+      <li>Change c2 only while the lines are parallel: they slide but stay parallel until they coincide.</li>
+      <li>Change a1 or b1 slightly and watch the crossing point move; its coordinates are computed from the equations.</li>
+      <li>A crossing between grid points is hard to read off a graph, which is why algebraic methods are needed.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function fr(n){return Math.abs(n-Math.round(n))<1e-9?String(Math.round(n)):n.toFixed(2);}
+function classify(L,M){var D=L[0]*M[1]-M[0]*L[1];
+ if(Math.abs(D)>1e-9){return {t:"u",x:(L[1]*M[2]-M[1]*L[2])/D,y:(L[2]*M[0]-M[2]*L[0])/D};}
+ var e1=L[0]*M[2]-M[0]*L[2], e2=L[1]*M[2]-M[1]*L[2];
+ return {t:(Math.abs(e1)<1e-9&&Math.abs(e2)<1e-9)?"i":"n"};}
+function plot(svg,lines,cols,pt){var R=10,W=400,s="";
+ for(var g=-R;g<=R;g++){var p=(g+R)/(2*R)*W;s+='<line x1="'+p+'" y1="0" x2="'+p+'" y2="'+W+'" stroke="var(--line)" stroke-width="'+(g===0?2:.6)+'"/><line x1="0" y1="'+p+'" x2="'+W+'" y2="'+p+'" stroke="var(--line)" stroke-width="'+(g===0?2:.6)+'"/>';}
+ function X(x){return (x+R)/(2*R)*W;} function Y(y){return (R-y)/(2*R)*W;}
+ lines.forEach(function(L,i){var a=L[0],b=L[1],c=L[2]; if(Math.abs(a)<1e-9&&Math.abs(b)<1e-9)return; var x1,y1,x2,y2;
+  if(Math.abs(b)>1e-9){x1=-R-2;x2=R+2;y1=(-c-a*x1)/b;y2=(-c-a*x2)/b;}else{x1=x2=-c/a;y1=-R-2;y2=R+2;}
+  s+='<line x1="'+X(x1)+'" y1="'+Y(y1)+'" x2="'+X(x2)+'" y2="'+Y(y2)+'" stroke="'+cols[i]+'" stroke-width="3.5"'+(i?' stroke-dasharray="9 5"':'')+'/>';});
+ if(pt&&Math.abs(pt[0])<=R&&Math.abs(pt[1])<=R)s+='<circle cx="'+X(pt[0])+'" cy="'+Y(pt[1])+'" r="8" fill="none" stroke="var(--ink)" stroke-width="3"/>';
+ s+='<text x="'+(W-14)+'" y="'+(W/2-6)+'" font-size="18" fill="var(--muted)">x</text><text x="'+(W/2+6)+'" y="18" font-size="18" fill="var(--muted)">y</text>';
+ svg.innerHTML=s;}
+function tm(n,v,first){if(n===0)return"";var m=Math.abs(n)===1&&v?"":String(Math.abs(n));return (first?(n<0?"-":""):(n<0?" - ":" + "))+m+v;}
+function eqs(a,b,c){var t=tm(a,"x",true);t+=tm(b,"y",!t);t+=tm(c,"",!t);return (t||"0")+" = 0";}
+
+var names=["a1","b1","c1","a2","b2","c2"], P={p1:[1,1,-5,1,-1,-1],p2:[1,2,-4,2,4,-12],p3:[2,3,-6,4,6,-12]}, cur=P.p1.slice();
+var host=$("sl");
+names.forEach(function(n,i){var d=document.createElement("div");var mx=(i%3==2)?12:6;d.innerHTML='<label for="s'+i+'">'+n+' = <span class="v" id="o'+i+'"></span></label><input type="range" id="s'+i+'" min="'+(-mx)+'" max="'+mx+'" step="1" aria-label="Coefficient '+n+'">';host.appendChild(d);
+ d.querySelector("input").addEventListener("input",function(){cur[i]=+this.value;draw();});});
+function draw(){cur.forEach(function(v,i){$("s"+i).value=v;$("o"+i).textContent=v;});
+ var L=cur.slice(0,3),M=cur.slice(3);$("e1").textContent="Line 1: "+eqs(L[0],L[1],L[2]);$("e2").textContent="Line 2: "+eqs(M[0],M[1],M[2]);
+ var bad=(!L[0]&&!L[1])||(!M[0]&&!M[1]),v=$("vd"),pt=null;
+ if(bad){v.className="verdict";v.textContent="a and b cannot both be zero, so this is not a line. Change a or b.";plot($("stage"),[],[]);return;}
+ var r=classify(L,M);
+ if(r.t==="u"){pt=[r.x,r.y];var onGrid=Math.abs(r.x-Math.round(r.x))<1e-9&&Math.abs(r.y-Math.round(r.y))<1e-9;
+  v.className="verdict u";v.textContent="Lines cross at one point: (x, y) = ("+fr(r.x)+", "+fr(r.y)+"). Unique solution, consistent."+(onGrid?"":" The crossing is between grid points, so the graph alone cannot read it exactly.");}
+ else if(r.t==="n"){v.className="verdict n";v.textContent="Parallel lines: they never meet. No solution, inconsistent.";}
+ else{v.className="verdict i";v.textContent="The two equations describe the same line. Infinitely many solutions, dependent and consistent.";}
+ plot($("stage"),[L,M],["#2563eb","#d97706"],pt);}
+$("p1").onclick=function(){cur=P.p1.slice();draw();};$("p2").onclick=function(){cur=P.p2.slice();draw();};$("p3").onclick=function(){cur=P.p3.slice();draw();};$("rs").onclick=function(){cur=P.p1.slice();draw();};
+draw();
+
+quiz([{"q": "Two lines are drawn and they are parallel. What does that tell you about the pair?", "opts": ["One solution", "No solution, inconsistent", "Infinitely many solutions", "Exactly two solutions"], "ans": 1, "why": "Parallel lines never meet, so no ordered pair satisfies both equations."}, {"q": "Line 2 is exactly twice line 1 (every coefficient doubled). What do you see?", "opts": ["Parallel lines", "Lines crossing at the origin", "The same line drawn twice", "Perpendicular lines"], "ans": 2, "why": "Doubling all of a, b and c gives an equation with the same solutions, so the lines coincide: a dependent pair."}, {"q": "The lines of a pair cross at (3, 2). Which statement is true?", "opts": ["x = 3, y = 2 satisfies both equations", "x = 3, y = 2 satisfies only the first", "Only x = 3 is common", "The pair has no solution"], "ans": 0, "why": "The crossing point lies on both lines, so its coordinates satisfy both equations at once."}]);
+</script>
+</body>
+</html>

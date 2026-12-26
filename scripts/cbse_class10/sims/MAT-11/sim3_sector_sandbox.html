@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing the sector</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.tagline{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--accent);font-weight:700;font-size:.85rem;margin-bottom:4px}
+.hd{cursor:grab;touch-action:none}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Swing the sector</h1>
+  <p class="goal" id="goal">Drag the radius arm to open a sector and see arc length, area and perimeter follow the fraction theta/360 of the whole circle.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin:0 0 6px">Drag the round handle round the circle (it moves in steps of 5 degrees), or use the angle slider. Pi = 22/7.</p>
+    <svg id="pad" class="stage" viewBox="0 0 400 360" role="img" aria-label="Circle with a draggable radius that opens a shaded sector" style="max-width:520px;margin:0 auto;touch-action:none"></svg>
+    <div class="row"><label for="ang">Angle theta = <span class="readout" id="av">60</span> degrees</label></div>
+    <input id="ang" type="range" min="5" max="360" step="5" value="60" aria-label="Sector angle in degrees">
+    <div class="row"><label for="r">Radius r = <span class="readout" id="rv">7</span> cm</label></div>
+    <input id="r" type="range" min="2" max="14" step="1" value="7" aria-label="Radius in centimetres">
+    <div class="row" style="margin-top:6px">
+      <button id="b90">Quadrant (90)</button><button id="b180">Semicircle (180)</button><button id="b270">Major sector (270)</button><button id="reset">Reset</button>
+    </div>
+    <div class="calc" id="calc" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The label under the picture changes at 90 (quadrant), 180 (semicircle) and past 180 (major sector); the minor and major angles always add to 360.</li><li>l and the area share the same fraction theta/360, so doubling theta doubles both.</li><li>The check line (1/2) l r always equals the sector area: two formulas, one value.</li><li>The perimeter is l + 2r, not just the arc: the two radii are part of the boundary.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,cx0=200,cy0=185,U=11.5,drag=false,svg=$("pad");
+function f(x){return (Math.round(x*100)/100).toString();}
+function gcd(a,b){return b?gcd(b,a%b):a;}
+function pt(a,R){var t=a*Math.PI/180;return [cx0+R*Math.cos(t),cy0-R*Math.sin(t)];}
+function draw(){
+  var th=+$("ang").value,r=+$("r").value;$("av").textContent=th;$("rv").textContent=r;
+  clear(svg);var R=r*U,acc=cv("--accent"),ink=cv("--ink"),warn=cv("--warn"),line=cv("--line");
+  el("circle",{cx:cx0,cy:cy0,r:R,fill:"none",stroke:line,"stroke-width":2},svg);
+  var A=pt(0,R),B=pt(th,R);
+  if(th>=360)el("circle",{cx:cx0,cy:cy0,r:R,fill:acc,"fill-opacity":.25,stroke:acc,"stroke-width":3},svg);
+  else el("path",{d:"M"+cx0+","+cy0+" L"+A[0]+","+A[1]+" A"+R+","+R+" 0 "+(th>180?1:0)+" 0 "+B[0]+","+B[1]+" Z",fill:acc,"fill-opacity":.25,stroke:acc,"stroke-width":3,"stroke-linejoin":"round"},svg);
+  var a=pt(0,Math.min(28,R*0.5)),m=Math.min(28,R*0.5),e=pt(th>=360?359.9:th,m);
+  el("path",{d:"M"+a[0]+","+a[1]+" A"+m+","+m+" 0 "+(th>180?1:0)+" 0 "+e[0]+","+e[1],fill:"none",stroke:warn,"stroke-width":2.5},svg);
+  var t=el("text",{x:cx0+m+4,y:cy0-6,"font-size":15,fill:warn,"font-weight":700},svg);t.textContent=th+"°";
+  el("line",{x1:cx0,y1:cy0,x2:A[0],y2:A[1],stroke:ink,"stroke-width":2.5},svg);
+  el("circle",{cx:cx0,cy:cy0,r:4,fill:ink},svg);
+  t=el("text",{x:cx0-14,y:cy0+18,"font-size":14,fill:ink,"font-weight":700},svg);t.textContent="O";
+  t=el("text",{x:A[0]+6,y:A[1]+16,"font-size":14,fill:ink,"font-weight":700},svg);t.textContent="A";
+  var g=el("g",{"class":"hd",tabindex:"0",role:"slider","aria-label":"Drag to set the sector angle","aria-valuemin":5,"aria-valuemax":360,"aria-valuenow":th},svg);
+  el("line",{x1:cx0,y1:cy0,x2:B[0],y2:B[1],stroke:ink,"stroke-width":2.5},g);
+  el("circle",{cx:B[0],cy:B[1],r:16,fill:"transparent"},g);
+  el("circle",{cx:B[0],cy:B[1],r:9,fill:warn,stroke:cv("--card"),"stroke-width":2},g);
+  t=el("text",{x:B[0]+(B[0]>=cx0?12:-12),y:B[1]+(B[1]>cy0?18:-10),"text-anchor":B[0]>=cx0?"start":"end","font-size":14,fill:ink,"font-weight":700},g);t.textContent="B";
+  g.addEventListener("pointerdown",function(ev){drag=true;try{svg.setPointerCapture(ev.pointerId);}catch(x){}ev.preventDefault();});
+  g.addEventListener("keydown",function(ev){var d=0;if(ev.key==="ArrowRight"||ev.key==="ArrowUp")d=5;if(ev.key==="ArrowLeft"||ev.key==="ArrowDown")d=-5;if(d){$("ang").value=Math.max(5,Math.min(360,th+d));draw();$("pad").querySelector(".hd").focus();ev.preventDefault();}});
+  var l=th/360*2*PI*r,As=th/360*PI*r*r,half=0.5*l*r,P=l+2*r,gg=gcd(th,360);
+  var kind=th===90?"Quadrant (theta = 90)":th===180?"Semicircle (theta = 180)":th===360?"Whole circle (theta = 360)":th<180?"Minor sector":"Major sector";
+  $("calc").innerHTML="<span class=\"tagline\">"+kind+"</span><br>Fraction of the circle = "+th+"/360 = "+(th/gg)+"/"+(360/gg)+
+   "<br>Arc l = (theta/360) x 2 pi r = <b>"+f(l)+" cm</b><br>Area = (theta/360) x pi r&sup2; = <b>"+f(As)+" cm&sup2;</b><br>Check: (1/2) l r = "+f(half)+" cm&sup2;"+
+   "<br>Perimeter of sector = l + 2r = "+f(P)+" cm<br>Other (complementary) sector: angle "+(360-th)+", arc "+f(2*PI*r-l)+" cm, area "+f(PI*r*r-As)+" cm&sup2;";
+}
+function fromEv(ev){
+  var m=svg.getScreenCTM();if(!m)return;
+  var p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;p=p.matrixTransform(m.inverse());
+  var a=Math.atan2(cy0-p.y,p.x-cx0)*180/Math.PI;if(a<0)a+=360;
+  a=Math.round(a/5)*5;if(a===0)a=360;$("ang").value=a;draw();
+}
+svg.addEventListener("pointermove",function(ev){if(drag)fromEv(ev);});
+svg.addEventListener("pointerup",function(){drag=false;});
+svg.addEventListener("pointercancel",function(){drag=false;});
+$("ang").addEventListener("input",draw);$("r").addEventListener("input",draw);
+$("b90").onclick=function(){$("ang").value=90;draw();};$("b180").onclick=function(){$("ang").value=180;draw();};$("b270").onclick=function(){$("ang").value=270;draw();};
+$("reset").onclick=function(){$("ang").value=60;$("r").value=7;draw();};
+draw();
+quiz([
+ {q:"Radius 21 cm, angle 60 degrees, pi = 22/7. What is the arc length?",opts:["11 cm","22 cm","44 cm","66 cm"],ans:1,why:"l = (60/360) x 2 x (22/7) x 21 = (1/6) x 132 = 22 cm."},
+ {q:"A sector has arc l = 22 cm and radius 21 cm. What is its area?",opts:["231 cm2","462 cm2","22 cm2","1386 cm2"],ans:0,why:"Area = (1/2) l r = (1/2) x 22 x 21 = 231 cm2."},
+ {q:"Which statement about a sector of angle 270 degrees is true?",opts:["It is a minor sector","It is a quadrant","It is a major sector whose minor partner has angle 90","It is a semicircle"],ans:2,why:"270 is more than 180, so it is a major sector, and 360 - 270 = 90 is the angle of the minor sector (a quadrant)."}
+]);
+
+</script>
+</body>
+</html>

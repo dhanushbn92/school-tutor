@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort carbon's special features</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.cards{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.cardx{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 10px;font-size:.85rem;font-weight:500;max-width:260px;text-align:left;cursor:grab;min-height:40px}
+.cardx[aria-pressed=true]{outline:3px solid var(--accent);background:var(--bg)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.bk{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card);min-height:120px}
+.bk.over{border-color:var(--accent)}
+.bk h3{font-size:.9rem;margin:0 0 4px;display:flex;align-items:center;gap:6px}
+.bk .pick{width:100%;margin:4px 0}
+.bk .got{font-size:.78rem;border-left:3px solid var(--ok);padding:2px 6px;margin:4px 0;background:var(--okbg);border-radius:4px}
+.msg{min-height:3em;font-size:.9rem;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort carbon's special features</h1>
+  <p class="goal" id="goal">Sort properties into diamond, graphite, fullerene, catenation and tetravalency, and link each property to the bonding.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal">Pick a property card, then press the group it belongs to (or drag it there). Wrong guesses are explained.</p>
+    <div class="cards" id="cards" aria-label="Property cards to sort"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="buckets" id="buckets"></div>
+    <div class="row" style="margin-top:10px"><span class="readout" id="prog"></span><button id="reset">Reset</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Diamond's 4 bonds per carbon and graphite's 3 bonds per carbon explain hardness versus slipperiness.</li>
+      <li>Only the group with a free electron per carbon (graphite) can conduct.</li>
+      <li>A wrong drop tells you which group the card belongs to and why.</li>
+      <li>Catenation and tetravalency are reasons, not forms of carbon.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var B=[
+ {id:"dia",n:"Diamond",ic:'<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" fill="currentColor"><line x1="23" y1="19" x2="23" y2="4"/><line x1="23" y1="19" x2="8" y2="30"/><line x1="23" y1="19" x2="38" y2="30"/><line x1="23" y1="19" x2="23" y2="33"/><circle cx="23" cy="19" r="4"/><circle cx="23" cy="4" r="3"/><circle cx="8" cy="30" r="3"/><circle cx="38" cy="30" r="3"/><circle cx="23" cy="33" r="3"/></g></svg>'},
+ {id:"gra",n:"Graphite",ic:'<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><polygon points="23,4 38,12 38,27 23,35 8,27 8,12" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="23" cy="4" r="3"/><circle cx="38" cy="12" r="3"/><circle cx="38" cy="27" r="3"/><circle cx="23" cy="35" r="3"/><circle cx="8" cy="27" r="3"/><circle cx="8" cy="12" r="3"/></g></svg>'},
+ {id:"ful",n:"Fullerene C-60",ic:'<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="23" cy="19" rx="18" ry="16" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 19h36M23 3v32M10 8q13 11 26 0M10 30q13-11 26 0" fill="none" stroke="currentColor" stroke-width="1"/></svg>'},
+ {id:"cat",n:"Catenation",ic:""},
+ {id:"tet",n:"Tetravalency",ic:""}
+];
+var C=[
+ ["Each carbon is bonded to 4 others in a rigid 3-D network","dia","In diamond every carbon is bonded to four others, giving a rigid three-dimensional network."],
+ ["The hardest natural substance","dia","Diamond's strong 3-D network makes it the hardest natural substance."],
+ ["Transparent and does not conduct electricity","dia","Diamond has no free electrons, so it is an insulator."],
+ ["Each carbon is bonded to 3 others in flat hexagonal layers","gra","Graphite has three bonds per carbon in flat hexagonal layers."],
+ ["Soft and slippery: used as a lubricant and in pencil leads","gra","The layers of graphite slide over one another."],
+ ["Conducts electricity because each carbon has a free electron","gra","The fourth electron of each carbon in graphite is free to move."],
+ ["Football-shaped cage of 60 carbon atoms","ful","C-60 is a hollow cage of 60 carbon atoms."],
+ ["First one discovered is called buckminsterfullerene","ful","C-60, buckminsterfullerene, was the first fullerene discovered."],
+ ["Carbon atoms link into long straight chains, branched chains and rings","cat","Linking of carbon atoms to one another is catenation."],
+ ["Strong C-C bond because the carbon atom is small","cat","The small carbon atom holds shared electrons tightly, so C-C bonds are strong and chains are stable."],
+ ["Silicon forms only short, reactive chains","cat","Larger silicon atoms form weaker bonds, so silicon shows little catenation."],
+ ["Can bond to four other atoms at once","tet","Carbon has valency 4: tetravalency."],
+ ["Can form single, double or triple bonds with the same partner","tet","Four valence electrons allow single, double or triple bonds, so the same atoms can be arranged many ways."]
+];
+var placed, sel=null;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var order;
+function init(){placed={};sel=null;order=shuffle(C.map(function(_,i){return i;}));$("msg").textContent="";render();}
+function render(){
+  var host=$("cards"); host.innerHTML="";
+  var left=0;
+  order.forEach(function(i){
+    if(placed[i]!==undefined)return; left++;
+    var b=document.createElement("button");b.className="cardx";b.textContent=C[i][0];b.draggable=true;
+    b.setAttribute("aria-pressed",sel===i);
+    b.onclick=function(){sel=(sel===i?null:i);render();};
+    b.addEventListener("dragstart",function(ev){sel=i;try{ev.dataTransfer.setData("text/plain",String(i));}catch(e){}});
+    host.appendChild(b);
+  });
+  if(!left){host.textContent="All cards sorted. Well done.";}
+  var bh=$("buckets"); bh.innerHTML="";
+  B.forEach(function(b){
+    var d=document.createElement("div");d.className="bk";
+    var h=document.createElement("h3");h.innerHTML=b.ic;var sp=document.createElement("span");sp.textContent=b.n;h.appendChild(sp);d.appendChild(h);
+    var pb=document.createElement("button");pb.className="pick";pb.textContent="Put selected card here";pb.setAttribute("aria-label","Put the selected card in "+b.n);
+    pb.onclick=function(){drop(b.id);};d.appendChild(pb);
+    order.forEach(function(i){if(placed[i]===b.id){var g=document.createElement("div");g.className="got";g.textContent=C[i][0];d.appendChild(g);}});
+    d.addEventListener("dragover",function(e){e.preventDefault();d.classList.add("over");});
+    d.addEventListener("dragleave",function(){d.classList.remove("over");});
+    d.addEventListener("drop",function(e){e.preventDefault();d.classList.remove("over");drop(b.id);});
+    bh.appendChild(d);
+  });
+  var n=Object.keys(placed).length;
+  $("prog").textContent="Sorted: "+n+" of "+C.length;
+}
+function drop(bid){
+  if(sel===null){$("msg").textContent="First select a card.";return;}
+  var c=C[sel];
+  if(c[1]===bid){placed[sel]=bid;$("msg").style.color="var(--ok)";$("msg").textContent="Correct. "+c[2];sel=null;}
+  else{var nm=B.filter(function(x){return x.id===c[1];})[0].n;$("msg").style.color="var(--bad)";$("msg").textContent="Not there. This belongs with "+nm+": "+c[2];}
+  render();
+}
+$("reset").onclick=init;
+init();
+
+quiz([
+ {q:"Graphite conducts electricity but diamond does not. Why?",opts:["Each carbon in graphite has a free electron; in diamond all four are used in bonds","Graphite is harder","Diamond has more carbon atoms","Graphite contains metal atoms"],ans:0,why:"Graphite carbon uses three electrons in bonds and keeps one free; diamond uses all four."},
+ {q:"Which pair of properties explains the huge number of carbon compounds?",opts:["Catenation and tetravalency","High density and colour","Low atomic number and magnetism","Ionic bonding and high melting point"],ans:0,why:"Carbon links to itself in chains and rings (catenation) and forms four bonds (tetravalency)."},
+ {q:"Why does silicon, also with four valence electrons, form only short chains?",opts:["Its larger atoms form weaker bonds with each other","It has five valence electrons","It is a gas","It cannot share electrons"],ans:0,why:"Larger silicon atoms hold shared electrons less tightly, so Si-Si bonds are weaker than C-C bonds."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metal or non-metal? Sort the clues</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+  .item{text-align:left;font-weight:500;line-height:1.35;border-radius:10px;padding:8px 10px;min-height:64px;cursor:grab}
+  .item b{display:block}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px;background:var(--okbg)}
+  .bins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.bins{grid-template-columns:1fr}}
+  .bin{border:2px dashed var(--line);border-radius:12px;padding:8px;min-height:120px}
+  .bin.over{border-color:var(--accent);background:var(--okbg)}
+  .bin h3{margin:0 0 6px;font-size:.9rem}
+  .bin button.drop{width:100%;margin-bottom:6px}
+  .placed{font-size:.82rem;padding:5px 8px;margin:4px 0;border-radius:8px;border:1px solid var(--ok);background:var(--okbg)}
+  .placed .tag{display:inline-block;font-size:.72rem;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:0 5px;margin-left:4px}
+  #msg{min-height:3.4em;font-size:.9rem;margin:8px 0}
+  .stats{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Metal or non-metal? Sort the clues</h1>
+  <p class="goal" id="goal">Read a clue about a real substance, decide metal or non-metal, and learn which clues are typical and which are exceptions.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="stats" id="stats" aria-live="polite">Placed 0 of 12. Exceptions found 0.</p>
+    <div class="tray" id="tray" aria-label="Substances still to sort"></div>
+    <div class="bins">
+      <div class="bin" id="binM" data-bin="M"><h3>Metal</h3><button class="drop" type="button" id="dropM">Put selected card here</button><div id="listM"></div></div>
+      <div class="bin" id="binN" data-bin="N"><h3>Non-metal</h3><button class="drop" type="button" id="dropN">Put selected card here</button><div id="listN"></div></div>
+    </div>
+    <p id="msg" aria-live="polite">Pick a card (or drag it), then choose a bin. Remember: write "generally" and know the exceptions.</p>
+    <button type="button" id="reset">Reset</button>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Most cards follow the rule: shiny, malleable, ductile, conducting solids are metals; brittle, dull, poor conductors are non-metals.</li>
+      <li>Cards marked EXCEPTION break the rule: soft sodium, liquid mercury, gallium that melts in the hand, conducting graphite, hard diamond, shiny iodine.</li>
+      <li>The same clue can fit both groups: bromine and mercury are both liquids, so one clue alone is not enough to decide.</li>
+      <li>Each property is linked to a use, such as wires from ductility and foil from malleability.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var CARDS=[
+ {n:"Gold",c:"Beaten into very thin sheets; the most ductile and most malleable metal.",a:"M",ex:false,why:"Gold is a metal. Malleability and ductility let it be made into thin foil and fine wire, and it keeps its lustre because it does not react with oxygen."},
+ {n:"Sodium",c:"Soft enough to cut with a knife; floats on water.",a:"M",ex:true,why:"Sodium is a metal. Most metals are hard, but lithium, sodium and potassium are soft and light enough to float, so it is an exception."},
+ {n:"Mercury",c:"Silvery and shiny, but a liquid at room temperature.",a:"M",ex:true,why:"Mercury is a metal, and the only metal that is liquid at room temperature. Metals are generally solids, so it is an exception; it is used in thermometers."},
+ {n:"Graphite",c:"Black, slippery solid that conducts electricity.",a:"N",ex:true,why:"Graphite is a non-metal (an allotrope of carbon). It conducts because there are free electrons between its layers, so it is an exception to 'non-metals do not conduct'."},
+ {n:"Diamond",c:"The hardest natural substance, with a very high melting point.",a:"N",ex:true,why:"Diamond is a non-metal, another allotrope of carbon. Non-metals are generally soft or brittle with low melting points, so this is an exception."},
+ {n:"Iodine",c:"Shiny, lustrous crystals that are easily broken.",a:"N",ex:true,why:"Iodine is a non-metal. Non-metals are usually dull, but iodine is lustrous. The brittleness is the typical non-metal sign."},
+ {n:"Sulphur",c:"Yellow solid that shatters when hit and does not conduct.",a:"N",ex:false,why:"Sulphur is a typical non-metal: brittle, dull, non-sonorous and a poor conductor."},
+ {n:"Bromine",c:"Dark red-brown liquid at room temperature, does not conduct.",a:"N",ex:false,why:"Bromine is a non-metal and a liquid. Non-metals can be solids, liquids or gases, so a liquid is not always a metal like mercury."},
+ {n:"Copper",c:"Drawn into wires; one of the best conductors of heat and electricity.",a:"M",ex:false,why:"Copper is a metal. Free electrons make it a good conductor, so it is used for electric wires and for cooking vessels."},
+ {n:"Gallium",c:"Shiny solid that melts in the palm of your hand on a warm day.",a:"M",ex:true,why:"Gallium is a metal with an unusually low melting point; caesium is similar. Metals generally have high melting points, so these are exceptions."},
+ {n:"Oxygen",c:"Colourless gas at room temperature.",a:"N",ex:false,why:"Oxygen is a non-metal. No metal is a gas at room temperature; non-metals include gases such as oxygen and hydrogen."},
+ {n:"Silver",c:"The best conductor of electricity, but costly, so wires are made of copper or aluminium.",a:"M",ex:false,why:"Silver is a metal. Its conduction is the best, but its cost keeps it for jewellery and varak (thin sheets on sweets)."}
+];
+var sel=-1, placed={}, exFound=0, wrongTries=0;
+var tray=$("tray");
+function renderTray(){
+  tray.innerHTML="";
+  CARDS.forEach(function(c,i){
+    if(placed[i]) return;
+    var b=document.createElement("button"); b.type="button"; b.className="item"+(sel===i?" sel":"");
+    b.draggable=true; b.setAttribute("aria-pressed",sel===i?"true":"false");
+    b.innerHTML="<b></b><span></span>"; b.firstChild.textContent=c.n; b.lastChild.textContent=c.c;
+    b.onclick=function(){sel=(sel===i?-1:i); renderTray();};
+    b.addEventListener("dragstart",function(e){sel=i; try{e.dataTransfer.setData("text/plain",String(i));}catch(x){} });
+    tray.appendChild(b);
+  });
+}
+function stats(){
+  var n=Object.keys(placed).length;
+  $("stats").textContent="Placed "+n+" of "+CARDS.length+". Exceptions found "+exFound+".";
+  if(n===CARDS.length) $("msg").textContent="All sorted. You found "+exFound+" exceptions and gave "+wrongTries+" wrong answer"+(wrongTries===1?"":"s")+". Reset to try again.";
+}
+function put(bin){
+  if(sel<0){$("msg").textContent="Pick a card first."; return;}
+  var c=CARDS[sel], i=sel;
+  if(c.a===bin){
+    placed[i]=true; if(c.ex) exFound++;
+    var d=document.createElement("div"); d.className="placed";
+    d.textContent=c.n; if(c.ex){var t=document.createElement("span"); t.className="tag"; t.textContent="EXCEPTION"; d.appendChild(t);}
+    $(bin==="M"?"listM":"listN").appendChild(d);
+    $("msg").textContent="Correct. "+c.why;
+    sel=-1; renderTray(); stats();
+    if(Object.keys(placed).length===CARDS.length) $("msg").textContent="All sorted. You found "+exFound+" exceptions and gave "+wrongTries+" wrong answer"+(wrongTries===1?"":"s")+". Last one: "+c.why;
+  } else {
+    wrongTries++;
+    $("msg").textContent="Not quite. "+c.why;
+  }
+}
+$("dropM").onclick=function(){put("M");}; $("dropN").onclick=function(){put("N");};
+["binM","binN"].forEach(function(id){
+  var el=$(id);
+  el.addEventListener("dragover",function(e){e.preventDefault(); el.classList.add("over");});
+  el.addEventListener("dragleave",function(){el.classList.remove("over");});
+  el.addEventListener("drop",function(e){e.preventDefault(); el.classList.remove("over"); put(el.getAttribute("data-bin"));});
+});
+$("reset").onclick=function(){sel=-1; placed={}; exFound=0; wrongTries=0; $("listM").innerHTML=""; $("listN").innerHTML="";
+  renderTray(); stats(); $("msg").textContent="Pick a card (or drag it), then choose a bin.";};
+renderTray();
+quiz([
+ {q:"Which property best explains why copper and aluminium are used for electric wires?", opts:["They are sonorous","They have free electrons and are ductile","They are brittle","They float on water"], ans:1, why:"Free electrons carry the current, and ductility lets the metal be drawn into wire."},
+ {q:"Graphite is a non-metal but conducts electricity. What is the best way to write this in an answer?", opts:["Non-metals always conduct","Non-metals generally do not conduct; graphite is an exception because of free electrons between its layers","Graphite is really a metal","Conduction does not depend on electrons"], ans:1, why:"Use the word 'generally' and quote the exception with its reason."},
+ {q:"A shiny solid is soft enough to cut with a knife and floats on water. It is most likely:", opts:["Iodine","Sulphur","Sodium","Diamond"], ans:2, why:"Sodium (like lithium and potassium) is a soft, light metal; iodine is shiny but brittle and sinks."}
+]);
+</script>
+</body>
+</html>

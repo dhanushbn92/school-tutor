@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order the Midnight Events</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .ev{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0;background:var(--card)}
+  .ev .n{font-weight:700;width:1.6em;text-align:center}
+  .ev .tx{flex:1;font-size:.9rem}
+  .ev button{padding:4px 10px;min-width:44px}
+  .ev.ok{border-color:var(--ok);background:var(--okbg)}
+  .ev.no{border-color:var(--bad);background:var(--badbg)}
+  .why{font-size:.8rem;color:var(--muted);display:block}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Order the Midnight Events</h1>
+  <p class="goal" id="goal">Arrange the eight events of the story in order and see why each one leads to the next.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">Put the eight events in the order they happen. Use the Up and Down buttons, then press Check order.</p>
+    <div id="list"></div>
+    <div class="row"><button class="primary" id="chk">Check order</button><button id="shf">Shuffle again</button><span class="readout" id="res" aria-live="polite"></span></div>
+    <p class="fb" id="f2" aria-live="polite"></p>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Red rows show events in the wrong place, with a reason for the right place.</li>
+      <li>The order is a chain: each event causes or sets up the next one.</li>
+      <li>The second event (the report) looks harmless but is the foreshadowing of Max's arrival.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var E=[
+ ["Fowler visits and is let down by the ordinary-looking Ausable.","The story opens with Fowler's expectations meeting reality."],
+ ["Talk turns to a valuable report due around midnight, which rivals want.","This plants the danger (foreshadowing) before it arrives."],
+ ["The light is switched on and Max is in the room with a pistol.","Only now does the danger appear: a lazy talk becomes life or death."],
+ ["Ausable stays calm and invents a balcony, a second intruder and police on their way.","Talk is his weapon; the bluff needs Max to be afraid and short of time."],
+ ["A knock at the door; Ausable says it must be the police.","The knock turns Max's vague fear into certainty."],
+ ["Max rushes to the window to use the balcony and falls from the sixth floor.","Max trusted what he could not check, and fear shut down his thinking."],
+ ["Ausable opens the door: it is Henry, the waiter, with wine and two glasses.","The twist: the 'police' were only a delivery Ausable had ordered."],
+ ["Fowler sees that the dull-looking man showed real courage: calm thinking.","The resolution is Fowler's change of heart, from disappointment to admiration."]];
+var ord=[];
+function shuffle(){do{ord=E.map(function(_,i){return i;});for(var i=ord.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=ord[i];ord[i]=ord[j];ord[j]=t;}}while(ord.every(function(v,i){return v===i;}));
+ $("res").textContent="";$("f2").className="fb";$("f2").textContent="";render();}
+function render(res){var h=$("list");h.innerHTML="";
+ ord.forEach(function(v,i){var d=document.createElement("div");d.className="ev"+(res?(v===i?" ok":" no"):"");
+  var s='<span class="n">'+(i+1)+'</span><span class="tx">'+E[v][0]+(res?'<span class="why">'+(v===i?"✓ Right place. ":"✗ Not here. ")+E[v][1]+"</span>":"")+"</span>";
+  d.innerHTML=s;
+  var u=document.createElement("button");u.textContent="▲";u.setAttribute("aria-label","Move up: "+E[v][0]);u.disabled=(i===0);
+  var w=document.createElement("button");w.textContent="▼";w.setAttribute("aria-label","Move down: "+E[v][0]);w.disabled=(i===ord.length-1);
+  u.onclick=function(){mv(i,-1);};w.onclick=function(){mv(i,1);};d.appendChild(u);d.appendChild(w);h.appendChild(d);});}
+function mv(i,dx){var j=i+dx;if(j<0||j>=ord.length)return;var t=ord[i];ord[i]=ord[j];ord[j]=t;$("res").textContent="";$("f2").textContent="";render();}
+$("chk").onclick=function(){var c=0;ord.forEach(function(v,i){if(v===i)c++;});render(true);$("res").textContent=c+" of 8 in the right place";
+ var f=$("f2");if(c===8){f.className="fb ok";f.textContent="Perfect. Notice the chain of cause and effect: report, intruder, bluff, knock, fall, twist.";}
+ else{f.className="fb no";f.textContent="Each red row says why it belongs elsewhere. Fix them and check again.";}};
+$("shf").onclick=shuffle;
+shuffle();
+
+quiz([
+ {q:"Which event comes straight after Ausable tells Max the police are on their way?", opts:["Henry brings the wine","A knock is heard at the door","Fowler arrives","Max puts away the pistol"], ans:1, why:"The knock arrives just as Max weighs his chances, and Ausable says it must be the police."},
+ {q:"Why did Max believe in a balcony that did not exist?", opts:["He knew the building well","He had no time to check, the detail sounded concrete and calm, and fear stopped him thinking","Fowler confirmed it","He saw it from the street"], ans:1, why:"A cool speaker, a specific detail, no time and a frightened listener make a bluff believable."},
+ {q:"Who was really at the door?", opts:["The police","Another rival agent","Henry the waiter with a bottle of wine and two glasses","Fowler"], ans:2, why:"The wine had been ordered by Ausable, which gave him a natural reason for the knock."}
+]);
+</script>
+</body>
+</html>

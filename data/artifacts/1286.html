@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Did print cause the revolution?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mt{font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.bar{height:16px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--ok);transition:width .4s}
+.fill.f2{background:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Did print cause the revolution?</h1>
+  <p class="goal" id="goal">Act as a historian: sort four pieces of evidence into the three arguments and the caution, then judge the claim.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal">You are a historian testing the claim: "Print caused the French Revolution." Judge each piece of evidence.</p>
+<div class="g2"><div><div class="mt">Print helped create the conditions (out of 3 arguments)</div><div class="bar"><div id="m1" class="fill"></div></div><div class="readout" id="m1t"></div></div>
+<div><div class="mt">Print was the only cause (certainty)</div><div class="bar"><div id="m2" class="fill f2"></div></div><div class="readout" id="m2t"></div></div></div>
+<div class="card" style="margin:10px 0 0"><div id="ev" style="font-weight:600"></div><div id="ch" class="opts"></div><div id="res" class="fb" aria-live="polite"></div></div>
+<div class="row" style="margin-top:10px"><button id="nxt" class="primary" type="button" disabled>Next</button><button id="rst" type="button">Start again</button></div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each correct sorting raises the green bar: three evidence cards support three different arguments.</li>
+      <li>The fourth card lowers the red bar, because it warns against a simple cause.</li>
+      <li>The final verdict only rewards the answer that uses both the arguments and the caution.</li>
+      <li>Every explanation names the argument, so you can quote it in an exam answer.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var OPT=["Enlightenment ideas spread","A culture of public debate","Satire against the monarchy","A caution: no simple link"];
+var EV=[
+ {t:"Printed works of Voltaire and Rousseau criticised tradition, superstition and despotic power, and argued that everything must be judged by reason.",a:0,why:"This is the first argument: print spread the ideas of Enlightenment thinkers."},
+ {t:"Readers began to question old beliefs and institutions in public discussion that grew up around printed material.",a:1,why:"This is the second argument: print created a culture of dialogue and debate."},
+ {t:"By the 1780s a flood of pamphlets, cartoons and caricatures showed the monarchy and nobility as indulgent while ordinary people suffered, and these circulated underground.",a:2,why:"This is the third argument: satire against the monarchy and nobility."},
+ {t:"People read many kinds of books, and read them in different ways.",a:3,why:"This is the historians' caution: we should not assume a simple, direct link between books and revolution."}];
+var i=0, supp=0, cert=100, answered=false, fin=false;
+function meters(){
+  $("m1").style.width=(supp/3*100)+"%"; $("m1t").textContent=supp+" of 3 arguments supported";
+  $("m2").style.width=cert+"%"; $("m2t").textContent=cert+"% (illustrative scale)";
+}
+function show(){
+  answered=false; fin=false; var host=$("ch"); host.innerHTML=""; $("res").textContent=""; $("res").className="fb"; $("nxt").disabled=true;
+  $("nxt").textContent=(i===EV.length-1)?"Final verdict":"Next";
+  $("ev").textContent="Evidence "+(i+1)+" of "+EV.length+": "+EV[i].t;
+  OPT.forEach(function(o,k){
+    var b=document.createElement("button"); b.type="button"; b.className="opt"; b.textContent=o;
+    b.onclick=function(){
+      if(answered) return;
+      if(k===EV[i].a){
+        answered=true; b.classList.add("right");
+        if(k<3) supp++; else cert=30;
+        $("res").className="fb ok"; $("res").textContent="Correct. "+EV[i].why; meters(); $("nxt").disabled=false;
+      } else { b.classList.add("wrong"); b.disabled=true; $("res").className="fb no"; $("res").textContent="Not that one. Ask what the evidence is about: ideas, public discussion, mockery, or how people actually read."; }
+    };
+    host.appendChild(b);
+  });
+}
+function verdict(){
+  fin=true; $("ev").textContent="Final verdict: which statement is the best answer to the claim 'Print caused the French Revolution'?";
+  var host=$("ch"); host.innerHTML=""; $("res").textContent=""; $("nxt").disabled=true;
+  var V=[["Yes, print was the sole cause of the revolution.",0,"Too simple: readers read different things in different ways."],
+         ["Print was an important condition: it spread ideas, built a culture of debate and carried satire, but it was not the sole cause.",1,"This weighs all three arguments and the caution."],
+         ["No, print had nothing to do with it.",0,"Too dismissive: the three arguments show real links between print and the revolution."]];
+  V.forEach(function(v){
+    var b=document.createElement("button"); b.type="button"; b.className="opt"; b.textContent=v[0];
+    b.onclick=function(){ b.classList.add(v[1]?"right":"wrong"); $("res").className="fb "+(v[1]?"ok":"no"); $("res").textContent=(v[1]?"Well judged. ":"Not quite. ")+v[2]; };
+    host.appendChild(b);
+  });
+}
+$("nxt").onclick=function(){ if(i<EV.length-1){i++;show();} else verdict(); };
+$("rst").onclick=function(){i=0;supp=0;cert=100;meters();show();};
+meters(); show();
+
+quiz([
+ {
+  "q": "Which pair of thinkers is named among those whose printed ideas criticised tradition and despotic power?",
+  "opts": [
+   "Voltaire and Rousseau",
+   "Luther and Menocchio",
+   "Hoe and Gutenberg",
+   "Tilak and Phule"
+  ],
+  "ans": 0,
+  "why": "Print spread the ideas of Enlightenment thinkers such as Voltaire and Rousseau, who wanted everything judged by reason."
+ },
+ {
+  "q": "Which of these was a cheap popular form of print in the seventeenth and eighteenth centuries?",
+  "opts": [
+   "The Bibliotheque Bleue in France and penny chapbooks in England",
+   "Electric offset presses",
+   "Dust jackets",
+   "The Index of Prohibited Books"
+  ],
+  "ans": 0,
+  "why": "Printers produced cheap literature, such as penny chapbooks sold by chapmen and the Bibliotheque Bleue with blue covers."
+ },
+ {
+  "q": "What is the best way to judge the claim 'print caused the French Revolution'?",
+  "opts": [
+   "Print was one important condition, not the sole cause, because people read different things in different ways",
+   "Print was the sole cause",
+   "Print had no effect",
+   "Only cartoons mattered"
+  ],
+  "ans": 0,
+  "why": "The three arguments show important links, but the caution says there is no simple direct link between books and revolution."
+ }
+]);
+</script>
+</body>
+</html>

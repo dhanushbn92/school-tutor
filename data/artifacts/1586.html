@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunt the special k</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Hunt the special k</h1>
+  <p class="goal">Slide k through two worked pairs and watch the ratio test sort values into one, none or infinitely many solutions.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><label for="pr">Pair:</label><select id="pr" aria-label="Choose the pair"><option value="0">2x + 3y - 7 = 0 and (k-1)x + (k+2)y - 3k = 0</option><option value="1">kx + 3y - (k-3) = 0 and 12x + ky - k = 0</option></select></div>
+    <label for="k">k = <span class="v" id="kv"></span></label>
+    <input id="k" type="range" min="-12" max="12" step="1" value="1" aria-label="Value of k">
+    <div class="eq" id="e1"></div><div class="eq" id="e2"></div>
+    <div class="eq" id="rt"></div>
+    <div class="verdict" id="vd" aria-live="polite"></div>
+    <p style="margin:6px 0;font-size:.85rem">Every k from -12 to 12 (U = one solution, N = none, I = infinitely many):</p>
+    <div class="cells" id="cells"></div>
+    <svg id="stage" class="stage" viewBox="0 0 400 400" style="margin-top:8px;max-width:420px" role="img" aria-label="Graph of the two lines for the chosen k"></svg>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Slide k and read the three ratios; the verdict follows from comparing them, not from solving.</li>
+      <li>The strip lists all k at once: usually U (one solution), with only one or two special values.</li>
+      <li>In the second pair k = 6 gives I but k = -6 gives N: equal a and b ratios are not enough, the c ratio decides.</li>
+      <li>The graph agrees: N shows parallel lines, I shows one line on top of the other.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function fr(n){return Math.abs(n-Math.round(n))<1e-9?String(Math.round(n)):n.toFixed(2);}
+function classify(L,M){var D=L[0]*M[1]-M[0]*L[1];
+ if(Math.abs(D)>1e-9){return {t:"u",x:(L[1]*M[2]-M[1]*L[2])/D,y:(L[2]*M[0]-M[2]*L[0])/D};}
+ var e1=L[0]*M[2]-M[0]*L[2], e2=L[1]*M[2]-M[1]*L[2];
+ return {t:(Math.abs(e1)<1e-9&&Math.abs(e2)<1e-9)?"i":"n"};}
+function plot(svg,lines,cols,pt){var R=10,W=400,s="";
+ for(var g=-R;g<=R;g++){var p=(g+R)/(2*R)*W;s+='<line x1="'+p+'" y1="0" x2="'+p+'" y2="'+W+'" stroke="var(--line)" stroke-width="'+(g===0?2:.6)+'"/><line x1="0" y1="'+p+'" x2="'+W+'" y2="'+p+'" stroke="var(--line)" stroke-width="'+(g===0?2:.6)+'"/>';}
+ function X(x){return (x+R)/(2*R)*W;} function Y(y){return (R-y)/(2*R)*W;}
+ lines.forEach(function(L,i){var a=L[0],b=L[1],c=L[2]; if(Math.abs(a)<1e-9&&Math.abs(b)<1e-9)return; var x1,y1,x2,y2;
+  if(Math.abs(b)>1e-9){x1=-R-2;x2=R+2;y1=(-c-a*x1)/b;y2=(-c-a*x2)/b;}else{x1=x2=-c/a;y1=-R-2;y2=R+2;}
+  s+='<line x1="'+X(x1)+'" y1="'+Y(y1)+'" x2="'+X(x2)+'" y2="'+Y(y2)+'" stroke="'+cols[i]+'" stroke-width="3.5"'+(i?' stroke-dasharray="9 5"':'')+'/>';});
+ if(pt&&Math.abs(pt[0])<=R&&Math.abs(pt[1])<=R)s+='<circle cx="'+X(pt[0])+'" cy="'+Y(pt[1])+'" r="8" fill="none" stroke="var(--ink)" stroke-width="3"/>';
+ s+='<text x="'+(W-14)+'" y="'+(W/2-6)+'" font-size="18" fill="var(--muted)">x</text><text x="'+(W/2+6)+'" y="18" font-size="18" fill="var(--muted)">y</text>';
+ svg.innerHTML=s;}
+function tm(n,v,first){if(n===0)return"";var m=Math.abs(n)===1&&v?"":String(Math.abs(n));return (first?(n<0?"-":""):(n<0?" - ":" + "))+m+v;}
+function eqs(a,b,c){var t=tm(a,"x",true);t+=tm(b,"y",!t);t+=tm(c,"",!t);return (t||"0")+" = 0";}
+
+function mk(p,k){return p===0?[[2,3,-7],[k-1,k+2,-3*k]]:[[k,3,-(k-3)],[12,k,-k]];}
+function rat(a,b){return Math.abs(b)<1e-9?"undefined":fr(a/b);}
+function bad(m){return (!m[0][0]&&!m[0][1])||(!m[1][0]&&!m[1][1]);}
+function draw(){var p=+$("pr").value,k=+$("k").value;$("kv").textContent=k;var m=mk(p,k),L=m[0],M=m[1];
+ $("e1").textContent="Line 1: "+eqs(L[0],L[1],L[2]);$("e2").textContent="Line 2: "+eqs(M[0],M[1],M[2]);
+ $("rt").textContent="a1/a2 = "+rat(L[0],M[0])+"   b1/b2 = "+rat(L[1],M[1])+"   c1/c2 = "+rat(L[2],M[2]);
+ var v=$("vd"),pt=null;
+ if(bad(m)){v.className="verdict";v.textContent="One of the equations is not a line for this k.";plot($("stage"),[],[]);}
+ else{var r=classify(L,M);
+ if(r.t==="u"){v.className="verdict u";v.textContent="a1/a2 differs from b1/b2: one solution, ("+fr(r.x)+", "+fr(r.y)+").";pt=[r.x,r.y];}
+ else if(r.t==="n"){v.className="verdict n";v.textContent="a1/a2 = b1/b2 but this is not equal to c1/c2: parallel, no solution.";}
+ else{v.className="verdict i";v.textContent="a1/a2 = b1/b2 = c1/c2: coincident, infinitely many solutions.";}
+ plot($("stage"),[L,M],["#2563eb","#d97706"],pt);}
+ var h="";for(var q=-12;q<=12;q++){var mm=mk(p,q),t=bad(mm)?"-":classify(mm[0],mm[1]).t;h+='<span class="'+(t==="u"||t==="n"?t:"")+(q===k?" cur":"")+'" title="k = '+q+'">'+q+(t==="u"?" U":t==="n"?" N":t==="i"?" I":" -")+'</span>';}
+ $("cells").innerHTML=h;}
+$("k").addEventListener("input",draw);$("pr").addEventListener("change",draw);draw();
+
+quiz([{"q": "For the first pair the value k = 7 is special. What happens there?", "opts": ["No solution", "Infinitely many solutions", "Unique solution", "The first line disappears"], "ans": 1, "why": "At k = 7 the three ratios are all 1/3, so the two equations describe the same line."}, {"q": "For kx + 3y = k - 3 and 12x + ky = k, k = 6 gives a1/a2 = b1/b2 = c1/c2. What does that mean?", "opts": ["Parallel lines, no solution", "Intersecting lines", "Coincident lines, infinitely many solutions", "Not a pair of lines"], "ans": 2, "why": "With all three ratios equal the lines coincide. 'No solution' needs k = -6, where the c ratio differs."}, {"q": "a1/a2 is not equal to b1/b2. What do you conclude without solving?", "opts": ["The lines meet at exactly one point", "The lines are parallel", "The lines coincide", "There is no solution"], "ans": 0, "why": "Different ratios mean different slopes, so the lines cross exactly once."}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model it, then judge the roots</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .eq{font-family:Consolas,Menlo,monospace;font-weight:700}
+  .tile{min-width:52px}.tile.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;margin:4px 0}.item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .line{padding:6px 10px;border-left:4px solid var(--accent);background:var(--bg);margin:6px 0;border-radius:6px}
+  .msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:.9rem}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--badbg);color:var(--bad)}.msg.info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  svg.stage{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Model it, then judge the roots</h1>
+  <p class="goal" id="goal">Act as the problem solver: choose the correct quadratic equation for a story, solve it, and decide which root makes sense in the real situation.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span>Case <b id="cn">1</b> of <b id="ct">3</b></span><button id="rs">Restart</button></div>
+    <div class="line" id="story"></div>
+    <p style="margin:6px 0"><b>Decision 1.</b> Which equation models the story?</p>
+    <div id="eqs"></div>
+    <div id="part2" hidden>
+      <p style="margin:6px 0"><b>Decision 2.</b> Solving the equation gives these roots. Which one do you accept?</p>
+      <div id="rts"></div>
+    </div>
+    <div class="msg info" id="fb6" aria-live="polite">Read the story and choose an equation.</div>
+    <div class="row" style="margin-top:8px"><button id="nx" disabled>Next case</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Every equation is solved by the formula in JS, so the roots you see always satisfy the equation you chose.</li>
+      <li>A root can solve the equation but still be impossible in the story, for example a negative length or speed.</li>
+      <li>Always substitute the accepted root back into the original story to check it.</li>
+      <li>A wrong model gives roots that do not fit the story at all.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function N(v){var r=Math.round(v*10000)/10000; if(r===0) r=0; return String(r).replace("-","−");}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(n,d){ if(d<0){n=-n;d=-d;} var g=gcd(n,d); n/=g; d/=g; return d===1?N(n):N(n)+"/"+d; }
+var CASES=[
+ {story:"The product of two consecutive positive integers is 306. Let the smaller be n.",v:"n",a:1,b:1,c:-306,
+  opts:["n² + n − 306 = 0","n² − n − 306 = 0","2n + 1 = 306"],ans:0,
+  okRoot:function(r){return r>0&&Math.abs(r-Math.round(r))<1e-9;},bad:"A positive integer is needed, so a negative root cannot be the smaller number.",
+  check:function(r){return "Check: "+N(r)+" × "+N(r+1)+" = "+N(r*(r+1))+".";}},
+ {story:"A rectangular plot has area 528 m². Its length is 1 metre more than twice its breadth b.",v:"b",a:2,b:1,c:-528,
+  opts:["2b² + b − 528 = 0","b² + 2b − 528 = 0","3b + 1 = 528"],ans:0,
+  okRoot:function(r){return r>0;},bad:"A breadth cannot be negative.",
+  check:function(r){return "Check: breadth "+N(r)+" m, length "+N(2*r+1)+" m, area "+N(r*(2*r+1))+" m².";}},
+ {story:"A train covers 300 km at a uniform speed v km/h. If the speed were 5 km/h more, the journey would take 2 hours less.",v:"v",a:1,b:5,c:-750,
+  opts:["v² − 5v − 750 = 0","v² + 5v − 750 = 0","v + 5 = 300"],ans:1,
+  okRoot:function(r){return r>0;},bad:"A speed in this story cannot be negative.",
+  check:function(r){return "Check: 300/"+N(r)+" = "+N(300/r)+" h and 300/"+N(r+5)+" = "+N(300/(r+5))+" h, a difference of "+N(300/r-300/(r+5))+" h.";}}
+], k=0, okEq=false;
+function load(){var C=CASES[k];$("cn").textContent=k+1;$("ct").textContent=CASES.length;$("story").textContent=C.story;$("part2").hidden=true;okEq=false;$("nx").disabled=true;
+ var h=$("eqs");h.innerHTML="";C.opts.forEach(function(t,i){var b=document.createElement("button");b.className="item";b.textContent=t;b.onclick=function(){pickEq(i,b);};h.appendChild(b);});
+ $("fb6").className="msg info";$("fb6").textContent="Read the story and choose an equation.";}
+function rootsOf(a,b,c){var D=b*b-4*a*c,s=Math.sqrt(D);return [(-b+s)/(2*a),(-b-s)/(2*a)];}
+function pickEq(i,btn){var C=CASES[k];if(okEq)return;if(i!==C.ans){btn.classList.add("no");$("fb6").className="msg no";$("fb6").textContent="That equation does not match the story. Re-read what each quantity is and how the facts combine, then try again.";return;}
+ btn.classList.add("ok");okEq=true;var rs=rootsOf(C.a,C.b,C.c);$("fb6").className="msg ok";$("fb6").textContent="Good model. Discriminant = "+N(C.b*C.b-4*C.a*C.c)+", so the formula gives two real roots.";
+ var h=$("rts");h.innerHTML="";rs.forEach(function(r){var b=document.createElement("button");b.className="item";b.textContent=C.v+" = "+N(r);b.onclick=function(){pickRoot(r,b);};h.appendChild(b);});$("part2").hidden=false;}
+function pickRoot(r,btn){var C=CASES[k],good=C.okRoot(r);btn.classList.add(good?"ok":"no");var m=$("fb6");
+ if(good){m.className="msg ok";m.textContent="Accepted. "+C.check(r)+" The other root is rejected: "+C.bad;$("nx").disabled=false;}
+ else{m.className="msg no";m.textContent=C.v+" = "+N(r)+" satisfies the equation but not the story. "+C.bad+" Try the other root.";}}
+$("nx").onclick=function(){if(k<CASES.length-1){k++;load();}else{$("fb6").className="msg ok";$("fb6").textContent="All three cases done. In each one, one root was admissible and the other was rejected by the context.";$("nx").disabled=true;}};
+$("rs").onclick=function(){k=0;load();};load();
+quiz([
+ {q:"Solving n² + n − 306 = 0 gives n = 17 or n = −18. If n is the smaller of two positive integers, the answer is", opts:["−18","17","both 17 and −18","306"], ans:1, why:"The story needs a positive integer, so −18 is rejected; 17 × 18 = 306."},
+ {q:"A breadth turns out to be −16.5 m from the equation. What do you do?", opts:["Use it, since it solves the equation","Reject it, because a length cannot be negative","Take its square","Change the equation until it is positive"], ans:1, why:"A root must satisfy both the equation and the situation; lengths are positive."},
+ {q:"Why should you substitute the accepted root back into the story?", opts:["To make the answer longer","To confirm it fits the facts, not just the equation","Because the formula is unreliable","To find the other root"], ans:1, why:"The equation is only a model; checking against the original words catches a wrong model or a wrong root."}
+]);
+</script>
+</body>
+</html>

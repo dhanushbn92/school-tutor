@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>जनकवि की पहचान-पेटी</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">जनकवि की पहचान-पेटी</h1>
+  <p class="goal" id="goal">पर्चियों को सही डिब्बे में रखकर नागार्जुन के नाम, कृतियों और जीवन के तथ्य पहचानिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 8px;font-size:.9rem">पहले नीचे से एक पर्ची चुनिए, फिर वह डिब्बा चुनिए जिसमें वह रखी जानी चाहिए। हर चुनाव के बाद कारण बताया जाएगा।</p>
+    <div class="row" style="margin-bottom:6px"><span class="readout" id="prog">0 / 11 सही</span><button id="reset">फिर से शुरू करें</button></div>
+    <div id="cards" role="group" aria-label="पर्चियाँ"></div>
+    <div class="grid" id="bins" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px"></div>
+    <div id="msg" class="note" aria-live="polite">चुनी हुई पर्ची: अभी कोई नहीं।</div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>हर पर्ची को रखते ही कारण दिखता है: कृति का प्रकार या जीवन का तथ्य।</li>
+      <li>‘नागार्जुन’ और ‘यात्री’ एक ही लेखक के दो नाम हैं, जो भाषा के अनुसार बदलते हैं।</li>
+      <li>गलत डिब्बे में रखने पर पर्ची अपनी जगह रहती है, आप फिर कोशिश कर सकते हैं।</li>
+      <li>ऊपर की गिनती बताती है कि कितनी पर्चियाँ सही बैठ चुकी हैं।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var BINS=[["k","काव्य-कृति"],["u","उपन्यास"],["j","जीवन-तथ्य"],["m","मैथिली से जुड़ा"]];
+var ITEMS=[
+["युगधारा","k","यह नागार्जुन का काव्य-संग्रह है।"],
+["प्यासी पथराई आँखें","k","यह भी उनके प्रमुख काव्य-संग्रहों में गिना जाता है।"],
+["हज़ार-हज़ार बाँहों वाली","k","यह काव्य-कृति है; नाम में भी श्रमिक हाथों का भाव झलकता है।"],
+["बलचनमा","u","‘बलचनमा’ कविता-संग्रह नहीं, उनका उपन्यास है।"],
+["वरुण के बेटे","u","यह उनका उपन्यास है, जो गद्य में लिखा गया।"],
+["नई पौध","u","यह भी उपन्यास है; कविता-संग्रह नहीं।"],
+["मूल नाम वैद्यनाथ मिश्र","j","यह उनके जीवन से जुड़ा तथ्य है: ‘नागार्जुन’ तो लेखन का नाम है।"],
+["जन्म सन् १९११, मिथिला (बिहार)","j","जन्म-स्थान और वर्ष जीवन-परिचय के तथ्य हैं।"],
+["बौद्ध साहित्य पढ़ने श्रीलंका गए","j","यह उनके घुमक्कड़ स्वभाव और अध्ययन-रुचि का तथ्य है।"],
+["उपनाम ‘यात्री’","m","मैथिली रचनाओं में वे ‘यात्री’ नाम से लिखते थे; हिंदी में ‘नागार्जुन’।"],
+["पत्रहीन नग्न गाछ (साहित्य अकादमी)","m","यह उनका मैथिली काव्य-संग्रह है, जिस पर साहित्य अकादमी पुरस्कार मिला।"]];
+var sel=-1, placed={}, ok=0;
+function name(k){for(var i=0;i<BINS.length;i++) if(BINS[i][0]===k) return BINS[i][1]; return "";}
+function render(){
+  var c=$("cards"); c.innerHTML="";
+  ITEMS.forEach(function(it,i){
+    var b=document.createElement("button"); b.className="chip"+(sel===i?" sel":""); b.textContent=it[0];
+    if(placed[i]){b.disabled=true; b.textContent="✓ "+it[0];}
+    b.onclick=function(){sel=i; $("msg").className="note"; $("msg").textContent="चुनी हुई पर्ची: "+it[0]+" — अब सही डिब्बा चुनिए."; render();};
+    c.appendChild(b);
+  });
+  var h=$("bins"); h.innerHTML="";
+  BINS.forEach(function(bn){
+    var d=document.createElement("div"); d.className="card"; d.style.margin="0";
+    var t=document.createElement("button"); t.className="primary"; t.textContent="यहाँ रखें: "+bn[1]; t.style.width="100%";
+    t.setAttribute("aria-label","डिब्बा "+bn[1]);
+    t.onclick=function(){drop(bn[0]);}; d.appendChild(t);
+    var l=document.createElement("div"); l.style.marginTop="6px";
+    ITEMS.forEach(function(it,i){ if(placed[i]===bn[0]){var s=document.createElement("span"); s.className="chip"; s.textContent=it[0]; l.appendChild(s);} });
+    d.appendChild(l); h.appendChild(d);
+  });
+  $("prog").textContent=ok+" / "+ITEMS.length+" सही";
+}
+function drop(k){
+  var m=$("msg");
+  if(sel<0){m.className="note bad"; m.textContent="पहले ऊपर से कोई पर्ची चुनिए."; return;}
+  var it=ITEMS[sel];
+  if(it[1]===k){placed[sel]=k; ok++; m.className="note"; m.textContent="सही! ‘"+it[0]+"’ → "+name(k)+". "+it[2]; sel=-1;
+    if(ok===ITEMS.length) m.textContent+=" सारी पर्चियाँ सही रखी गईं: कवि, उपन्यासकार और यात्री — इसी जनजीवन से जुड़ाव ने उन्हें ‘जनकवि’ बनाया।";}
+  else{m.className="note bad"; m.textContent="‘"+it[0]+"’ को "+name(k)+" में नहीं रखा जा सकता. "+it[2]+" सही डिब्बा है: "+name(it[1])+".";}
+  render();
+}
+$("reset").onclick=function(){sel=-1;placed={};ok=0;$("msg").className="note";$("msg").textContent="चुनी हुई पर्ची: अभी कोई नहीं।";render();};
+render();
+
+quiz([{q: "नागार्जुन को ‘जनकवि’ क्यों कहा जाता है?", opts: ["क्योंकि वे केवल राजदरबार के लिए लिखते थे", "क्योंकि उनकी कविता में किसान, मज़दूर और आम आदमी का जीवन सरल भाषा में आता है", "क्योंकि उन्होंने केवल संस्कृत में लिखा", "क्योंकि वे विदेश में बस गए थे"], ans: 1, why: "उनकी कविता आम जनता के जीवन और भाषा के निकट है, इसीलिए वे जनकवि कहलाए।"}, {q: "मैथिली भाषा में वे किस उपनाम से रचना करते थे?", opts: ["नागार्जुन", "वैद्यनाथ", "यात्री", "वरुण"], ans: 2, why: "हिंदी में ‘नागार्जुन’, मैथिली में ‘यात्री’; यह नाम उनके घुमक्कड़ स्वभाव से भी मेल खाता है।"}, {q: "इनमें से कौन-सी रचना नागार्जुन का उपन्यास है?", opts: ["युगधारा", "बाबा बटेसरनाथ", "हज़ार-हज़ार बाँहों वाली", "पत्रहीन नग्न गाछ"], ans: 1, why: "‘बाबा बटेसरनाथ’ उपन्यास है; बाकी तीनों काव्य-संग्रह हैं।"}]);
+</script>
+</body>
+</html>

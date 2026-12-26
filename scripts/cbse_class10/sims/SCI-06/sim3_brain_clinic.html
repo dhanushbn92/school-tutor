@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the brain, then diagnose</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.chips button.done{background:var(--okbg);border-color:var(--ok)}
+.part{fill:#f3b6c5;stroke:var(--ink);stroke-width:2.5;cursor:pointer}
+.part:hover,.part:focus{stroke:var(--accent);stroke-width:4;outline:none}
+.part.sel{stroke:var(--accent);stroke-width:5}
+.p-cb{fill:#b9d6f2}.p-mb{fill:#f7d98c}.p-pn{fill:#c9e6b0}.p-md{fill:#e2b6e8}.p-sc{fill:#f2c9a0}
+.lab{font-size:15px;font-weight:700;fill:var(--ink)}
+.ldr{stroke:var(--muted);stroke-width:1.5}
+.msg{min-height:3.2em;font-size:.92rem;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.skull{fill:none;stroke:#a8845a;stroke-width:12}
+.mening{fill:none;stroke:#7a5a8a;stroke-width:2.5}
+.csf{fill:#bfe3f5;stroke:none}
+.bone{fill:#d9c9a8;stroke:#8a7650;stroke-width:2}
+.chk{display:flex;align-items:center;gap:8px;font-size:.9rem;min-height:40px}
+.chk input{width:20px;height:20px}
+.sym{font-weight:600;margin:8px 0;min-height:2.6em}
+.hidden{display:none}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label the brain, then diagnose</h1>
+  <p class="goal" id="goal">Label the parts of the human brain, match patients' symptoms to the damaged part, and test how the skull, membranes and fluid protect it.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="tabs" role="group" aria-label="Choose an activity">
+      <button type="button" id="m1" aria-pressed="true">1. Label the brain</button>
+      <button type="button" id="m2" aria-pressed="false">2. Symptom clinic</button>
+      <button type="button" id="m3" aria-pressed="false">3. Protection</button>
+    </div>
+    <svg class="stage" id="sv" viewBox="0 0 540 430" role="img" aria-label="Side view of the human brain with the cerebrum, mid-brain, pons, cerebellum, medulla oblongata and spinal cord. Each part is a button.">
+      <g id="gcsf" class="hidden"><path class="csf" d="M240 22 C380 22 392 120 384 190 C378 235 340 265 300 270 L284 320 L284 410 L238 410 L238 320 L212 262 C130 240 82 190 90 120 C98 50 160 22 240 22Z"/></g>
+      <g id="gskull" class="hidden"><path class="skull" d="M240 18 C390 18 400 125 392 192 C386 242 344 272 304 276 L214 266 C124 244 76 192 84 120 C92 46 160 18 240 18Z"/><text x="100" y="22" class="lab" style="fill:#a8845a">Skull (cranium)</text></g>
+      <g id="gmen" class="hidden"><path class="mening" d="M240 32 C372 32 380 122 374 188 C368 230 334 256 298 260 L212 252 C140 232 100 188 106 122 C112 62 170 32 240 32Z"/><path class="mening" d="M240 38 C366 38 374 124 368 186 C362 226 330 250 296 254 L214 246 C146 228 108 186 112 124 C118 68 174 38 240 38Z"/><text x="395" y="60" class="lab" style="fill:#7a5a8a">3 membranes</text></g>
+      <g id="gbone" class="hidden"><g id="vert"></g></g>
+      <path class="part p-sc" id="p_sc" tabindex="0" role="button" aria-label="Spinal cord" d="M255 330 L273 330 L273 408 L255 408Z"/>
+      <path class="part p-md" id="p_md" tabindex="0" role="button" aria-label="Medulla oblongata" d="M246 280 L282 280 L274 332 L254 332Z"/>
+      <ellipse class="part p-pn" id="p_pn" tabindex="0" role="button" aria-label="Pons" cx="264" cy="256" rx="26" ry="20"/>
+      <ellipse class="part p-mb" id="p_mb" tabindex="0" role="button" aria-label="Mid-brain" cx="258" cy="222" rx="21" ry="16"/>
+      <path class="part p-cb" id="p_cb" tabindex="0" role="button" aria-label="Cerebellum" d="M296 232 C340 224 380 236 376 262 C370 288 320 290 296 274Z"/>
+      <path class="part" id="p_ce" tabindex="0" role="button" aria-label="Cerebrum (fore-brain)" d="M240 38 C350 38 372 110 366 160 C362 205 320 226 280 222 L236 214 C150 204 108 170 114 120 C120 66 170 38 240 38Z"/>
+      <g fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".45" pointer-events="none"><path d="M150 100 C180 80 200 110 225 90 M250 60 C270 90 300 70 330 95 M140 150 C170 135 200 160 235 140 M260 140 C290 165 320 140 350 150 M200 190 C220 170 250 195 280 180"/></g>
+      <g id="labs"></g>
+      <g id="impact" class="hidden"><path d="M462 70 l-26 14 l16 6 l-22 16" fill="none" stroke="var(--bad)" stroke-width="5"/><text x="400" y="132" class="lab" style="fill:var(--bad)">Knock!</text></g>
+    </svg>
+    <div id="p1">
+      <div class="chips" id="chips" role="group" aria-label="Names to place"></div>
+      <p class="goal" style="margin:0">Tap a name, then tap the matching part of the brain.</p>
+    </div>
+    <div id="p2" class="hidden">
+      <div class="sym" id="sym" aria-live="polite"></div>
+      <div class="row"><button type="button" id="nx" class="primary">Next patient</button><span class="readout" id="sc2"></span></div>
+      <p class="goal" style="margin:6px 0 0">Tap the part of the brain (or the spinal cord) that is affected.</p>
+    </div>
+    <div id="p3" class="hidden">
+      <label class="chk"><input type="checkbox" id="l1"> Skull (cranium) and vertebral column</label>
+      <label class="chk"><input type="checkbox" id="l2"> Three protective membranes (meninges)</label>
+      <label class="chk"><input type="checkbox" id="l3"> Cerebrospinal fluid</label>
+      <div class="row"><button type="button" class="primary" id="hit">Hit the head</button></div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The cerebrum (fore-brain) is by far the largest part; the cerebellum sits behind and below it and is a separate lump.</li>
+      <li>Pons, medulla and cerebellum together make up the hind-brain; the medulla leads straight into the spinal cord.</li>
+      <li>In the clinic, try to match symptoms to the job of the part: thinking and memory, balance, heartbeat and breathing, or movement of head and eyes.</li>
+      <li>In Protection, the knock is cushioned only when the fluid is present; the skull and the vertebral column guard the brain and the cord.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var P=[
+ {id:"ce",n:"Cerebrum (fore-brain)",ax:150,ay:110,lx:6,ly:44,f:"Thinking, intelligence, memory and will-power. It has sensory, association and motor areas and centres for hunger.",h:"The largest part, on top. It is the seat of thinking and memory."},
+ {id:"mb",n:"Mid-brain",ax:240,ay:222,lx:6,ly:214,f:"Controls involuntary reflex movements of the head, neck and eyes, such as turning towards a sudden sound or adjusting the pupil.",h:"A small region joining the fore-brain and hind-brain."},
+ {id:"pn",n:"Pons",ax:240,ay:256,lx:6,ly:262,f:"Relays signals between different parts of the brain and helps control involuntary actions such as regulating breathing.",h:"Part of the hind-brain, just above the medulla."},
+ {id:"cb",n:"Cerebellum",ax:376,ay:255,lx:392,ly:262,f:"Controls the precision of voluntary actions and keeps posture and balance, so you can walk in a straight line and ride a bicycle.",h:"Part of the hind-brain at the back, below the cerebrum."},
+ {id:"md",n:"Medulla oblongata",ax:250,ay:300,lx:6,ly:316,f:"Controls involuntary actions such as heartbeat, blood pressure, salivation and vomiting. It joins the spinal cord.",h:"The lowest part of the hind-brain, continuing into the spinal cord."},
+ {id:"sc",n:"Spinal cord",ax:255,ay:372,lx:6,ly:378,f:"A bundle of nerve fibres running down the back inside the backbone. It carries messages between brain and body and is the centre for spinal reflexes.",h:"The long cylinder below the medulla, inside the vertebral column."}
+];
+var mode=1, sel=-1, done={}, labs=$("labs"), NS="http://www.w3.org/2000/svg";
+function msg(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"");}
+function showLabel(i){
+  var p=P[i], g=document.createElementNS(NS,"g"), l=document.createElementNS(NS,"line"), t=document.createElementNS(NS,"text");
+  l.setAttribute("class","ldr"); l.setAttribute("x1",p.lx<100?p.lx+Math.min(150,p.n.length*8.2):p.lx); l.setAttribute("y1",p.ly-5); l.setAttribute("x2",p.ax); l.setAttribute("y2",p.ay);
+  t.setAttribute("class","lab"); t.setAttribute("x",p.lx); t.setAttribute("y",p.ly); t.textContent=p.n;
+  g.appendChild(l); g.appendChild(t); labs.appendChild(g);
+}
+function buildChips(){
+  var c=$("chips"); c.innerHTML="";
+  P.forEach(function(p,i){var b=document.createElement("button");b.type="button";b.textContent=(done[i]?"✓ ":"")+p.n;b.disabled=!!done[i];if(done[i])b.className="done";
+    b.setAttribute("aria-pressed",sel===i?"true":"false");b.onclick=function(){sel=i;buildChips();msg("Now tap the part you think is the "+p.n+".");};c.appendChild(b);});
+}
+var SYM=[
+ {t:"A patient cannot walk in a straight line, sways when standing and cannot ride a bicycle.",a:"cb",w:"Balance, posture and the precision of voluntary actions are the job of the cerebellum."},
+ {t:"A patient has lost memory and the ability to think and plan.",a:"ce",w:"Thinking, memory and will-power belong to the cerebrum."},
+ {t:"The heartbeat and blood pressure are no longer regulated and the patient vomits repeatedly.",a:"md",w:"The medulla oblongata controls heartbeat, blood pressure, salivation and vomiting."},
+ {t:"The head and eyes no longer turn towards a sudden sound and the pupils do not adjust to light.",a:"mb",w:"The mid-brain controls such reflex movements of the head, neck and eyes."},
+ {t:"After an injury to the back, both legs have lost sensation and voluntary movement.",a:"sc",w:"If the spinal cord is cut or crushed, messages cannot pass to and from the parts below the injury."},
+ {t:"Messages between parts of the brain are poorly relayed and the control of breathing is disturbed.",a:"pn",w:"The pons relays signals between brain parts and takes part in regulating breathing."}
+];
+var si=0, right2=0, tried2=0, answered=false;
+function nextSym(){si=(si+1)%SYM.length;answered=false;$("sym").textContent="Patient "+(si+1)+": "+SYM[si].t;msg("");}
+function pick(i){
+  var p=P[i];
+  if(mode===1){
+    if(sel<0){msg("Tap a name below the picture first.","no");return;}
+    if(sel===i){done[i]=true;sel=-1;showLabel(i);buildChips();var n=Object.keys(done).length;msg("Correct: "+p.n+". "+p.f+(n===6?" All six parts are labelled!":""),"ok");}
+    else{msg("Not there. "+P[sel].n+": "+P[sel].h+" That part you tapped is a different one, so try again.","no");}
+  } else if(mode===2){
+    if(answered){msg("Press Next patient to continue.");return;}
+    answered=true;tried2++;
+    if(SYM[si].a===p.id){right2++;msg("Correct: "+p.n+". "+SYM[si].w,"ok");}
+    else{msg("Not the "+p.n+" (its job: "+p.f.split(".")[0]+"). The affected part is the "+P[ids(SYM[si].a)].n+". "+SYM[si].w,"no");}
+    $("sc2").textContent="Diagnosed: "+right2+" of "+tried2;
+  } else {
+    msg(p.n+": "+p.f);
+  }
+}
+function ids(id){for(var i=0;i<P.length;i++)if(P[i].id===id)return i;return 0;}
+P.forEach(function(p,i){var e=$("p_"+p.id);e.addEventListener("click",function(){pick(i);});e.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();pick(i);}});});
+function setMode(m){
+  mode=m;sel=-1;
+  ["m1","m2","m3"].forEach(function(id,i){$(id).setAttribute("aria-pressed",(i+1===m)?"true":"false");});
+  $("p1").className=m===1?"":"hidden";$("p2").className=m===2?"":"hidden";$("p3").className=m===3?"":"hidden";
+  labs.style.display=m===1?"":"none";
+  if(m===1){buildChips();msg("Pick a name, then tap the matching part.");}
+  if(m===2){answered=false;$("sym").textContent="Patient "+(si+1)+": "+SYM[si].t;msg("");}
+  if(m===3){upd();msg("Tick the protective layers, then hit the head. You can also tap a part to read about it.");}
+}
+$("m1").onclick=function(){setMode(1);};$("m2").onclick=function(){setMode(2);};$("m3").onclick=function(){setMode(3);};
+$("nx").onclick=nextSym;
+/* vertebrae */
+(function(){var v=$("vert"),y;for(y=326;y<410;y+=21){var r=document.createElementNS(NS,"rect");r.setAttribute("class","bone");r.setAttribute("x",236);r.setAttribute("y",y);r.setAttribute("width",56);r.setAttribute("height",16);r.setAttribute("rx",6);v.appendChild(r);}})();
+function upd(){
+  $("gskull").setAttribute("class",$("l1").checked?"":"hidden");$("gbone").setAttribute("class",$("l1").checked?"":"hidden");
+  $("gmen").setAttribute("class",$("l2").checked?"":"hidden");$("gcsf").setAttribute("class",$("l3").checked?"":"hidden");
+  $("impact").setAttribute("class","hidden");
+}
+["l1","l2","l3"].forEach(function(id){$(id).onchange=function(){upd();};});
+$("hit").onclick=function(){
+  $("impact").setAttribute("class","");
+  var s=$("l1").checked,m=$("l2").checked,f=$("l3").checked,t;
+  if(!s) t="With no skull, the soft brain takes the whole blow and is badly injured. This is why helmets are worn on two-wheelers.";
+  else if(!f) t="The skull takes most of the blow, but without the fluid cushion the jolt passes straight on to the soft brain."+(m?" The membranes alone give little protection.":"");
+  else if(!m) t="The fluid cushions the jolt, but the membranes that hold the fluid around the brain are missing, so the protection is incomplete.";
+  else t="Well protected: the skull takes the blow, the three membranes hold the cerebrospinal fluid, and the fluid acts as a shock absorber for the brain. The vertebral column guards the spinal cord in the same way.";
+  msg(t,(s&&m&&f)?"ok":"no");
+};
+setMode(1);
+quiz([
+ {q:"A person keeps losing balance and cannot ride a bicycle after a head injury. Which part is most likely affected?", opts:["Cerebrum","Cerebellum","Medulla oblongata","Mid-brain"], ans:1, why:"The cerebellum maintains posture and balance and the precision of voluntary actions."},
+ {q:"Which part of the brain controls heartbeat, blood pressure and vomiting?", opts:["Cerebrum","Pons","Medulla oblongata","Cerebellum"], ans:2, why:"The medulla oblongata controls such involuntary actions; the cerebrum is for thinking."},
+ {q:"What does the cerebrospinal fluid do?", opts:["Carries oxygen to the brain","Acts as a shock absorber for the brain","Forms the bony box around the brain","Sends impulses to muscles"], ans:1, why:"The fluid fills the space between the membranes and cushions the brain from knocks and jerks."}
+]);
+
+</script>
+</body>
+</html>

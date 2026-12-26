@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The pairing trick for sums</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums;font-weight:600;background:var(--card)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:96px}
+  table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">The pairing trick for sums</h1>
+  <p class="goal" id="goal">Follow the pairing trick step by step and see where S_n = (n/2)(a + l) comes from.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="a">a <input id="a" type="number" value="1" aria-label="First term a"></label>
+      <label for="d">d <input id="d" type="number" value="1" aria-label="Common difference d"></label>
+      <label for="n">n (2 to 10) <input id="n" type="number" min="2" max="10" value="6" aria-label="Number of terms n"></label>
+    </div>
+    <div class="row"><button id="prev">Back</button><button id="next" class="primary">Next step</button><button id="play">Play</button><button id="rst">Reset</button></div>
+    <svg id="svg" class="stage" viewBox="0 0 600 200" role="img" aria-label="Terms written forwards and backwards with column sums"></svg>
+    <p class="readout" id="cap" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The two rows are the same terms in opposite order, so each column sum is a + l.</li><li>All the column sums are equal because d added in one row is d taken away in the other.</li><li>There are n columns, so the two rows together add to n(a + l), which is 2S.</li><li>Change a, d or n: the direct sum always matches n(a + l) / 2.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",step=0,timer=null;
+function el(t,at,p){var e=document.createElementNS(NS,t);for(var k in at)e.setAttribute(k,at[k]);if(p)p.appendChild(e);return e;}
+function params(){var a=+$("a").value||0,d=+$("d").value||0,n=Math.round(+$("n").value);if(!(n>=2))n=2;if(n>10)n=10;$("n").value=n;
+  var T=[];for(var i=0;i<n;i++)T.push(a+i*d);return {a:a,d:d,n:n,T:T,l:T[n-1]};}
+function draw(){
+  var p=params(),s=$("svg");s.innerHTML="";var w=Math.min(52,560/p.n),x0=20;
+  function cell(i,y,txt,hl){el("rect",{x:x0+i*w,y:y,width:w-4,height:34,rx:6,fill:hl?"#fde68a":"none",stroke:"currentColor","stroke-opacity":.6},s);
+    var t=el("text",{x:x0+i*w+(w-4)/2,y:y+23,"text-anchor":"middle","font-size":15,fill:hl?"#14202e":"currentColor"},s);t.textContent=txt;}
+  var lab=function(y,txt){var t=el("text",{x:x0,y:y,"font-size":13,fill:"currentColor"},s);t.textContent=txt;};
+  lab(18,"S = terms in order");
+  for(var i=0;i<p.n;i++)cell(i,24,p.T[i],false);
+  if(step>=1){lab(78,"S = terms in reverse order");for(var j=0;j<p.n;j++)cell(j,84,p.T[p.n-1-j],false);}
+  if(step>=2){lab(138,"add each column");for(var k=0;k<p.n;k++)cell(k,144,p.T[k]+p.T[p.n-1-k],true);}
+  var sum=p.T.reduce(function(u,v){return u+v;},0),cols=p.a+p.l,caps=[
+   "Step 0: the first n = "+p.n+" terms of the AP with a = "+p.a+", d = "+p.d+". Their sum is S.",
+   "Step 1: write the same terms backwards underneath. This second row also adds up to S.",
+   "Step 2: every column adds to the same number, a + l = "+p.a+" + "+p.l+" = "+cols+".",
+   "Step 3: there are n = "+p.n+" columns, so 2S = n(a + l) = "+p.n+" x "+cols+" = "+(p.n*cols)+".",
+   "Step 4: halve it: S = "+(p.n*cols)+" / 2 = "+(p.n*cols/2)+". Check by adding the terms directly: "+sum+"."];
+  $("cap").textContent=caps[step];
+  $("next").disabled=step>=4;$("prev").disabled=step<=0;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+$("next").onclick=function(){if(step<4)step++;draw();};
+$("prev").onclick=function(){if(step>0)step--;draw();};
+$("rst").onclick=function(){stop();step=0;draw();};
+$("play").onclick=function(){if(timer){stop();return;}if(step>=4)step=0;draw();$("play").textContent="Pause";
+  timer=setInterval(function(){if(step<4){step++;draw();}else stop();},1500);};
+["a","d","n"].forEach(function(i){$(i).addEventListener("change",function(){stop();step=0;draw();});});
+draw();
+quiz([
+{q:"What is 1 + 2 + 3 + ... + 100?",opts:["5000","5050","5100","10100"],ans:1,why:"S = 100 x (1 + 100) / 2 = 5050."},
+{q:"An AP has a = 2, l = 20 and n = 10 terms. What is S_10?",opts:["110","220","200","55"],ans:0,why:"S = (n/2)(a + l) = 5 x 22 = 110."},
+{q:"In the pairing trick, why do we halve n(a + l)?",opts:["The list was written twice (forwards and backwards), so n(a + l) equals 2S","Half the terms are negative","d is halved","n is always even"],ans:0,why:"Adding the two rows counts every term twice, so n(a + l) = 2S."}
+]);
+</script>
+</body>
+</html>

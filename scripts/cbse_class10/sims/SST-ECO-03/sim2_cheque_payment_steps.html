@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow a payment step by step</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .acc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .box{border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .box.hl{border-color:var(--accent);background:var(--okbg)}
+  .box .big{font-size:1.1rem;font-weight:700}
+  .cap{border-left:4px solid var(--accent);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:6px;font-size:.9rem;min-height:3.2em}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow a payment step by step</h1>
+  <p class="goal" id="goal">Step through a cheque payment and a cash payment and see how bank deposits work as money.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.88rem">Meena owes Joseph Rs 15,000. Her balance is Rs 40,000 and his is Rs 5,000 (illustrative). Choose how she pays and step through it.</p>
+    <div class="seg" role="group" aria-label="Choose payment method"><button id="mC" aria-pressed="true">Pay by cheque</button><button id="mN" aria-pressed="false">Pay in cash</button></div>
+    <div class="acc">
+      <div class="box" id="bm"><div>Meena's bank balance</div><div class="big" id="am">40,000</div><div>Cash in hand: <span id="cm">0</span></div></div>
+      <div class="box" id="bj"><div>Joseph's bank balance</div><div class="big" id="aj">5,000</div><div>Cash in hand: <span id="cj">0</span></div></div>
+    </div>
+    <p style="margin:8px 0 0;font-size:.85rem">Notes handed over: <span class="readout" id="notes">0</span> &nbsp; Total in both accounts: <span class="readout" id="tot">45,000</span></p>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="row"><button id="back">Back</button><button id="step" class="primary">Step</button><button id="play">Play</button><button id="reset">Reset</button><span id="sn" class="readout"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In cheque mode, the notes-handed-over counter stays at 0 all the way.</li>
+      <li>The two bank balances change in one step and their total stays the same.</li>
+      <li>In cash mode the notes physically travel: out of the bank, to Joseph, and back into a bank.</li>
+      <li>Both ways end with the same balances, which is why deposits are money.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var mode="C",st=0,timer=null;
+var STEPS={
+ C:[
+  {c:"Start: Meena owes Joseph Rs 15,000. No notes will be needed.",m:40000,j:5000,cm:0,cj:0,n:0,hl:""},
+  {c:"Meena signs a cheque: a written order to her bank to pay Rs 15,000 to Joseph. Her balance has not changed yet.",m:40000,j:5000,cm:0,cj:0,n:0,hl:"m"},
+  {c:"Joseph puts the cheque into his own account at the bank.",m:40000,j:5000,cm:0,cj:0,n:0,hl:"j"},
+  {c:"The bank reduces Meena's balance and raises Joseph's by Rs 15,000. Nobody has handled a single note.",m:25000,j:20000,cm:0,cj:0,n:0,hl:"mj"},
+  {c:"Debt settled. Deposits that can be used for payment behave like money, so demand deposits count as money. The total in the two accounts is unchanged; only the owner changed.",m:25000,j:20000,cm:0,cj:0,n:0,hl:"mj"}
+ ],
+ N:[
+  {c:"Start: Meena owes Joseph Rs 15,000. This time she pays in cash.",m:40000,j:5000,cm:0,cj:0,n:0,hl:""},
+  {c:"Meena withdraws Rs 15,000 in notes. The bank promised to hand over her money whenever she asks - that is why it is a demand deposit.",m:25000,j:5000,cm:15000,cj:0,n:15000,hl:"m"},
+  {c:"She hands the notes to Joseph. Rupee notes are legal tender: no one can legally refuse them. They are issued by the RBI on behalf of the central government.",m:25000,j:5000,cm:0,cj:15000,n:15000,hl:"j"},
+  {c:"Joseph deposits the notes in his account. Same result as the cheque, but notes had to be carried around - riskier and slower for large sums.",m:25000,j:20000,cm:0,cj:0,n:15000,hl:"mj"}
+ ]
+};
+function f(x){return x.toLocaleString("en-IN");}
+function show(){
+  var S=STEPS[mode],s=S[st];
+  $("am").textContent=f(s.m);$("aj").textContent=f(s.j);$("cm").textContent=f(s.cm);$("cj").textContent=f(s.cj);
+  $("notes").textContent=f(s.n);$("tot").textContent=f(s.m+s.j+s.cm+s.cj);
+  $("cap").textContent=s.c;
+  $("bm").classList.toggle("hl",s.hl.indexOf("m")>=0);$("bj").classList.toggle("hl",s.hl.indexOf("j")>=0);
+  $("sn").textContent="Step "+(st+1)+" of "+S.length;
+  $("mC").setAttribute("aria-pressed",mode==="C");$("mN").setAttribute("aria-pressed",mode==="N");
+  $("step").disabled=(st>=S.length-1);$("back").disabled=(st<=0);
+  if(st>=S.length-1) stop();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+function next(){if(st<STEPS[mode].length-1){st++;show();}}
+$("step").onclick=function(){stop();next();};
+$("back").onclick=function(){stop();if(st>0){st--;show();}};
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(st>=STEPS[mode].length-1){st=0;show();}
+  $("play").textContent="Pause";timer=setInterval(next,2500);
+};
+$("reset").onclick=function(){stop();st=0;show();};
+$("mC").onclick=function(){stop();mode="C";st=0;show();};$("mN").onclick=function(){stop();mode="N";st=0;show();};
+show();
+
+quiz([
+ {
+  "q": "Meena pays Joseph Rs 15,000 by cheque. What happens at the bank?",
+  "opts": [
+   "Meena's balance falls and Joseph's rises by Rs 15,000",
+   "Both balances rise",
+   "Joseph's balance falls",
+   "Notes are printed"
+  ],
+  "ans": 0,
+  "why": "The cheque is an order to pay; the bank moves Rs 15,000 from her account to his."
+ },
+ {
+  "q": "Why are demand deposits counted as money?",
+  "opts": [
+   "They are issued by the RBI as notes",
+   "They can be used to pay others through cheques and electronic transfers",
+   "They are made of metal",
+   "They cannot be withdrawn"
+  ],
+  "ans": 1,
+  "why": "People readily accept payment by cheque and other bank-based methods, so deposits function as money along with currency."
+ },
+ {
+  "q": "What does 'legal tender' mean for the rupee?",
+  "opts": [
+   "It is made of precious metal",
+   "The law does not allow a payment in rupees to be refused for settling transactions in India",
+   "Only banks can use it",
+   "It is issued by moneylenders"
+  ],
+  "ans": 1,
+  "why": "Money with legal status as a means of payment, which cannot be refused, is legal tender."
+ }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run the nephron: filter and balance</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.stagebox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.stagebox h3{font-size:.9rem;margin:0 0 6px}
+.trays{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.tray{border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:3em;font-size:.85rem}
+.chipx{display:inline-block;border-radius:999px;padding:2px 10px;margin:2px;border:1px solid var(--line);background:var(--bg);font-size:.82rem}
+.fb2{min-height:3.4em;font-size:.9rem;margin-top:6px}
+.meter{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+.kv{border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.kv small{display:block;color:var(--muted);font-size:.75rem}
+.kv b{font-variant-numeric:tabular-nums}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Run the nephron: filter and balance</h1>
+  <p class="goal" id="goal">Decide what each substance does in the tubule, then set water reabsorption for three situations to make the right urine.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <svg id="svg" class="stage" viewBox="0 0 600 250" role="img" aria-label="One nephron: Bowman's capsule with glomerulus, tubule, collecting duct and the blood capillary beside the tubule"></svg>
+    <div class="stagebox">
+      <h3 id="s1h">Stage 1: filtrate has entered the tubule. What happens to each substance?</h3>
+      <div id="card" style="font-size:1.05rem;font-weight:700"></div>
+      <div class="row" style="margin-top:6px"><button class="primary" id="reab">Reabsorb into the blood</button><button id="leave">Leave in the urine</button></div>
+      <div class="fb2" id="fb1" aria-live="polite"></div>
+      <div class="trays"><div class="tray"><b>Back in the blood</b><div id="tBlood"></div></div><div class="tray"><b>In the urine</b><div id="tUrine"></div></div></div>
+    </div>
+    <div class="stagebox" id="st2" style="opacity:.5">
+      <h3>Stage 2: set how much water the tubule reabsorbs</h3>
+      <p id="scn" style="margin:0 0 6px;font-weight:600"></p>
+      <label for="wr">Water reabsorbed: <span class="readout" id="wrv"></span> % of the filtrate water (illustrative)</label>
+      <input id="wr" type="range" min="80" max="99" step="1" value="90" aria-label="Percentage of water reabsorbed" disabled>
+      <div class="meter" id="mt"></div>
+      <div class="row"><button id="chk" disabled>Check my setting</button><button id="nx" disabled>Next situation</button><button id="rs">Restart game</button></div>
+      <div class="fb2" id="fb2" aria-live="polite"></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only waste (urea) stays in the filtrate; glucose, amino acids, salts and much water go back to the blood.</li>
+      <li>In Stage 2 the amount of urea stays the same while the urine volume changes, so urine is dilute or concentrated.</li>
+      <li>The numbers in Stage 2 are illustrative: 100 units of filtrate water and 2 units of urea.</li>
+      <li>The collecting duct gathers urine from the tubule and sends it to the ureter and bladder.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+var TUB=[[114,70],[200,70],[200,160],[380,160],[380,70],[470,70],[520,70],[520,215]];
+var CAP=[[114,96],[214,96],[214,176],[366,176],[366,96]];
+function path(){
+  svg.innerHTML="";
+  el(svg,"polyline",{points:CAP.map(function(p){return p.join(",");}).join(" "),fill:"none",stroke:"#d23b3b","stroke-width":8,opacity:.35,"stroke-linejoin":"round"});
+  var t=el(svg,"text",{x:222,y:200,"font-size":13,fill:"#d23b3b"});t.textContent="blood capillary around the tubule";
+  el(svg,"polyline",{points:TUB.map(function(p){return p.join(",");}).join(" "),fill:"none",stroke:"var(--accent)","stroke-width":14,"stroke-linejoin":"round",opacity:.55});
+  el(svg,"circle",{cx:80,cy:70,r:36,fill:"var(--card)",stroke:"var(--accent)","stroke-width":4});
+  el(svg,"path",{d:"M62 70q8-20 16 0t16 0M62 82q8-20 16 0t16 0",fill:"none",stroke:"#d23b3b","stroke-width":3});
+  [["Bowman's capsule with glomerulus",8,124],["tubule",290,146],["collecting duct",520,28],["to ureter",520,238]].forEach(function(l){var x=el(svg,"text",{x:l[1],y:l[2],"text-anchor":l[1]===8?"start":"middle","font-size":13,fill:"var(--ink)"});x.textContent=l[0];});
+  var ft=el(svg,"text",{x:80,y:22,"text-anchor":"middle","font-size":13,fill:"var(--muted)"});ft.textContent="1. filtration";
+  var rt=el(svg,"text",{x:290,y:122,"text-anchor":"middle","font-size":13,fill:"var(--muted)"});rt.textContent="2. selective reabsorption";
+  var ct=el(svg,"text",{x:430,y:50,"text-anchor":"middle","font-size":13,fill:"var(--muted)"});ct.textContent="3. urine collects";
+}
+var S=[
+ {n:"Glucose",re:1,why:"Useful substances such as glucose are reabsorbed into the blood by the capillaries around the tubule."},
+ {n:"Amino acids",re:1,why:"Amino acids are useful building blocks, so they are reabsorbed."},
+ {n:"Salts",re:1,why:"Useful salts are reabsorbed (the exact amount depends on what the body needs)."},
+ {n:"Urea",re:0,why:"Urea is a nitrogenous waste. It is not reabsorbed, so it stays in the filtrate and leaves in the urine."},
+ {n:"A lot of water",re:1,why:"A lot of the water is reabsorbed; how much depends on the body's excess water and the wastes to be removed. The rest leaves in the urine."}
+];
+var idx=0, first=0, answered=false, dot=null, reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function chip(host,txt,ok){var s=document.createElement("span");s.className="chipx";s.textContent=txt;host.appendChild(s);}
+function anim(toBlood){
+  path(); if(reduce)return;
+  var route=toBlood?TUB.slice(0,4):TUB, t0=null, L=0, segs=[];
+  for(var i=1;i<route.length;i++){var d=Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);segs.push(d);L+=d;}
+  var c=el(svg,"circle",{r:8,fill:toBlood?"#d23b3b":"#c08a00",stroke:"#fff","stroke-width":2});
+  function f(ts){
+    if(t0===null)t0=ts; var u=Math.min((ts-t0)/1600,1), D=u*L, i=0; while(i<segs.length-1&&D>segs[i]){D-=segs[i];i++;}
+    var a=route[i],b=route[i+1],r=segs[i]?Math.min(D/segs[i],1):0;
+    var x=a[0]+(b[0]-a[0])*r,y=a[1]+(b[1]-a[1])*r; if(toBlood&&u>0.8){y=y+(176-160)*((u-0.8)/0.2);}
+    c.setAttribute("cx",x);c.setAttribute("cy",y); if(u<1)requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
+}
+function show(){
+  if(idx<S.length){$("card").textContent="Substance "+(idx+1)+" of "+S.length+": "+S[idx].n;$("reab").disabled=false;$("leave").disabled=false;}
+  else{$("card").textContent="All substances sorted.";$("reab").disabled=true;$("leave").disabled=true;
+    $("fb1").textContent="You decided correctly on the first try for "+first+" of "+S.length+". Now balance the water.";
+    var s2=$("st2");s2.style.opacity=1;$("wr").disabled=false;$("chk").disabled=false;setScn();}
+}
+function decide(re){
+  if(idx>=S.length)return;
+  var s=S[idx], ok=(re===s.re), fb=$("fb1");
+  if(ok)first++;
+  fb.style.color=ok?"var(--ok)":"var(--bad)";
+  fb.textContent=(ok?"Correct. ":"Not quite. ")+s.why;
+  chip(s.re?$("tBlood"):$("tUrine"),s.n);
+  anim(!!s.re);
+  idx++; show();
+  if(idx>=S.length){$("fb1").textContent=(ok?"Correct. ":"Not quite. ")+s.why+" You were right first time on "+first+" of "+S.length+". Now balance the water in Stage 2.";}
+}
+$("reab").onclick=function(){decide(1);};$("leave").onclick=function(){decide(0);};
+/* stage 2: illustrative numbers. 100 units of filtrate water, 2 units of urea. */
+var SC=[
+ {t:"You drank a lot of water, so the body has EXCESS water to remove. Aim for dilute urine.",lo:80,hi:90,why:"Less water is reabsorbed, so more leaves as urine and the urea is spread out (dilute)."},
+ {t:"A normal day: the body has no big excess or shortage of water.",lo:94,hi:96,why:"Most water is reabsorbed, leaving a moderate volume of urine."},
+ {t:"You have sweated a lot and the body must save water. Aim for concentrated urine.",lo:98,hi:99,why:"Almost all water is reabsorbed, so little urine is made and the urea is concentrated."}
+];
+var si=0, done=0;
+function setScn(){ $("scn").textContent="Situation "+(si+1)+" of "+SC.length+": "+SC[si].t; $("wr").value=90; meters(); $("fb2").textContent=""; $("nx").disabled=true; $("chk").disabled=false; }
+function meters(){
+  var r=+$("wr").value; $("wrv").textContent=r;
+  var urine=100-r, conc=urine>0?2/urine:Infinity;
+  var h=$("mt"); h.innerHTML="";
+  [["Water left as urine",urine+" units of 100"],["Urea in urine","2 units (same in every case)"],["Urea per unit of urine",urine>0?conc.toFixed(2):"no urine formed"],["Urine looks",urine<=2?"concentrated":urine>=8?"dilute":"normal"]].forEach(function(a){var d=document.createElement("div");d.className="kv";d.innerHTML="<small></small><b></b>";d.firstChild.textContent=a[0];d.lastChild.textContent=a[1];h.appendChild(d);});
+}
+$("wr").addEventListener("input",meters);
+$("chk").onclick=function(){
+  var r=+$("wr").value,s=SC[si],fb=$("fb2");
+  if(r>=s.lo&&r<=s.hi){fb.style.color="var(--ok)";fb.textContent="Good setting. "+s.why;$("chk").disabled=true;$("nx").disabled=false;$("nx").textContent=si===SC.length-1?"Finish":"Next situation";}
+  else{fb.style.color="var(--bad)";fb.textContent=(r<s.lo?"Too little water is being reabsorbed. ":"Too much water is being reabsorbed. ")+"Try again: think about how much water the body has to spare.";}
+};
+$("nx").onclick=function(){
+  if(si<SC.length-1){si++;setScn();}
+  else{$("fb2").style.color="var(--ok)";$("fb2").textContent="Game complete. The amount of water reabsorbed depends on how much excess water the body has and how much nitrogenous waste must be excreted.";$("nx").disabled=true;}
+};
+$("rs").onclick=function(){idx=0;first=0;si=0;$("tBlood").innerHTML="";$("tUrine").innerHTML="";$("fb1").textContent="";$("fb2").textContent="";$("st2").style.opacity=.5;$("wr").disabled=true;$("chk").disabled=true;$("nx").disabled=true;$("wr").value=90;meters();path();show();};
+path();meters();show();
+
+quiz([
+ {q:"Which substance is NOT reabsorbed along the tubule?",opts:["Glucose","Amino acids","Urea","Useful salts"],ans:2,why:"Urea is a nitrogenous waste; it stays in the filtrate and is excreted in the urine."},
+ {q:"Where does filtration of the blood take place in a nephron?",opts:["In the glomerulus into Bowman's capsule","In the collecting duct","In the urinary bladder","In the ureter"],ans:0,why:"Blood is filtered in the glomerulus (a cluster of capillaries) and the filtrate enters Bowman's capsule."},
+ {q:"You have sweated heavily. What do your nephrons do with water?",opts:["Reabsorb more water, so little concentrated urine is made","Reabsorb less water","Stop filtering urea","Send all water to the bladder"],ans:0,why:"The amount of water reabsorbed depends on how much excess water the body has; when water is short, more is reabsorbed."}
+]);
+</script>
+</body>
+</html>

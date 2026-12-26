@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rusting: conditions and protection</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:660px){.grid2{grid-template-columns:1fr}}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .chk{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:.88rem}
+  .chk input{width:20px;height:20px}
+  .msg{font-size:.9rem;min-height:3.6em;margin:6px 0}
+  .small{font-size:.85rem;color:var(--muted)}
+  .sub{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .bar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:6px 0}
+  .bar span{display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:#14202e;overflow:hidden;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Rusting: conditions and protection</h1>
+  <p class="goal" id="goal">Change the air, water, protective coating and number of days to see when an iron nail rusts, why zinc still protects a scratched nail, and what alloys and carats mean.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="small">Illustrative model: the percentages are made up to show the pattern, not measured data.</p>
+    <div class="row">
+      <button type="button" id="tA">Tube A: water and air</button>
+      <button type="button" id="tB">Tube B: boiled water, oil on top</button>
+      <button type="button" id="tC">Tube C: dry air only</button>
+    </div>
+    <div class="row" style="margin:6px 0">
+      <label class="chk"><input type="checkbox" id="air" checked> Oxygen (air) present</label>
+      <label class="chk"><input type="checkbox" id="wat" checked> Water (moisture) present</label>
+      <label for="prot">Nail protection:</label>
+      <select id="prot" aria-label="Choose how the nail is protected">
+        <option value="none">None (plain iron)</option>
+        <option value="paint">Painted or oiled</option>
+        <option value="zinc">Galvanised (zinc coat)</option>
+        <option value="plate">Electroplated (chromium, nickel or tin)</option>
+        <option value="mg">Plain iron with a magnesium block attached</option>
+        <option value="stain">Stainless steel nail (alloy)</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="scr"> Scratch the coating</label>
+    </div>
+    <label for="days">Days: <span class="readout" id="dv">10</span></label>
+    <input id="days" type="range" min="0" max="30" step="1" value="10" aria-label="Number of days">
+    <div class="grid2">
+      <svg id="tube" class="stage" viewBox="0 0 300 250" role="img" aria-label="Test tube holding an iron nail with the chosen conditions"></svg>
+      <svg id="gr" class="stage" viewBox="0 0 320 250" role="img" aria-label="Graph of rust against days for the chosen conditions"></svg>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="sub">
+      <h2>Alloys and carats</h2>
+      <div class="grid2">
+        <div>
+          <label for="all">Alloy:</label>
+          <select id="all" aria-label="Choose an alloy"></select>
+          <div class="bar" id="abar" role="img" aria-label="Composition of the alloy"></div>
+          <p class="msg" id="atxt" aria-live="polite"></p>
+        </div>
+        <div>
+          <label for="car">Gold purity: <span class="readout" id="cv">22</span> carat</label>
+          <input id="car" type="range" min="1" max="24" step="1" value="22" aria-label="Carat of the gold">
+          <div class="bar" id="gbar" role="img" aria-label="Gold and alloy metal parts out of 24"></div>
+          <p class="msg" id="gtxt" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Remove either the air or the water and the rust curve stays flat at zero: both oxygen and moisture are needed (tubes B and C).</li>
+      <li>A painted or plated nail is safe only while the coating is whole; scratch it and rust starts at the scratch.</li>
+      <li>A scratched galvanised nail stays protected, because zinc is more reactive than iron and is used up instead (sacrificial protection); a magnesium block works the same way.</li>
+      <li>The carat slider is just parts out of 24: gold percentage = carat / 24 × 100. 22 carat is 91.7 per cent gold.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var air=$("air"), wat=$("wat"), prot=$("prot"), scr=$("scr"), days=$("days");
+/* illustrative rate constants per day */
+var BASE=0.06;
+function factor(){
+  var p=prot.value, s=scr.checked;
+  if(p==="none") return 1;
+  if(p==="paint") return s?0.6:0.01;
+  if(p==="plate") return s?0.6:0.01;
+  if(p==="zinc") return 0.01;
+  if(p==="mg") return 0.01;
+  if(p==="stain") return 0;
+  return 1;
+}
+function rust(d){
+  if(!air.checked||!wat.checked) return 0;
+  return 100*(1-Math.exp(-BASE*factor()*d));
+}
+function used(d){
+  /* illustrative: percentage of the sacrificial metal used up */
+  var p=prot.value; if(!(p==="zinc"||p==="mg")) return 0;
+  if(!air.checked||!wat.checked) return 0;
+  return 100*(1-Math.exp(-0.02*d*(scr.checked?1.5:1)));
+}
+function tube(d){
+  var r=rust(d), a=air.checked, w=wat.checked, s="";
+  s+='<path d="M90 20 L90 210 Q90 238 120 238 L180 238 Q210 238 210 210 L210 20" fill="none" stroke="currentColor" stroke-width="3"/>';
+  if(w){ s+='<rect x="93" y="'+(a?100:112)+'" width="114" height="'+(a?136:124)+'" fill="#cfe6fb" opacity=".85"/>'; if(!a) s+='<rect x="93" y="86" width="114" height="26" fill="#f2c94c" opacity=".85"/><text x="150" y="104" text-anchor="middle" font-size="14" fill="#14202e">oil layer</text>'; }
+  else { s+='<rect x="93" y="190" width="114" height="46" fill="#f4f4f4" stroke="#999"/><text x="150" y="218" text-anchor="middle" font-size="13" fill="#14202e">CaCl2 (dries air)</text>'; }
+  if(a&&w) s+='<text x="150" y="60" text-anchor="middle" font-size="15" fill="currentColor">air above water</text>';
+  if(a&&!w) s+='<text x="150" y="60" text-anchor="middle" font-size="15" fill="currentColor">dry air</text>';
+  if(!a) s+='<text x="150" y="60" text-anchor="middle" font-size="15" fill="currentColor">no air (boiled, sealed)</text>';
+  var p=prot.value, body=(p==="stain")?"#b8c2cc":"#8d96a3", edge=(p==="paint")?"#2f9e44":(p==="zinc")?"#d0d6dc":(p==="plate")?"#c9d1d9":"#444";
+  var sw=(p==="paint"||p==="zinc"||p==="plate")?5:1.5;
+  s+='<rect x="140" y="30" width="20" height="170" rx="4" fill="'+body+'" stroke="'+edge+'" stroke-width="'+sw+'"/>';
+  s+='<polygon points="140,200 160,200 150,222" fill="'+body+'" stroke="'+edge+'" stroke-width="'+sw+'"/>';
+  if(scr.checked&&(p==="paint"||p==="zinc"||p==="plate")) s+='<path d="M140 130 L160 142" stroke="#222" stroke-width="3"/><text x="215" y="140" font-size="13" fill="currentColor">scratch</text>';
+  if(r>0.5){ s+='<rect x="140" y="30" width="20" height="170" rx="4" fill="#b5532b" opacity="'+Math.min(0.95,r/100*1.1).toFixed(2)+'"/>';
+    for(var i=0;i<Math.round(r/12);i++) s+='<circle cx="'+(128+(i*17)%44)+'" cy="'+(50+(i*29)%150)+'" r="3.5" fill="#b5532b"/>'; }
+  if(p==="mg") s+='<rect x="168" y="150" width="24" height="26" fill="#dfe3e8" stroke="#444" stroke-width="1.5"/><text x="230" y="170" font-size="13" fill="currentColor">Mg block</text>';
+  $("tube").innerHTML=s;
+}
+function graph(d){
+  var s='<path d="M40 20 L40 200 L300 200" fill="none" stroke="currentColor" stroke-width="2"/>';
+  s+='<text x="170" y="236" text-anchor="middle" font-size="14" fill="currentColor">days (0 to 30)</text>';
+  s+='<text x="14" y="110" font-size="14" fill="currentColor" transform="rotate(-90 14 110)" text-anchor="middle">rust (%)</text>';
+  [0,50,100].forEach(function(v){var y=200-v*1.8; s+='<text x="34" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="currentColor">'+v+'</text><path d="M40 '+y+' L300 '+y+'" stroke="currentColor" stroke-opacity=".15"/>';});
+  /* reference: plain iron, wet, with air */
+  var pts="", ref="", i;
+  for(i=0;i<=30;i++){ pts+=(40+i*8.67).toFixed(1)+","+(200-rust(i)*1.8).toFixed(1)+" "; ref+=(40+i*8.67).toFixed(1)+","+(200-100*(1-Math.exp(-BASE*i))*1.8).toFixed(1)+" "; }
+  s+='<polyline points="'+ref+'" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="5 4" stroke-width="2"/>';
+  s+='<polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="3.5"/>';
+  var x=40+d*8.67, y=200-rust(d)*1.8;
+  s+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="#e8590c" stroke="currentColor"/><path d="M'+x+' 200 L'+x+' '+y+'" stroke="#e8590c" stroke-dasharray="3 3"/>';
+  s+='<text x="52" y="30" font-size="13" fill="currentColor">dashed: plain iron, wet, air</text>';
+  s+='<text x="52" y="48" font-size="13" fill="#2563eb">solid: your settings</text>';
+  $("gr").innerHTML=s;
+}
+function update(){
+  var d=+days.value; $("dv").textContent=d;
+  tube(d); graph(d);
+  var r=rust(d), p=prot.value, m="Rust after "+d+" day"+(d===1?"":"s")+": "+r.toFixed(0)+" %. ";
+  if(!air.checked&&!wat.checked) m+="No air and no water: nothing to rust with.";
+  else if(!air.checked) m+="Without oxygen from the air there is no rust, even with water (tube B).";
+  else if(!wat.checked) m+="Without water or moisture there is no rust, even with air (tube C).";
+  else if(p==="none") m+="Air and water together rust plain iron: the reddish-brown flaky rust, hydrated iron(III) oxide, Fe2O3.xH2O.";
+  else if(p==="stain") m+="Stainless steel (iron with nickel and chromium) does not rust.";
+  else if(p==="paint") m+=scr.checked?"The scratch lets air and moisture reach the iron, so it rusts at the scratch.":"The paint keeps air and moisture away from the iron.";
+  else if(p==="plate") m+=scr.checked?"The plating is broken, so air and moisture reach the iron and it rusts there.":"The thin layer keeps air and moisture away from the iron while it is unbroken.";
+  else if(p==="zinc") m+=(scr.checked?"Even with the scratch the iron is protected, because zinc is more reactive than iron and is used up instead. ":"The zinc layer keeps air and moisture away. ")+"Zinc used up: "+used(d).toFixed(0)+" % (illustrative).";
+  else if(p==="mg") m+="Magnesium is more reactive than iron, so the magnesium block is used up instead and the iron is protected. Block used up: "+used(d).toFixed(0)+" % (illustrative).";
+  $("msg").textContent=m;
+}
+[air,wat,prot,scr].forEach(function(e){e.addEventListener("change",update);}); days.addEventListener("input",update);
+$("tA").onclick=function(){air.checked=true; wat.checked=true; update();};
+$("tB").onclick=function(){air.checked=false; wat.checked=true; update();};
+$("tC").onclick=function(){air.checked=true; wat.checked=false; update();};
+
+/* ---- alloys ---- */
+var AL=[
+ {n:"Steel",p:[["Iron",98,"#9aa4ae"],["Carbon (small %)",2,"#333"]],t:"Iron with a small percentage of carbon. Harder and stronger than pure iron, which is soft and stretches easily. (Percentages here are illustrative.)"},
+ {n:"Stainless steel",p:[["Iron",74,"#9aa4ae"],["Nickel",8,"#c8d0d8"],["Chromium",18,"#b7e3d4"]],t:"Iron with nickel and chromium. Hard and does not rust. (Percentages here are illustrative.)"},
+ {n:"Brass",p:[["Copper",70,"#e0a070"],["Zinc",30,"#c3ccd6"]],t:"Copper and zinc. (Percentages here are illustrative.)"},
+ {n:"Bronze",p:[["Copper",88,"#e0a070"],["Tin",12,"#d8dde3"]],t:"Copper and tin. (Percentages here are illustrative.)"},
+ {n:"Solder",p:[["Lead",50,"#a9b0b8"],["Tin",50,"#d8dde3"]],t:"Lead and tin. Low melting point, so it is used to join electrical wires. (Percentages here are illustrative.)"},
+ {n:"Amalgam",p:[["Mercury",60,"#cfd5db"],["Other metal(s)",40,"#e8d9b0"]],t:"Any alloy that contains mercury. (Percentages here are illustrative.)"}
+];
+var as=$("all"); AL.forEach(function(a,i){var o=document.createElement("option"); o.value=i; o.textContent=a.n; as.appendChild(o);});
+function alloy(){
+  var a=AL[+as.value], b=$("abar"); b.innerHTML="";
+  a.p.forEach(function(q){var sp=document.createElement("span"); sp.style.flex=q[1]; sp.style.background=q[2]; sp.textContent=q[0]; b.appendChild(sp);});
+  $("atxt").textContent=a.n+": "+a.t;
+}
+function gold(){
+  var c=+$("car").value, g=c/24*100; $("cv").textContent=c;
+  var b=$("gbar"); b.innerHTML="";
+  var s1=document.createElement("span"); s1.style.flex=c; s1.style.background="#f3c623"; s1.textContent="gold "+c+" parts"; b.appendChild(s1);
+  if(c<24){var s2=document.createElement("span"); s2.style.flex=24-c; s2.style.background="#e0a070"; s2.textContent=(24-c)+" parts silver or copper"; b.appendChild(s2);}
+  $("gtxt").textContent=c+" carat = "+c+"/24 × 100 = "+g.toFixed(1)+" % gold. "+(c===24?"Pure gold is very soft, so jewellery is usually alloyed.":"Alloying with silver or copper makes the gold harder.");
+}
+as.onchange=alloy; $("car").addEventListener("input",gold);
+alloy(); gold(); update();
+quiz([
+ {q:"Iron nails are in three tubes: A water and air, B boiled water with oil on top, C dry air with calcium chloride. Which nails rust?", opts:["A only","A and B","A and C","All three"], ans:0, why:"Rusting needs both oxygen and water. B has no air and C has no moisture."},
+ {q:"A galvanised iron sheet is scratched down to the iron. Why does the iron still not rust quickly?", opts:["Zinc is more reactive than iron, so zinc is oxidised in preference","Zinc is less reactive than iron","Scratches heal themselves","Iron does not react with air"], ans:0, why:"This is sacrificial protection: the more reactive zinc is used up first."},
+ {q:"In 22-carat gold, what percentage is gold?", opts:["22 %","75 %","91.7 %","100 %"], ans:2, why:"22 out of 24 parts are gold: 22/24 × 100 = 91.7 per cent; the rest is silver or copper."}
+]);
+</script>
+</body>
+</html>

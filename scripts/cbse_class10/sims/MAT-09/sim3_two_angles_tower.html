@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two angles, one tower</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin-bottom:8px}
+  .eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px;font-size:.88rem}
+  .eqs div{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px;overflow-wrap:anywhere}
+  .big{font-size:1.1rem;font-weight:800;color:var(--ok)}
+  .warnbox{background:var(--badbg);border:1px solid var(--bad);border-radius:9px;padding:8px;font-size:.9rem}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Two angles, one tower</h1>
+  <p class="goal" id="goal">Change the two angles of elevation and the gap between the two positions and watch the height h come out of the two equations that share it.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="grid">
+      <div><label for="a">Angle of elevation from the far point P: <span class="readout" id="av"></span>&deg;</label>
+        <input id="a" type="range" min="10" max="80" step="1" value="30" aria-label="Angle of elevation from the far point"></div>
+      <div><label for="b">Angle of elevation from the near point Q: <span class="readout" id="bv"></span>&deg;</label>
+        <input id="b" type="range" min="15" max="85" step="1" value="45" aria-label="Angle of elevation from the near point"></div>
+      <div><label for="s">Distance PQ walked towards the tower: <span class="readout" id="sv2"></span> m</label>
+        <input id="s" type="range" min="5" max="100" step="1" value="20" aria-label="Distance between the two points in metres"></div>
+    </div>
+    <div class="presets">
+      <button id="e7">Example: 30 and 45 degrees, 20 m</button>
+      <button id="e8">Example: 30 and 60 degrees, 40 m</button>
+      <button id="rs">Reset</button>
+    </div>
+    <svg id="svg" class="stage" viewBox="0 0 600 270" role="img" aria-label="Tower with two lines of sight from points P and Q on the ground"></svg>
+    <div id="msg" class="warnbox" style="display:none" aria-live="polite"></div>
+    <div class="eqs" aria-live="polite">
+      <div id="e1"></div><div id="e2"></div><div id="e3"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Both triangles use the same tower, so the height h is shared. Each gives a base: Q is h cot(b) from the foot and P is h cot(a) from the foot.</li>
+      <li>The difference of the two bases is the walked distance s, so h = s / (cot a - cot b). Change s and h grows in proportion.</li>
+      <li>Make the two angles close together: the denominator shrinks and the tower must be very tall to fit. Make the near angle smaller than the far angle and no tower is possible, because walking closer always raises the angle.</li>
+      <li>The results for the two examples are 27.32 m and 34.64 m, the same as the worked examples in the chapter.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("svg");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var R=Math.PI/180;
+function cot(d){return 1/Math.tan(d*R);}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function draw(){
+  var a=+$("a").value,b=+$("b").value,s=+$("s").value;
+  $("av").textContent=a;$("bv").textContent=b;$("sv2").textContent=s;
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:600,height:270,fill:css("--card")},sv);
+  el("rect",{x:0,y:230,width:600,height:40,fill:mut,"fill-opacity":.3},sv);
+  var m=$("msg"),den=cot(a)-cot(b);
+  if(den<=1e-9){
+    m.style.display="block";
+    m.textContent="No tower fits these numbers. Q is nearer the tower than P, so its angle of elevation must be bigger than the angle from P. Make the near-point angle bigger than the far-point angle.";
+    $("e1").textContent="";$("e2").textContent="";$("e3").textContent="";
+    var t=el("text",{x:300,y:130,"text-anchor":"middle","font-size":18,fill:bad,"font-weight":700},sv);t.textContent="Near angle must be bigger than far angle";
+    return;
+  }
+  m.style.display="none";
+  var h=s/den,dQ=h*cot(b),dP=h*cot(a);
+  var sc=Math.min(480/dP,190/h),x0=40,fx=x0+dP*sc,top=230-h*sc,qx=fx-dQ*sc;
+  el("rect",{x:fx-9,y:top,width:18,height:230-top,fill:acc,"fill-opacity":.35,stroke:ink,"stroke-width":2},sv);
+  el("line",{x1:x0,y1:230,x2:fx,y2:top,stroke:warn,"stroke-width":3},sv);
+  el("line",{x1:qx,y1:230,x2:fx,y2:top,stroke:ok,"stroke-width":3},sv);
+  el("line",{x1:fx,y1:230,x2:fx,y2:top,stroke:ink,"stroke-width":1.5,"stroke-dasharray":"5 4"},sv);
+  [[x0,"P",warn],[qx,"Q",ok]].forEach(function(p){el("circle",{cx:p[0],cy:230,r:7,fill:p[2]},sv);var t=el("text",{x:p[0],y:254,"text-anchor":"middle","font-size":15,"font-weight":700,fill:p[2]},sv);t.textContent=p[1];});
+  el("line",{x1:x0,y1:262,x2:qx,y2:262,stroke:mut,"stroke-width":0},sv);
+  t=el("text",{x:(x0+qx)/2,y:225,"text-anchor":"middle","font-size":13,fill:warn,"font-weight":700},sv);t.textContent="";
+  t=el("text",{x:fx-14,y:(top+230)/2,"text-anchor":"end","font-size":15,"font-weight":700,fill:ink},sv);t.textContent="h = "+f2(h)+" m";
+  t=el("text",{x:Math.min(560,x0+46),y:222,"font-size":13,"font-weight":700,fill:warn},sv);t.textContent=a+"°";
+  t=el("text",{x:Math.min(570,qx+34),y:222,"font-size":13,"font-weight":700,fill:ok},sv);t.textContent=b+"°";
+  t=el("text",{x:(qx+fx)/2,y:200,"text-anchor":"middle","font-size":12,fill:mut},sv);t.textContent="QT = "+f2(dQ)+" m";
+  t=el("text",{x:Math.max(80,(x0+qx)/2),y:262,"text-anchor":"middle","font-size":12,fill:mut},sv);t.textContent="PQ = "+s+" m";
+  $("e1").innerHTML="From Q: tan "+b+"&deg; = h / d<br>so d = h cot "+b+"&deg; = "+f2(cot(b))+" h";
+  $("e2").innerHTML="From P: tan "+a+"&deg; = h / (d + "+s+")<br>so d + "+s+" = h cot "+a+"&deg; = "+f2(cot(a))+" h";
+  $("e3").innerHTML="Subtract: "+s+" = ("+f2(cot(a))+" - "+f2(cot(b))+") h<br><span class='big'>h = "+f2(h)+" m</span> and d = "+f2(dQ)+" m";
+}
+["a","b","s"].forEach(function(i){$(i).addEventListener("input",draw);});
+function setv(a,b,s){$("a").value=a;$("b").value=b;$("s").value=s;draw();}
+$("e7").onclick=function(){setv(30,45,20);};
+$("e8").onclick=function(){setv(30,60,40);};
+$("rs").onclick=function(){setv(30,45,20);};
+draw();
+quiz([
+ {q:"From P the angle of elevation is 30 degrees; after walking 20 m towards the tower it is 45 degrees. Which relation do the two triangles give?", opts:["h cot 30 - h cot 45 = 20","h tan 30 + h tan 45 = 20","h sin 30 - h sin 45 = 20","h cot 30 + h cot 45 = 20"], ans:0, why:"The farther base is h cot 30, the nearer is h cot 45, and their difference is the 20 m walked."},
+ {q:"Two points are the same distance apart as before, but now the two angles of elevation are much closer together (say 40 and 42 degrees). What happens to the height found?", opts:["It becomes much smaller","It stays the same","It becomes much larger","It becomes zero"], ans:2, why:"cot 40 - cot 42 is a tiny number, and h = s divided by it, so the same walk implies a very tall tower."},
+ {q:"The farther point P sees the top at 60 degrees and the nearer point Q sees it at 30 degrees. What is wrong?", opts:["Nothing, it is fine","The angle from the nearer point must be the bigger one","The angles must add up to 90 degrees","The distance must be 20 m"], ans:1, why:"Moving closer to the foot raises the angle of elevation, so the near point must have the bigger angle."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the site surveyor</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Surveyor on duty</h1>
+<p class="goal" id="goal">Three jobs: pick the correct method for each and see the result your choice produces.</p>
+<div class="card">
+<h2>Try it</h2>
+<div class="row"><strong id="sh"></strong></div><svg id="sv" class="stage" viewBox="0 0 400 150" role="img" aria-label="Sketch of the current job"></svg>
+<p id="pr"></p><div class="opts" id="op" role="group" aria-label="Methods to choose from"></div><p class="fb" id="fb" aria-live="polite"></p>
+<div class="row"><button id="nx" class="primary" disabled>Next job</button><button id="rs">Restart</button></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Each wrong setup still produces a number, but that number is unreasonable for the real situation.</li><li>Shadows: same sun angle and both vertical means the right triangles are similar by AA, so heights are in the ratio of shadows.</li><li>Scale model: lengths follow the scale, areas follow the square of the scale.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var J=[
+ {t:"Job 1: Height of a tower",p:"A 6 m pole casts a 4 m shadow. At the same moment the tower casts a 28 m shadow. Find the tower height.",
+  o:[["h / 6 = 28 / 4",function(){return 6*28/4;},"m","Correct: both are vertical, the sun makes the same angle, so the right triangles are similar (AA) and corresponding sides are in proportion."],
+     ["h / 28 = 4 / 6",function(){return 28*4/6;},"m","This pairs a height with a shadow in the wrong order, so the triangles are not matched corresponding side to corresponding side."],
+     ["h - 6 = 28 - 4",function(){return 6+28-4;},"m","Differences are not preserved by similarity; ratios are."]],ok:0,
+  s:function(){return '<line x1="10" y1="135" x2="390" y2="135" stroke="currentColor"/><line x1="60" y1="135" x2="60" y2="105" stroke="#2563eb" stroke-width="4"/><line x1="60" y1="105" x2="90" y2="135" stroke="#b45309"/><line x1="200" y1="135" x2="200" y2="15" stroke="#2563eb" stroke-width="4"/><line x1="200" y1="15" x2="340" y2="135" stroke="#b45309"/>';}},
+ {t:"Job 2: Ladder on a wall",p:"A 13 m ladder has its foot 5 m from a vertical wall. How high does it reach?",
+  o:[["height = 13 - 5",function(){return 13-5;},"m","Subtracting lengths ignores the right angle; the wall, ground and ladder form a right triangle."],
+     ["height\u00b2 = 13\u00b2 - 5\u00b2",function(){return Math.sqrt(13*13-5*5);},"m","Correct: the ladder is the hypotenuse, so height\u00b2 = hypotenuse\u00b2 - base\u00b2 (5, 12, 13 is a triple)."],
+     ["height\u00b2 = 13\u00b2 + 5\u00b2",function(){return Math.sqrt(13*13+5*5);},"m","This adds the squares, but the ladder is the longest side, so it must be the sum side."]],ok:1,
+  s:function(){return '<line x1="10" y1="135" x2="390" y2="135" stroke="currentColor"/><line x1="300" y1="15" x2="300" y2="135" stroke="currentColor" stroke-width="4"/><line x1="130" y1="135" x2="300" y2="15" stroke="#b45309" stroke-width="4"/>';}},
+ {t:"Job 3: Scale model",p:"A model is built at scale 1 : 50 (model length : real length). The model's roof has area 24 cm\u00b2. What is the real roof area?",
+  o:[["24 x 50",function(){return 24*50;},"cm\u00b2","Scaling by 50 once only works for lengths; areas scale by the square."],
+     ["24 x 50\u00b2",function(){return 24*50*50;},"cm\u00b2","Correct: areas of similar figures are in the square of the ratio of sides (60000 cm\u00b2 = 6 m\u00b2)."],
+     ["24 / 50\u00b2",function(){return 24/2500;},"cm\u00b2","This shrinks instead of enlarging; the real roof is the bigger one."]],ok:1,
+  s:function(){return '<rect x="40" y="95" width="60" height="40" fill="#2563eb" fill-opacity=".3" stroke="#2563eb"/><rect x="170" y="25" width="200" height="110" fill="#b45309" fill-opacity=".2" stroke="#b45309"/>';}}];
+var ji=0,score=0,tried=false;
+function load(){var j=J[ji];tried=false;$("sh").textContent=j.t+"  (job "+(ji+1)+" of "+J.length+")";$("pr").textContent=j.p;$("sv").innerHTML=j.s();$("fb").textContent="";$("fb").className="fb";$("nx").disabled=true;
+ var op=$("op");op.innerHTML="";j.o.forEach(function(o,i){var b=document.createElement("button");b.className="opt";b.textContent=o[0];b.onclick=function(){var v=o[1](),f=$("fb"),good=i===j.ok;if(!tried&&good)score++;tried=true;
+  f.className="fb "+(good?"ok":"no");f.textContent="This setup gives "+(+v.toFixed(2))+" "+o[2]+". "+o[3];b.className="opt "+(good?"right":"wrong");$("nx").disabled=!good;};op.appendChild(b);});}
+$("nx").onclick=function(){if(ji<J.length-1){ji++;load();}else{$("fb").className="fb ok";$("fb").textContent="All jobs done. First-try correct: "+score+" of "+J.length+".";$("nx").disabled=true;}};
+$("rs").onclick=function(){ji=0;score=0;load();};load();
+quiz([{"q": "Two vertical objects cast shadows at the same moment. Heights are in the ratio of", "opts": ["their shadows", "the squares of their shadows", "the difference of shadows", "nothing fixed"], "ans": 0, "why": "Right triangles with the same sun angle are similar by AA, so corresponding sides are proportional."}, {"q": "A ladder 10 m long reaches 8 m up a wall. How far is its foot from the wall?", "opts": ["2 m", "6 m", "12.8 m", "18 m"], "ans": 1, "why": "Base\u00b2 = 10\u00b2 - 8\u00b2 = 36, so the base is 6 m."}, {"q": "A model at scale 1 : 10 has floor area 5 cm\u00b2. Real floor area?", "opts": ["50 cm\u00b2", "100 cm\u00b2", "500 cm\u00b2", "5000 cm\u00b2"], "ans": 2, "why": "Areas scale by 10\u00b2 = 100, so 5 x 100 = 500 cm\u00b2."}]);
+</script>
+</body>
+</html>

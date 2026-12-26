@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide the dividing point</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .inp{font:inherit;width:72px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+  .calc{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:.92rem;line-height:1.8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .calc b{color:var(--accent)}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:6px 0}
+  .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Slide the dividing point</h1>
+  <p class="goal" id="goal">Change the ratio m1 : m2 and the end points to see exactly where the section formula puts P on the segment AB.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <span>A</span><label for="ax">x1</label><input id="ax" class="inp" type="number" min="-9" max="9" step="1" value="4">
+      <label for="ay">y1</label><input id="ay" class="inp" type="number" min="-7" max="7" step="1" value="-3">
+      <span>B</span><label for="bx">x2</label><input id="bx" class="inp" type="number" min="-9" max="9" step="1" value="8">
+      <label for="by">y2</label><input id="by" class="inp" type="number" min="-7" max="7" step="1" value="5">
+    </div>
+    <div class="sl"><label for="m1">m1 (AP part)</label><input id="m1" type="range" min="0" max="9" step="1" value="3"><b class="readout" id="m1v">3</b></div>
+    <div class="sl"><label for="m2">m2 (PB part)</label><input id="m2" type="range" min="0" max="9" step="1" value="1"><b class="readout" id="m2v">1</b></div>
+    <div class="row">
+      <button id="pMid">Midpoint 1 : 1</button><button id="pT1">1 : 2</button><button id="pT2">2 : 1</button><button id="pEx">3 : 1</button>
+      <button id="wr" aria-pressed="false">Show the uncrossed (wrong) formula</button><button id="reset">Reset</button>
+    </div>
+    <svg id="pad" class="stage" viewBox="0 0 440 340" role="img" aria-label="Segment AB on a grid with the dividing point P and a ruler of equal parts" style="max-width:560px;margin:8px auto 0"></svg>
+    <div class="calc" id="calc" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Make m1 bigger and P moves toward B: the first ratio number multiplies the far end B (the crossed weights).</li>
+      <li>Set m2 = 0 and P sits on B; set m1 = 0 and P sits on A, just as the chapter says.</li>
+      <li>The tick marks cut AB into m1 + m2 equal parts; P is after m1 of them, so AP : PB = m1 : m2 in the distance check.</li>
+      <li>Turn on the wrong formula: it puts a hollow marker at the mirror position unless m1 = m2.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg",U=21,OX=220,OY=170,showWrong=false;
+var svg=$("pad");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function px(x){return OX+x*U;}function py(y){return OY-y*U;}
+function num(id,m){var v=Math.round(+$(id).value);if(isNaN(v))v=0;return Math.max(-m,Math.min(m,v));}
+function fr(n,d){ // exact fraction text
+  function g(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+  var k=g(n,d);n/=k;d/=k;if(d<0){n=-n;d=-d;}
+  return d===1?String(n):n+"/"+d;
+}
+function br(v){return v<0?"("+v+")":""+v;}
+function draw(a,b,m1,m2,P,W){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var line=css("--line"),ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:440,height:340,fill:css("--card")},svg);
+  for(var i=-10;i<=10;i++)el("line",{x1:px(i),y1:py(-8),x2:px(i),y2:py(8),stroke:line},svg);
+  for(i=-8;i<=8;i++)el("line",{x1:px(-10),y1:py(i),x2:px(10),y2:py(i),stroke:line},svg);
+  el("line",{x1:px(-10),y1:OY,x2:px(10),y2:OY,stroke:ink,"stroke-width":2},svg);
+  el("line",{x1:OX,y1:py(-8),x2:OX,y2:py(8),stroke:ink,"stroke-width":2},svg);
+  el("line",{x1:px(a[0]),y1:py(a[1]),x2:px(b[0]),y2:py(b[1]),stroke:acc,"stroke-width":4},svg);
+  var n=m1+m2;
+  if(n>0&&n<=18)for(i=0;i<=n;i++){
+    var tx=a[0]+(b[0]-a[0])*i/n,ty=a[1]+(b[1]-a[1])*i/n;
+    el("circle",{cx:px(tx),cy:py(ty),r:3.5,fill:css("--card"),stroke:ink,"stroke-width":1.5},svg);
+  }
+  function pt(p,l,c,dx,dy,hollow){
+    el("circle",{cx:px(p[0]),cy:py(p[1]),r:8,fill:hollow?"none":c,stroke:c,"stroke-width":3},svg);
+    var t=el("text",{x:px(p[0])+dx,y:py(p[1])+dy,"font-size":14,fill:c,"font-weight":700},svg);t.textContent=l;
+  }
+  pt(a,"A",ink,-18,-10);pt(b,"B",ink,10,-10);
+  if(P)pt(P,"P",css("--ok"),10,18);
+  if(W&&P)pt(W,"wrong",bad,10,-12,true);
+}
+function calc(){
+  var a=[num("ax",9),num("ay",7)],b=[num("bx",9),num("by",7)],m1=+$("m1").value,m2=+$("m2").value;
+  $("m1v").textContent=m1;$("m2v").textContent=m2;
+  var n=m1+m2,P=null,W=null,h="";
+  if(n===0){h="<span class='bad'>m1 + m2 = 0, so the formula divides by zero. Choose at least one part that is not 0.</span>";}
+  else{
+    var px_=(m1*b[0]+m2*a[0])/n,py_=(m1*b[1]+m2*a[1])/n;P=[px_,py_];
+    h="x = (m1·x2 + m2·x1)/(m1 + m2) = ("+m1+"×"+br(b[0])+" + "+m2+"×"+br(a[0])+")/"+n+" = "+(m1*b[0]+m2*a[0])+"/"+n+" = <b>"+fr(m1*b[0]+m2*a[0],n)+"</b><br>"+
+       "y = (m1·y2 + m2·y1)/(m1 + m2) = ("+m1+"×"+br(b[1])+" + "+m2+"×"+br(a[1])+")/"+n+" = "+(m1*b[1]+m2*a[1])+"/"+n+" = <b>"+fr(m1*b[1]+m2*a[1],n)+"</b><br>"+
+       "<b>P = ("+fr(m1*b[0]+m2*a[0],n)+", "+fr(m1*b[1]+m2*a[1],n)+")</b>";
+    var AP=Math.hypot(P[0]-a[0],P[1]-a[1]),PB=Math.hypot(b[0]-P[0],b[1]-P[1]),AB=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(AB===0)h+="<br>A and B are the same point, so every P is that point.";
+    else{
+      h+="<br>Check with the distance formula: AP = "+AP.toFixed(2)+", PB = "+PB.toFixed(2)+", AB = "+AB.toFixed(2)+". ";
+      if(m1===0)h+="m1 = 0, so P is A.";
+      else if(m2===0)h+="m2 = 0, so P is B.";
+      else h+="AP : PB = "+(AP/PB).toFixed(3)+" and m1 : m2 = "+(m1/m2).toFixed(3)+": same ratio.";
+    }
+    if(showWrong){
+      W=[(m1*a[0]+m2*b[0])/n,(m1*a[1]+m2*b[1])/n];
+      h+="<br><span class='bad'>Uncrossed (wrong) formula gives ("+fr(m1*a[0]+m2*b[0],n)+", "+fr(m1*a[1]+m2*b[1],n)+")"+((W[0]===P[0]&&W[1]===P[1])?": same only because m1 = m2 here or A = B.":": this is the point dividing AB in the ratio "+m2+" : "+m1+", not "+m1+" : "+m2+".")+"</span>";
+    }
+  }
+  $("calc").innerHTML=h;
+  draw(a,b,m1,m2,P,W);
+}
+["ax","ay","bx","by"].forEach(function(id){$(id).addEventListener("change",function(){$(id).value=num(id,id==="ax"||id==="bx"?9:7);calc();});});
+["m1","m2"].forEach(function(id){$(id).addEventListener("input",calc);});
+function setR(a,b){$("m1").value=a;$("m2").value=b;calc();}
+$("pMid").onclick=function(){setR(1,1);};$("pT1").onclick=function(){setR(1,2);};$("pT2").onclick=function(){setR(2,1);};$("pEx").onclick=function(){setR(3,1);};
+$("wr").onclick=function(){showWrong=!showWrong;this.setAttribute("aria-pressed",showWrong);this.textContent=showWrong?"Hide the uncrossed (wrong) formula":"Show the uncrossed (wrong) formula";calc();};
+$("reset").onclick=function(){$("ax").value=4;$("ay").value=-3;$("bx").value=8;$("by").value=5;showWrong=false;$("wr").setAttribute("aria-pressed","false");$("wr").textContent="Show the uncrossed (wrong) formula";setR(3,1);};
+calc();
+quiz([
+ {q:"Find the point dividing A(4, -3) and B(8, 5) in the ratio 3 : 1.",opts:["(5, -1)","(7, 3)","(6, 1)","(7, 1)"],ans:1,why:"x = (3×8 + 1×4)/4 = 7 and y = (3×5 + 1×(-3))/4 = 3."},
+ {q:"In the section formula the number m1 multiplies the coordinates of which point?",opts:["A, the first point","B, the second point","The origin","P itself"],ans:1,why:"The weights are crossed: a larger m1 pulls P toward B, so m1 goes with B's coordinates."},
+ {q:"If m2 = 0 in the section formula, where is P?",opts:["At A","At the midpoint","At B","The formula has no answer"],ans:2,why:"With m2 = 0 the formula gives (m1·x2)/m1 = x2 and likewise y2, so P is at B."}
+]);
+</script>
+</body>
+</html>

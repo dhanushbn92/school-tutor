@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a food chain</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .pool button{min-height:44px}
+  .chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin:10px 0;min-height:70px}
+  .node{border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);text-align:center;font-size:.88rem;min-width:92px}
+  .node small{display:block;color:var(--muted);font-size:.75rem}
+  .node.bad{border-color:var(--bad);background:var(--badbg)}
+  .node.good{border-color:var(--ok);background:var(--okbg)}
+  .arr{align-self:center;font-weight:700;font-size:1.1rem}
+  .msg{min-height:3.2em;font-size:.9rem;margin:6px 0}
+  .goals{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}
+  .goals li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build a food chain</h1>
+  <p class="goal" id="goal">Click organisms in order to build a food chain, check each arrow points towards the eater, and see which trophic level each organism occupies.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="msg" style="margin-top:0">Click an organism to add it to the chain. The chain reads left to right, and each arrow points towards the eater.</p>
+    <div class="pool" id="pool" role="group" aria-label="Organisms"></div>
+    <div class="chain" id="chain" aria-live="polite"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="row"><button id="undo">Undo last</button><button id="clr">Clear the chain</button></div>
+    <ul class="goals" id="goals" aria-label="Challenges"></ul>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A correct chain starts with a producer (trophic level 1). Every arrow goes from the eaten to the eater, so energy flows in the direction of the arrow.</li>
+      <li>Try Grass, Grasshopper, Frog, Snake, Eagle: the level names change as each new eater is added.</li>
+      <li>Build Grain then Crow, and then Grass, Grasshopper, Crow: the crow is a primary consumer in one chain and a secondary consumer in the other, so an omnivore can sit at more than one trophic level.</li>
+      <li>Decomposers are not drawn in the chain, but they act on the dead remains at every level and return the minerals.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var ORG=["Grass","Grain","Phytoplankton","Grasshopper","Zooplankton","Mouse","Rabbit","Deer","Frog","Small fish","Crow","Snake","Large fish","Hawk","Eagle","Tiger"];
+var PROD={"Grass":1,"Grain":1,"Phytoplankton":1};
+/* eater <- eaten : [prey, eater] pairs from the chapter's examples */
+var EDGES=[["Grass","Grasshopper"],["Grasshopper","Frog"],["Frog","Snake"],["Snake","Eagle"],["Phytoplankton","Zooplankton"],["Zooplankton","Small fish"],["Small fish","Large fish"],
+ ["Grass","Deer"],["Deer","Tiger"],["Grain","Crow"],["Grasshopper","Crow"],["Grass","Mouse"],["Grass","Rabbit"],["Mouse","Snake"],["Rabbit","Hawk"],["Snake","Hawk"]];
+var LEVN=["Producer","Primary consumer","Secondary consumer","Tertiary consumer","Top consumer (level 5)"];
+var chain=[], crowLv={}, done={g:false,p:false,c2:false,c3:false};
+function eats(prey,eater){return EDGES.some(function(e){return e[0]===prey&&e[1]===eater;});}
+function evaluate(){
+  var res={msg:"",valid:true,lv:[],bad:-1};
+  if(!chain.length){res.msg="The chain is empty. Start with a producer.";res.valid=false;return res;}
+  if(!PROD[chain[0]]){res.valid=false;res.bad=0;res.msg=chain[0]+" is not a producer. Every food chain starts with a producer (green plant or algae), because only they make food from sunlight.";}
+  for(var i=1;i<chain.length&&res.valid;i++){
+    if(!eats(chain[i-1],chain[i])){
+      res.valid=false;res.bad=i;
+      if(eats(chain[i],chain[i-1])) res.msg="Reversed: "+chain[i-1]+" eats "+chain[i]+", not the other way round. Arrows point towards the eater, so "+chain[i]+" should come first.";
+      else if(PROD[chain[i]]) res.msg=chain[i]+" is a producer - it makes its own food, so it cannot be eaten by "+chain[i-1]+" in this chain.";
+      else res.msg="In this chapter's examples "+chain[i]+" does not eat "+chain[i-1]+", so there is no arrow between them. Try another organism.";
+    }
+  }
+  if(res.valid) res.msg="Valid chain with "+chain.length+" organisms."+(chain.length>4?" Very little energy is left by the fifth level, so real chains rarely go beyond four.":"");
+  return res;
+}
+function render(){
+  var r=evaluate(), h="";
+  chain.forEach(function(n,i){
+    var cls="node"+(r.valid?" good":(i===r.bad?" bad":"")), lv=Math.min(i,4);
+    h+=(i?'<span class="arr" aria-label="eaten by">&rarr;</span>':'')+'<div class="'+cls+'"><b>'+n+'</b><small>Level '+(i+1)+(i<5?": "+LEVN[lv]:"")+'</small></div>';
+  });
+  $("chain").innerHTML=h||'<span style="color:var(--muted);font-size:.88rem">No organisms yet</span>';
+  var m=r.msg;
+  if(r.valid){
+    var ci=chain.indexOf("Crow"); if(ci>=0){crowLv[ci+1]=1; m+=" The crow is at trophic level "+(ci+1)+" here"+((crowLv[2]&&crowLv[3])?" - you have now seen it at both level 2 and level 3: an omnivore occupies more than one level.":".");}
+    var s=chain.join(">");
+    if(s==="Grass>Grasshopper>Frog>Snake>Eagle")done.g=true; if(s==="Phytoplankton>Zooplankton>Small fish>Large fish")done.p=true;
+    if(ci===1&&chain[0]==="Grain")done.c2=true; if(ci===2&&chain[1]==="Grasshopper")done.c3=true;
+  }
+  $("msg").textContent=m;
+  var G=[["g","Build the grassland chain: grass, grasshopper, frog, snake, eagle"],["p","Build the aquatic chain: phytoplankton, zooplankton, small fish, large fish"],["c2","Make a chain where the crow is a primary consumer (level 2)"],["c3","Make a chain where the crow is a secondary consumer (level 3)"]];
+  $("goals").innerHTML=G.map(function(g){return "<li>"+(done[g[0]]?"[done] ":"[ ] ")+g[1]+"</li>";}).join("");
+  var bs=$("pool").children; for(var i=0;i<bs.length;i++) bs[i].disabled=chain.length>=5;
+}
+function build(){
+  var h=""; ORG.forEach(function(o){h+='<button data-o="'+o+'">'+o+'</button>';}); $("pool").innerHTML=h;
+  var bs=$("pool").children; for(var i=0;i<bs.length;i++){(function(b){b.onclick=function(){if(chain.length<5){chain.push(b.getAttribute("data-o"));render();}};})(bs[i]);}
+}
+$("undo").onclick=function(){chain.pop();render();};
+$("clr").onclick=function(){chain=[];crowLv={};done={g:false,p:false,c2:false,c3:false};render();};
+build();render();
+quiz([
+  {q:"In the chain Grass -> Grasshopper -> Frog -> Snake, what does the arrow from Grasshopper to Frog mean?", opts:["The grasshopper eats the frog","The frog eats the grasshopper, and energy passes to the frog","The frog makes food for the grasshopper","They compete for grass"], ans:1, why:"Arrows point towards the eater; food and energy pass from the eaten to the eater."},
+  {q:"In Grass -> Grasshopper -> Frog -> Snake, the frog is at which trophic level?", opts:["First (producer)","Second (primary consumer)","Third (secondary consumer)","Fourth (tertiary consumer)"], ans:2, why:"Grass is level 1, grasshopper level 2 and the frog, a carnivore that eats a herbivore, is level 3: a secondary consumer."},
+  {q:"A crow eats grain and also grasshoppers. What does this show?", opts:["The crow is a producer","A species can occupy more than one trophic level","Food chains never have crows","The crow is a decomposer"], ans:1, why:"It is a primary consumer when it eats grain and a secondary consumer when it eats an insect, so omnivores occupy more than one level."}
+]);
+</script>
+</body>
+</html>

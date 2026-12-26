@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean up the factory</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .lv button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .meters{display:grid;gap:6px;margin:10px 0}
+  .m{display:grid;grid-template-columns:130px 1fr 92px;gap:8px;align-items:center;font-size:.82rem}
+  @media (max-width:480px){.m{grid-template-columns:96px 1fr 70px}}
+  .track{position:relative;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+  .track i{display:block;height:100%;background:var(--bad);transition:width .25s}
+  .track i.ok{background:var(--ok)}
+  .track b{position:absolute;left:30%;top:0;bottom:0;width:2px;background:var(--ink)}
+  .ms{font-weight:700}.ms.ok{color:var(--ok)}.ms.hi{color:var(--bad)}
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+  .mb{text-align:left;font-weight:500;font-size:.82rem;display:block;width:100%}
+  .mb.on{background:var(--okbg);border-color:var(--ok)}
+  .budget{font-weight:700}.budget.over{color:var(--bad)}
+  #say{margin-top:8px;font-size:.88rem;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);min-height:3.2em}
+  #win{font-weight:700;margin-top:6px}#win.ok{color:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Clean up the factory</h1>
+  <p class="goal" id="goal">Choose control measures within a budget to bring air, water, thermal, noise and soil pollution down for three types of factory.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row lv" role="group" aria-label="Choose factory">
+      <button id="lv0" class="on">Thermal power plant</button><button id="lv1">Dye and textile unit</button><button id="lv2">Chemical plant</button>
+    </div>
+    <p class="goal" style="margin:8px 0 0">Goal: bring every pollution meter to 30 or below (the black line) without going over your budget. Click a measure to switch it on or off. All numbers are illustrative.</p>
+    <div class="meters" id="meters" role="list"></div>
+    <div class="row"><span>Budget used: <span class="budget" id="bud"></span></span><button id="reset">Remove all measures</button></div>
+    <div id="win" aria-live="polite"></div>
+    <div id="say" aria-live="polite">Click a measure to see what it does and which pollution it tackles.</div>
+    <h2 style="margin-top:12px">Control measures</h2>
+    <div class="mgrid" id="mg"></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each measure lowers only the meters it is built for: filters help particulate matter, scrubbers help gases, cooling towers help hot water.</li>
+      <li>Some measures are good practice but do little for this factory's pollution; the game rewards matching measure to pollutant.</li>
+      <li>Different factories have different problems, so the winning set changes.</li>
+      <li>The black line at 30 marks the target on each meter; the word beside each bar says OK or too high.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var KEYS=[["p","Particulate matter (air)"],["g","Gases such as SO2, CO (air)"],["w","Water: effluents"],["t","Thermal (hot water)"],["n","Noise"],["s","Soil: solid waste, ash, slag"]];
+var M=[
+ {id:"esp",n:"Electrostatic precipitators and fabric filters on smoke stacks",c:2,e:{p:50},t:"They trap particulate matter before it leaves the stack."},
+ {id:"scrub",n:"Scrubbers",c:2,e:{g:50,p:10},t:"Scrubbers remove gaseous pollutants, and also take out some particulate matter."},
+ {id:"fuel",n:"Use oil or gas instead of coal",c:3,e:{p:30},t:"Burning oil or gas gives less particulate matter than coal, but a changeover costs a lot."},
+ {id:"treat",n:"Treat effluents before releasing them into rivers",c:2,e:{w:55},t:"Treatment removes dyes, acids, salts and heavy metals before the water reaches the river."},
+ {id:"rec",n:"Reuse and recycle process water in two or more stages",c:1,e:{w:25},t:"Less water drawn and less effluent discharged."},
+ {id:"cool",n:"Cool hot water in cooling towers or ponds first",c:2,e:{t:55},t:"Hot water lowers dissolved oxygen and harms aquatic life; cooling before release prevents this."},
+ {id:"sil",n:"Silencers on generators, redesigned machinery, noise-absorbing material",c:2,e:{n:45},t:"These cut the noise at the source."},
+ {id:"plug",n:"Ear plugs or ear muffs for workers",c:1,e:{n:8},t:"They protect workers' hearing, but the machines are still just as loud. Cutting noise at the source works better."},
+ {id:"ash",n:"Use ash and slag, and manage solid waste (as NTPC does with ash utilisation)",c:2,e:{s:50},t:"Fly ash and slag can be reused, for example in cement, instead of being dumped on land."},
+ {id:"rain",n:"Rainwater harvesting",c:1,e:{},t:"It meets water needs and saves groundwater, but it does not clean any pollutant already being released."},
+ {id:"gw",n:"Legal limits on overdrawing groundwater",c:1,e:{},t:"It protects groundwater levels; it does not reduce this factory's emissions or effluents."},
+ {id:"aff",n:"Afforestation around the plant",c:1,e:{p:8,g:8},t:"Trees help a little with air quality; they are a support, not a substitute for filters and scrubbers."}
+];
+var LV=[
+ {n:"Thermal power plant",b:11,base:{p:80,g:60,w:20,t:70,n:40,s:75},tip:"Coal burning gives smoke and gases, hot water leaves the cooling system, and fly ash piles up."},
+ {n:"Dye and textile unit",b:10,base:{p:15,g:20,w:90,t:50,n:55,s:40},tip:"Dyes, detergents, acids and salts go into the river; machines are noisy; hot water is drained."},
+ {n:"Chemical plant",b:9,base:{p:45,g:85,w:75,t:20,n:30,s:50},tip:"Toxic gases, acids and chemical dumps are the main worries (think of the Bhopal gas leak of 1984)."}
+];
+var lv=0, on={};
+function val(k){var v=LV[lv].base[k]; M.forEach(function(m){if(on[m.id]&&m.e[k]) v-=m.e[k];}); return Math.max(0,v);}
+function spent(){var s=0;M.forEach(function(m){if(on[m.id]) s+=m.c;});return s;}
+function render(){
+  var host=$("meters"); host.innerHTML=""; var all=true;
+  KEYS.forEach(function(k){
+    var v=val(k[0]), ok=v<=30; if(!ok) all=false;
+    var r=document.createElement("div"); r.className="m"; r.setAttribute("role","listitem");
+    r.innerHTML='<span></span><span class="track"><i style="width:'+v+'%" class="'+(ok?"ok":"")+'"></i><b></b></span><span class="ms '+(ok?"ok":"hi")+'">'+v+(ok?" OK":" too high")+'</span>';
+    r.children[0].textContent=k[1]; host.appendChild(r);
+  });
+  var s=spent(), b=LV[lv].b;
+  $("bud").textContent=s+" of "+b; $("bud").className="budget"+(s>b?" over":"");
+  var w=$("win");
+  if(all&&s<=b){w.className="ok";w.textContent="Clean-up complete: every meter is at 30 or below and you stayed within budget.";}
+  else if(all&&s>b){w.className="";w.textContent="All meters are low, but you are over budget. Remove a measure that does little.";}
+  else {w.className="";w.textContent=s>b?"Over budget. Remove a measure that does little for this factory.":"";}
+  M.forEach(function(m){var bt=$("mb_"+m.id); bt.classList.toggle("on",!!on[m.id]); bt.setAttribute("aria-pressed",!!on[m.id]);});
+}
+function build(){
+  var h=$("mg"); h.innerHTML="";
+  M.forEach(function(m){
+    var b=document.createElement("button"); b.className="mb"; b.id="mb_"+m.id; b.textContent=m.n+" (cost "+m.c+")";
+    b.onclick=function(){
+      on[m.id]=!on[m.id];
+      var hit=KEYS.filter(function(k){return m.e[k[0]]&&LV[lv].base[k[0]]>0;});
+      var extra="";
+      if(on[m.id]){
+        var useful=Object.keys(m.e).some(function(k){return LV[lv].base[k]>30;});
+        extra=useful?" Useful here: this factory has a high reading it can lower.":(Object.keys(m.e).length?" Not needed here: the meters it lowers are already 30 or below.":" It lowers no meter here.");
+      } else extra=" Switched off.";
+      $("say").textContent=m.n+": "+m.t+extra;
+      render();
+    };
+    h.appendChild(b);
+  });
+}
+function setLv(i){lv=i;on={};[0,1,2].forEach(function(k){$("lv"+k).classList.toggle("on",k===i);});$("say").textContent=LV[i].tip+" Click a measure to see what it does.";render();}
+[0,1,2].forEach(function(k){$("lv"+k).onclick=function(){setLv(k);};});
+$("reset").onclick=function(){on={};$("say").textContent="All measures removed.";render();};
+build(); setLv(0);
+
+quiz([
+ {
+  "q": "Which measure is correct for thermal (hot water) pollution?",
+  "opts": [
+   "Cool the hot water in cooling towers or ponds before release",
+   "Fit silencers",
+   "Use ear muffs",
+   "Grow more jute"
+  ],
+  "ans": 0,
+  "why": "Hot water lowers dissolved oxygen and harms aquatic life, so it must be cooled first."
+ },
+ {
+  "q": "Ear plugs for workers differ from silencers on machines because:",
+  "opts": [
+   "Silencers cut the noise at the source, ear plugs only protect the listener",
+   "Ear plugs remove all noise",
+   "They are the same",
+   "Ear plugs are banned"
+  ],
+  "ans": 0,
+  "why": "The chapter lists silencers and noise-absorbing material to reduce noise, and ear plugs as personal protection."
+ },
+ {
+  "q": "Which pairing of pollutant and control is right?",
+  "opts": [
+   "Particulate matter - electrostatic precipitators or fabric filters",
+   "Gaseous pollutants - rainwater harvesting",
+   "Soil waste - silencers",
+   "Industrial effluents - groundwater laws only"
+  ],
+  "ans": 0,
+  "why": "Smoke stacks with precipitators and filters trap particles; scrubbers handle gases; treatment handles effluents."
+ }
+]);
+</script>
+</body>
+</html>

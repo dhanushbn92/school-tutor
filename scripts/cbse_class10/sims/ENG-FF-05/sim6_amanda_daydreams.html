@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step through Amanda's daydreams</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cap{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:.9rem}
+.adult{color:var(--bad);font-weight:700}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:1px 9px;margin:2px 4px 2px 0;background:var(--bg)}
+.dots{display:flex;gap:6px;margin:6px 0}
+.dots span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots span.on{background:var(--accent)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Step through Amanda's daydreams</h1>
+<p class="goal" id="goal">Watch the adult's orders and Amanda's three daydreams alternate, and name the poem's devices as each step appears.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<div class="row" style="margin-bottom:6px">
+ <button id="prev">Back</button><button class="primary" id="next">Step</button><button id="play" aria-pressed="false">Play</button><button id="rst">Reset</button>
+ <label style="display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" id="mute"> Hide the adult voice</label>
+</div>
+<div class="dots" id="dots" aria-hidden="true"></div>
+<svg id="scene" class="stage" viewBox="0 0 600 220" role="img" aria-label="Scene of Amanda's daydream"></svg>
+<div class="cap" id="adultBox" aria-live="polite"></div>
+<div class="cap" id="capt" aria-live="polite"></div>
+<div id="tags"></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Switch on 'Hide the adult voice' to see how much of the poem's contrast depends on the brackets.</li><li>Each daydream is followed by an interruption: the pattern is the child's frustration.</li><li>The tags under each step name the device: brackets, imperatives, imagery, irony, allusion, free verse.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var ST=[
+ {adult:"(Nail-biting is rude. Sit up straight. No slouching.)",dream:"Amanda is sitting at home, being corrected.",lens:"The adult voice sits in brackets and gives short, sharp orders.",tags:["Brackets","Imperatives"],scene:"home",free:0},
+ {adult:"",dream:"Daydream 1: Amanda is a mermaid, calm on a rock in a lagoon, free to swim where she likes.",lens:"Imagery: the mermaid, the rock and the lagoon give the daydream a picture. Nobody is there to scold her.",tags:["Imagery","Contrast"],scene:"mermaid",free:1},
+ {adult:"(Don't eat that. Stop fidgeting. Behave yourself.)",dream:"The orders break in and the lagoon fades.",lens:"The same kind of command returns, so the reader feels her frustration. This is repetition.",tags:["Repetition","Imperatives"],scene:"home",free:0},
+ {adult:"",dream:"Daydream 2: Amanda imagines being an orphan, alone and unscolded.",lens:"Gentle irony: she does not see the loneliness. She is not truly an orphan; she only imagines it.",tags:["Irony","Tone: humour with sadness"],scene:"orphan",free:2},
+ {adult:"(Another instruction arrives, on top of the others.)",dream:"Once more the daydream is interrupted.",lens:"Two voices: the child's thoughts run outside the brackets and the adult's inside them.",tags:["Two voices"],scene:"home",free:0},
+ {adult:"",dream:"Daydream 3: Amanda is Rapunzel in her tower, letting down her hair, undisturbed.",lens:"Allusion to a fairy tale. A locked tower does not scare her, because nobody there gives orders.",tags:["Allusion","Imagery"],scene:"tower",free:3},
+ {adult:"(The instructions carry on.)",dream:"The poem ends with Amanda still wishing for freedom and quiet.",lens:"The poem sympathises with the child but does not make the adult a villain. Free verse keeps it sounding like speech.",tags:["Theme: freedom","Generation gap","Free verse"],scene:"home",free:0}
+];
+var i=0, timer=null;
+function scene(k){
+  var s="<rect width='600' height='220' fill='"+(k==="home"?"#efe6d6":"#cfe6f7")+"'/>";
+  if(k==="home"){
+    s+="<rect x='60' y='150' width='480' height='10' fill='#a07c4f'/><circle cx='300' cy='88' r='22' fill='#f2c9a0'/><rect x='280' y='110' width='40' height='44' rx='8' fill='#2563eb'/>";
+    s+="<path d='M286 84q14-18 28 0' fill='none' stroke='#5b3a1d' stroke-width='6'/><text x='370' y='80' font-size='20' fill='#b42318'>( ! ! ! )</text><text x='110' y='80' font-size='20' fill='#b42318'>( ! ! ! )</text>";
+  } else if(k==="mermaid"){
+    s+="<rect y='140' width='600' height='80' fill='#6aaee0'/><ellipse cx='300' cy='140' rx='70' ry='28' fill='#8a8a8a'/><circle cx='300' cy='84' r='20' fill='#f2c9a0'/><rect x='284' y='104' width='32' height='36' rx='8' fill='#14b8a6'/><path d='M300 140q-30 10-20 40q20-10 20-30q0 20 20 30q10-30-20-40Z' fill='#14b8a6'/><path d='M280 80q20-26 40 0' fill='none' stroke='#b45309' stroke-width='6'/><path d='M30 160q20-12 40 0t40 0M470 175q20-12 40 0t40 0' fill='none' stroke='#fff' stroke-width='3'/><text x='60' y='50' font-size='18' fill='#14202e'>lagoon, no orders</text>";
+  } else if(k==="orphan"){
+    s+="<rect y='150' width='600' height='70' fill='#b9a98a'/><circle cx='300' cy='98' r='18' fill='#f2c9a0'/><rect x='286' y='116' width='28' height='34' rx='6' fill='#6b7280'/><text x='200' y='50' font-size='18' fill='#14202e'>alone, unscolded (only imagined)</text><text x='420' y='190' font-size='16' fill='#14202e'>quiet...</text>";
+  } else {
+    s+="<rect x='260' y='40' width='80' height='150' fill='#9a8f7d'/><rect x='260' y='30' width='80' height='14' fill='#7c7260'/><rect x='292' y='60' width='16' height='24' fill='#14202e'/><circle cx='300' cy='56' r='13' fill='#f2c9a0'/><path d='M296 70Q276 130 290 195' fill='none' stroke='#d4a017' stroke-width='6'/><text x='370' y='100' font-size='18' fill='#14202e'>Rapunzel's tower</text>";
+  }
+  return s;
+}
+function draw(){
+  var t=ST[i];
+  $("scene").innerHTML=scene(t.scene);
+  var hide=$("mute").checked, ab=$("adultBox");
+  if(hide){ab.textContent="Adult voice hidden. Read only the dreams: do you feel the child's frustration without the commands?";}
+  else if(t.adult){ab.innerHTML=""; var sp=document.createElement("span"); sp.className="adult"; sp.textContent="Adult voice: "; ab.appendChild(sp); ab.appendChild(document.createTextNode(t.adult));}
+  else{ab.textContent="Amanda's own thoughts (outside the brackets). No adult voice here.";}
+  $("capt").innerHTML=""; var b=document.createElement("b"); b.textContent="Step "+(i+1)+" of "+ST.length+". "; $("capt").appendChild(b);
+  $("capt").appendChild(document.createTextNode(t.dream+" "+t.lens));
+  $("tags").innerHTML=""; t.tags.forEach(function(x){var s=document.createElement("span"); s.className="tag"; s.textContent=x; $("tags").appendChild(s);});
+  var d=$("dots"); d.innerHTML=""; ST.forEach(function(_,k){var s=document.createElement("span"); if(k<=i) s.className="on"; d.appendChild(s);});
+  $("prev").disabled=(i===0); $("next").disabled=(i===ST.length-1);
+}
+function stop(){if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play"; $("play").setAttribute("aria-pressed","false");}
+$("next").onclick=function(){if(i<ST.length-1){i++;draw();}};
+$("prev").onclick=function(){if(i>0){i--;draw();}};
+$("rst").onclick=function(){stop();i=0;draw();};
+$("mute").onchange=draw;
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(i>=ST.length-1) i=0;
+  $("play").textContent="Pause"; $("play").setAttribute("aria-pressed","true"); draw();
+  timer=setInterval(function(){ if(i<ST.length-1){i++;draw();} else stop(); },3200);
+};
+draw();
+
+quiz([{"q": "What is the adult's voice shown in?", "opts": ["Capital letters", "Brackets", "Italics only", "A separate stanza at the end"], "ans": 1, "why": "The brackets mark the adult's intrusions into Amanda's own thoughts."}, {"q": "Why is Amanda's wish to be an orphan gently ironic?", "opts": ["She is truly an orphan", "She imagines it as free and does not realise the loneliness it would bring", "She is proud of her parents", "She has a twin"], "ans": 1, "why": "The wish is amusing and a little sad; she only imagines being an orphan."}, {"q": "Which pair lists Amanda's three daydreams?", "opts": ["Mermaid, orphan, Rapunzel", "Pirate, queen, orphan", "Mermaid, queen, teacher", "Rapunzel, pilot, orphan"], "ans": 0, "why": "A mermaid in a lagoon, an orphan and Rapunzel in a tower: each is free of orders."}]);
+</script>
+</body>
+</html>

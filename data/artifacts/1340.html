@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How coal and oil are formed</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sub{color:var(--muted);font-size:.8rem;margin:6px 0}
+  .tg.on{background:var(--accent);color:var(--accent-ink)}
+  .cap{font-size:.9rem;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:var(--bg);min-height:4.6em}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">How coal and oil are formed</h1>
+  <p class="goal" id="goal">Step through how plant matter becomes peat, lignite, bituminous coal and anthracite, and how oil and gas get trapped in rock.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row"><span class="sub">Process:</span><button id="mc" class="tg on" aria-pressed="true">Coal</button><button id="mo" class="tg" aria-pressed="false">Petroleum and gas</button></div>
+    <svg class="stage" id="sv" viewBox="0 0 520 280" role="img" aria-label="Diagram of the process being stepped through"></svg>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="row"><button id="play" class="primary">Play</button><button id="pause">Pause</button><button id="step">Step</button><button id="reset">Reset</button><span class="readout" id="stn"></span></div>
+    <p class="sub">Schematic, not to scale. Carbon and moisture bars are relative and illustrative.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In the coal sequence the dark carbon bar grows and the blue moisture bar shrinks from peat to anthracite.</li>
+      <li>Deeper and longer burial gives higher-rank coal.</li>
+      <li>In the petroleum sequence the oil only collects after the layers fold into an upfold and are sealed.</li>
+      <li>The final step links gas and fuel to uses such as CNG, PNG, the HVJ pipeline and refineries.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,t){var e=document.createElementNS(NS,n); for(var k in a)e.setAttribute(k,a[k]); if(t!==undefined)e.textContent=t; return e;}
+var COAL=[
+ {t:"Plant matter",d:0.12,c:0,m:4,txt:"Trees and plants in swampy land die and are buried under mud and sand. This plant matter is the start of coal."},
+ {t:"Deeper burial",d:0.45,c:0,m:4,txt:"More layers pile on top for millions of years. The type of coal depends on how deeply and for how long the plant matter was buried."},
+ {t:"Peat",d:0.3,c:1,m:4,txt:"Peat: little carbon, much moisture and a low heating value. It is the first stage."},
+ {t:"Lignite",d:0.5,c:2,m:3,txt:"Lignite: soft brown coal with high moisture. The main reserves are at Neyveli in Tamil Nadu, and it is used mostly for power."},
+ {t:"Bituminous",d:0.75,c:3,m:2,txt:"Bituminous coal: buried deep and heated; the most common commercial coal. The high-grade form, metallurgical coal, is used in blast furnaces."},
+ {t:"Anthracite",d:0.95,c:4,m:1,txt:"Anthracite: the hardest and best quality coal, with the most carbon."},
+ {t:"Where in India",d:0.6,c:3,m:2,txt:"Gondwana coal (a little over 200 million years old) has most metallurgical coal: Damodar valley (Jharia, Raniganj, Bokaro), Godavari, Mahanadi, Son, Wardha. Tertiary coal (about 55 million years) is in Meghalaya, Assam, Arunachal Pradesh and Nagaland."}
+];
+var OIL=[
+ {t:"Rock layers",a:0,oil:0,well:0,txt:"A porous rock such as sandstone or limestone lies between two non-porous layers. At first the layers are flat."},
+ {t:"Folding",a:1,oil:0,well:0,txt:"Earth movements fold the rocks into an upfold, called an anticline (faults can also make traps). Most Indian oil lies in rocks of tertiary age."},
+ {t:"Trap",a:1,oil:1,well:0,txt:"Oil collects in the porous layer at the crest. The non-porous layers above and below seal it, and lighter natural gas gathers on top."},
+ {t:"Drilling",a:1,oil:1,well:1,txt:"A well is drilled through the cap rock to bring up the oil and gas. Main regions: Mumbai High (offshore), Gujarat (Ankleshwar), Assam (Digboi is the oldest)."},
+ {t:"Uses",a:1,oil:1,well:1,uses:1,txt:"Petroleum gives fuel and lubricants; refineries are nodal industries for synthetic textiles, fertilisers and chemicals. Natural gas is cleaner: CNG for vehicles, PNG to homes, and the HVJ pipeline (about 1,700 km) carries it to plants."}
+];
+var mode="coal", i=0, timer=null;
+function ytop(x,off,A){return 130+off-A*Math.exp(-Math.pow((x-260)/110,2));}
+function poly(o1,o2,A,x0,x1,fill){var p=[],x; for(x=x0;x<=x1;x+=10)p.push(x+","+ytop(x,o1,A)); for(x=x1;x>=x0;x-=10)p.push(x+","+ytop(x,o2,A)); return el("polygon",{points:p.join(" "),fill:fill,stroke:"#14202e","stroke-width":1});}
+function draw(){
+  var s=$("sv"); s.innerHTML="";
+  if(mode==="coal"){
+    var S=COAL[i], cols=["#d1d5db","#a3a38a","#8a6a3a","#6b4a24","#2f2a26"];
+    s.appendChild(el("rect",{x:20,y:20,width:230,height:240,fill:"#e5ddc8",stroke:"#14202e"}));
+    s.appendChild(el("text",{x:30,y:38,"font-size":13,fill:"#14202e"},"Ground"));
+    var depth=20+S.d*200;
+    s.appendChild(el("rect",{x:20,y:depth,width:230,height:28,fill:S.c===0?"#4d7c0f":cols[S.c]}));
+    s.appendChild(el("text",{x:30,y:depth+19,"font-size":13,fill:"#fff","font-weight":700},S.t));
+    s.appendChild(el("line",{x1:262,y1:20,x2:262,y2:depth+14,stroke:"#14202e","stroke-width":2}));
+    s.appendChild(el("text",{x:270,y:60,"font-size":12,fill:"#14202e"},"deeper and"));
+    s.appendChild(el("text",{x:270,y:76,"font-size":12,fill:"#14202e"},"longer buried"));
+    [["Carbon",S.c,"#111827"],["Moisture",S.m,"#2563eb"]].forEach(function(b,k){
+      s.appendChild(el("text",{x:350,y:150+k*50,"font-size":13,fill:"#14202e"},b[0]));
+      s.appendChild(el("rect",{x:350,y:158+k*50,width:150,height:16,fill:"none",stroke:"#14202e"}));
+      s.appendChild(el("rect",{x:350,y:158+k*50,width:Math.max(b[1],0)*37.5,height:16,fill:b[2]}));
+    });
+  } else {
+    var O=OIL[i], A=O.a*50;
+    s.appendChild(el("rect",{x:0,y:0,width:520,height:280,fill:"#e0f2fe"}));
+    s.appendChild(poly(-60,-30,A,20,500,"#a8896a")); /* cap rock above porous layer (non-porous) */
+    s.appendChild(poly(-30,10,A,20,500,"#fde68a")); /* porous */
+    s.appendChild(poly(10,100,A,20,500,"#a8896a"));
+    s.appendChild(el("text",{x:24,y:94,"font-size":11,fill:"#14202e"},"Non-porous rock (seal)"));
+    s.appendChild(el("text",{x:24,y:200,"font-size":11,fill:"#14202e"},"Non-porous rock (seal)"));
+    s.appendChild(el("text",{x:24,y:127,"font-size":11,fill:"#14202e"},"Porous rock"));
+    if(O.oil){
+      var p=[],x; for(x=200;x<=320;x+=10)p.push(x+","+ytop(x,-30,A)); for(x=320;x>=200;x-=10)p.push(x+","+ytop(x,-12,A));
+      s.appendChild(el("polygon",{points:p.join(" "),fill:"#d1fae5",stroke:"#14202e"}));
+      s.appendChild(el("text",{x:230,y:ytop(260,-18,A)+3,"font-size":11,fill:"#14202e"},"gas"));
+      p=[]; for(x=150;x<=370;x+=10)p.push(x+","+ytop(x,-12,A)); for(x=370;x>=150;x-=10)p.push(x+","+ytop(x,10,A));
+      s.appendChild(el("polygon",{points:p.join(" "),fill:"#7c2d12",opacity:.85}));
+      s.appendChild(el("text",{x:230,y:ytop(260,0,A)+4,"font-size":12,fill:"#fff","font-weight":700},"oil"));
+    }
+    if(O.well){
+      s.appendChild(el("line",{x1:260,y1:30,x2:260,y2:ytop(260,-5,A),stroke:"#14202e","stroke-width":4}));
+      s.appendChild(el("text",{x:268,y:44,"font-size":12,fill:"#14202e"},"well"));
+    }
+    if(O.uses){
+      s.appendChild(el("rect",{x:380,y:20,width:130,height:44,fill:"#fff",stroke:"#14202e"}));
+      s.appendChild(el("text",{x:388,y:38,"font-size":12,fill:"#14202e"},"Refinery: fuel,"));
+      s.appendChild(el("text",{x:388,y:54,"font-size":12,fill:"#14202e"},"lubricants, chemicals"));
+    }
+  }
+  $("stn").textContent="Step "+(i+1)+" of "+(mode==="coal"?COAL.length:OIL.length);
+  var S2=mode==="coal"?COAL[i]:OIL[i]; $("cap").innerHTML="<b>"+S2.t+".</b> "+S2.txt;
+}
+function nextStep(){var n=mode==="coal"?COAL.length:OIL.length; if(i<n-1){i++;draw();} else {stop();}}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+$("play").onclick=function(){stop(); timer=setInterval(nextStep,2800);};
+$("pause").onclick=stop;
+$("step").onclick=function(){stop(); nextStep();};
+$("reset").onclick=function(){stop(); i=0; draw();};
+function setMode(m){stop(); mode=m; i=0; $("mc").classList.toggle("on",m==="coal"); $("mo").classList.toggle("on",m!=="coal"); $("mc").setAttribute("aria-pressed",m==="coal"); $("mo").setAttribute("aria-pressed",m!=="coal"); draw();}
+$("mc").onclick=function(){setMode("coal");}; $("mo").onclick=function(){setMode("oil");};
+draw();
+
+quiz([
+ {q:"Which coal is the hardest and best quality?", opts:["Peat","Lignite","Bituminous","Anthracite"], ans:3, why:"Anthracite is the hardest and best coal; peat has little carbon and much moisture."},
+ {q:"Why are heavy industries and thermal power stations built on or near coalfields?", opts:["Coal is light and cheap to carry","Coal is bulky and loses weight as it burns to ash, so carrying it far is costly","Coalfields have no water","Coal is only found in cities"], ans:1, why:"Bulky, weight-losing fuel is cheaper to use close to where it is mined."},
+ {q:"In which kind of structure is most Indian oil trapped?", opts:["Anticlines (upfolds) and fault traps in rocks of tertiary age","Flat sand dunes","River deltas only","Granite veins"], ans:0, why:"Oil lies in a porous rock sealed above and below by non-porous layers, with gas collecting on top."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make the galvanometer move</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+  select{font:inherit;min-height:40px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+  .goalbox{background:var(--okbg);border:1px solid var(--ok);border-radius:8px;padding:8px 10px;font-size:.92rem;font-weight:600;margin-bottom:8px}
+  .cap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:3.4em;margin-top:8px}
+  .dots span{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);margin-right:4px;vertical-align:middle}
+  .dots span.on{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Make the galvanometer move</h1>
+  <p class="goal" id="goal">Solve six challenges to learn when a coil produces an induced current: only while the magnetic field linked with it is changing.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="goalbox" id="goalbox" aria-live="polite"></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <svg id="stage" class="stage" viewBox="0 0 600 260" role="img" aria-label="Coil, bar magnet and galvanometer"></svg>
+    <div class="ctl">
+      <div><label for="setup">Set-up</label><select id="setup"><option value="mag">Bar magnet and coil</option><option value="two">Two coils, battery and key</option></select></div>
+      <div id="c1"><label for="pole">Pole facing the coil</label><select id="pole"><option value="1">North pole (N)</option><option value="-1">South pole (S)</option></select></div>
+      <div id="c2"><label for="mover">What moves?</label><select id="mover"><option value="mag">The magnet (coil still)</option><option value="coil">The coil (magnet still)</option></select></div>
+      <div id="c3"><label for="act">Action</label><select id="act"><option value="1">Move them together (push in)</option><option value="0">Hold still</option><option value="-1">Move them apart (pull out)</option></select></div>
+      <div id="c4"><label for="spd">Speed</label><select id="spd"><option value="1">Slow</option><option value="3">Fast</option></select></div>
+      <div id="c5" style="display:none"><label for="key">Key in coil 1</label><select id="key"><option value="2">Press the key (switch on)</option><option value="0">Keep it pressed (steady current)</option><option value="-2">Release the key (switch off)</option></select></div>
+    </div>
+    <div class="row"><button id="go" class="primary">Go! Do the experiment</button><button id="nx" style="display:none">Next challenge</button><button id="rs">Restart</button></div>
+    <p class="cap" id="cap" aria-live="polite">Choose your settings and press Go. The needle only swings while the field through the coil is changing.</p>
+    <p style="margin:6px 0 0;font-size:.88rem">Galvanometer reading: <span class="readout" id="rd">0</span> (positive = right, negative = left; illustrative units)</p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Hold the magnet still inside the coil: the needle stays at zero. A steady field, even a strong one, gives no current.</li>
+      <li>Fast gives a bigger swing than slow. Pull out instead of push in, or use the other pole, and the swing goes the other way.</li>
+      <li>Moving the coil towards a still magnet gives exactly the same reading as moving the magnet towards the coil: only the relative motion matters.</li>
+      <li>With two coils the needle swings only when the key is pressed or released, not while the current is steady.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", level=0, cleared=false, needle=0, anim=null, magX=0;
+var LV=[
+ {t:"Challenge 1: make the needle deflect by moving the COIL while the magnet stays still.", ok:function(s,r){return s.setup==="mag"&&s.mover==="coil"&&r!==0;}},
+ {t:"Challenge 2: keep a magnet in the coil but get a reading of exactly 0.", ok:function(s,r){return s.setup==="mag"&&r===0;}},
+ {t:"Challenge 3: with the N pole, get a slow swing of +1.", ok:function(s,r){return s.setup==="mag"&&s.pole===1&&r===1;}},
+ {t:"Challenge 4: with the N pole, get a big swing to the left: -3.", ok:function(s,r){return s.setup==="mag"&&s.pole===1&&r===-3;}},
+ {t:"Challenge 5: with the S pole facing the coil, get +3.", ok:function(s,r){return s.setup==="mag"&&s.pole===-1&&r===3;}},
+ {t:"Challenge 6: use two coils and a key to get a reading of -2.", ok:function(s,r){return s.setup==="two"&&r===-2;}}
+];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(g,x,y,s,sz,anchor,fill){var t=el("text",{x:x,y:y,"font-size":sz||14,"text-anchor":anchor||"middle",fill:fill||"currentColor"},g);t.textContent=s;return t;}
+function state(){return {setup:$("setup").value,pole:+$("pole").value,mover:$("mover").value,act:+$("act").value,spd:+$("spd").value,key:+$("key").value};}
+function reading(s){
+  if(s.setup==="two") return s.key;               /* press +2, steady 0, release -2 */
+  return s.pole*s.act*s.spd;                      /* pole x direction x speed */
+}
+function draw(){
+  var g=$("stage"); g.innerHTML=""; var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e", s=state();
+  if(s.setup==="mag"){
+    for(var i=0;i<6;i++) el("ellipse",{cx:260+i*14,cy:150,rx:18,ry:46,fill:"none",stroke:"#b45309","stroke-width":4},g);
+    var mx=60+(s.act===0?1:magX)*190; /* magnet from outside (60) towards inside (210) */
+    var leftCol=s.pole>0?"#b42318":"#2563eb";
+    /* magnet: end facing the coil is on the right */
+    el("rect",{x:mx,y:130,width:50,height:40,fill:s.pole>0?"#2563eb":"#b42318",rx:3},g);el("rect",{x:mx+50,y:130,width:50,height:40,fill:leftCol,rx:3},g);
+    tx(g,mx+25,158,s.pole>0?"S":"N",22,"middle","#fff");tx(g,mx+75,158,s.pole>0?"N":"S",22,"middle","#fff");
+  } else {
+    for(var j=0;j<4;j++) el("ellipse",{cx:90+j*12,cy:150,rx:14,ry:36,fill:"none",stroke:"#b45309","stroke-width":4},g);
+    for(var j2=0;j2<4;j2++) el("ellipse",{cx:290+j2*12,cy:150,rx:14,ry:36,fill:"none",stroke:"#7c3aed","stroke-width":4},g);
+    tx(g,115,215,"Coil 1 + battery + key",13,"middle",ink);tx(g,315,215,"Coil 2",13,"middle",ink);
+    el("rect",{x:70,y:60,width:50,height:22,fill:"none",stroke:ink,"stroke-width":2},g);tx(g,95,76,"key",13,"middle",ink);
+    
+  }
+  /* galvanometer dial */
+  var gx=500, gy=200;
+  el("path",{d:"M"+(gx-70)+","+gy+" A70,70 0 0 1 "+(gx+70)+","+gy,fill:"none",stroke:ink,"stroke-width":2},g);
+  for(var t=-3;t<=3;t++){var a=-Math.PI/2+t*0.45; el("line",{x1:gx+58*Math.sin(t*0.45),y1:gy-58*Math.cos(t*0.45),x2:gx+68*Math.sin(t*0.45),y2:gy-68*Math.cos(t*0.45),stroke:ink,"stroke-width":2},g);}
+  tx(g,gx,gy+18,"G (centre zero)",12,"middle",ink);
+  var ang=Math.max(-3.2,Math.min(3.2,needle))*0.45;
+  el("line",{x1:gx,y1:gy,x2:gx+62*Math.sin(ang),y2:gy-62*Math.cos(ang),stroke:"#b42318","stroke-width":3.5,"stroke-linecap":"round"},g);
+  el("circle",{cx:gx,cy:gy,r:5,fill:ink},g);
+}
+function dots(){var h="";for(var i=0;i<LV.length;i++)h+='<span class="'+(i<level||(i===level&&cleared)?"on":"")+'"></span>';$("dots").innerHTML=h;}
+function showLevel(){
+  $("goalbox").textContent=level<LV.length?LV[level].t:"All six challenges cleared. You can now explain electromagnetic induction.";
+  $("nx").style.display=cleared&&level<LV.length-1?"":"none"; dots();
+}
+function sync(){
+  var two=$("setup").value==="two";
+  ["c1","c2","c3","c4"].forEach(function(i){$(i).style.display=two?"none":"";}); $("c5").style.display=two?"":"none";
+  var coil=$("mover").value==="coil", o=$("act").options;
+  o[0].textContent=coil?"Move the coil towards the magnet":"Move the magnet into the coil"; o[1].textContent="Hold still"; o[2].textContent=coil?"Move the coil away from the magnet":"Pull the magnet out";
+  draw();
+}
+function explain(s,r){
+  if(s.setup==="two") return r===0?"Steady current in coil 1 gives a steady field, so the field through coil 2 does not change: zero reading.":
+    (r>0?"Pressing the key makes the current in coil 1 rise, so its field changes and a current is induced in coil 2 - for a moment.":"Releasing the key makes the field collapse; the change is the opposite way, so the needle swings the opposite way.");
+  if(s.act===0) return "No relative motion, so the field linked with the coil is not changing: no induced current, reading 0.";
+  var how=(s.mover==="coil"?"Moving the coil ":"Moving the magnet ")+"changes the field linked with the coil. ";
+  return how+(s.spd===3?"Fast motion changes the field faster, giving a bigger swing. ":"Slow motion gives a small swing. ")+(s.act*s.pole>0?"This pole going in swings the needle to the right.":"Reversing the motion or the pole swings the needle to the left.");
+}
+function run(){
+  var s=state(), r=reading(s), step=0; if(anim==="busy") return; anim="busy";
+  $("rd").textContent=(r>0?"+":"")+r; $("cap").textContent=explain(s,r);
+  if(s.setup==="mag"){magX=0;}
+  var iv=setInterval(function(){
+    step++; var f=step<=8?step/8:Math.max(0,1-(step-8)/10);
+    if(s.setup==="mag"&&s.act!==0){magX=s.act>0?Math.min(1,step/8):Math.max(0,1-step/8);}
+    needle=r*f; draw();
+    if(step>=18){clearInterval(iv);needle=0;anim=null;draw();}
+  },45);
+  if(level<LV.length&&!cleared&&LV[level].ok(s,r)){
+    cleared=true; $("cap").textContent+=" Challenge cleared!"; showLevel();
+    if(level===LV.length-1){$("goalbox").textContent="Final challenge cleared. You can now explain electromagnetic induction.";}
+  } else if(level<LV.length&&!cleared){ $("cap").textContent+=" (Not the target yet - change a setting and try again.)"; }
+}
+["setup","mover"].forEach(function(i){$(i).addEventListener("change",sync);});
+["pole","act","spd","key"].forEach(function(i){$(i).addEventListener("change",draw);});
+$("go").onclick=run;
+$("nx").onclick=function(){level++;cleared=false;$("cap").textContent="New challenge. Choose settings and press Go.";showLevel();};
+$("rs").onclick=function(){level=0;cleared=false;needle=0;magX=0;$("setup").value="mag";$("mover").value="mag";$("pole").value="1";$("act").value="1";$("spd").value="1";$("key").value="2";$("rd").textContent="0";$("cap").textContent="Choose your settings and press Go. The needle only swings while the field through the coil is changing.";showLevel();sync();};
+showLevel();sync();
+quiz([
+  {q:"A magnet is held still inside a coil connected to a galvanometer. What does the needle show?", opts:["A large steady deflection","Zero","A deflection that grows with time","A deflection to the left"], ans:1, why:"Induced current needs a changing field linked with the coil; a steady field, even a strong one, gives none."},
+  {q:"The magnet is pushed into the coil faster. What changes?", opts:["The needle swings more","The needle swings the other way","The needle does not move","The coil becomes a permanent magnet"], ans:0, why:"Faster motion changes the linked field faster, so the induced current (and the swing) is larger."},
+  {q:"In the two-coil activity, when does the galvanometer on coil 2 deflect?", opts:["Whenever the battery is connected","Only while the key is pressed or released","Only while steady current flows in coil 1","Never"], ans:1, why:"Pressing or releasing the key changes the current, and so the field, of coil 1; a steady current gives no induced current."}
+]);
+</script>
+</body>
+</html>

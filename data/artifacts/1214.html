@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch a DC motor turn</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+  .cap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:3.6em}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Watch a DC motor turn</h1>
+  <p class="goal" id="goal">Step through a motor's turn to see why the two arms feel opposite forces and why the split-ring commutator keeps the coil spinning the same way.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="stage" class="stage" viewBox="0 0 600 340" role="img" aria-label="End view of a coil between magnet poles with forces on its two arms, and the split ring commutator"></svg>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="row">
+      <button id="play" class="primary">Play</button><button id="pause">Pause</button><button id="step">Step</button><button id="rs">Reset</button>
+      <button id="cm" aria-pressed="true">Split-ring commutator: ON</button>
+    </div>
+    <div class="ctl">
+      <div><label for="cur">Current I: <span class="readout" id="curv">2</span> A</label><input id="cur" type="range" min="1" max="3" step="1" value="2"></div>
+      <div><label for="trn">Turns in the coil n: <span class="readout" id="trnv">2</span></label><input id="trn" type="range" min="1" max="4" step="1" value="2"></div>
+    </div>
+    <p style="margin:6px 0 0;font-size:.88rem">Turning effect now: <span class="readout" id="tq">0</span> (relative, illustrative) &nbsp; Turns completed: <span class="readout" id="rev">0.00</span></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With the commutator ON, press Play: the current in each arm reverses every half turn, so the arm on the right is always pushed up and the coil keeps going round.</li>
+      <li>Switch the commutator OFF and Reset, then Play: the coil turns to the vertical position, overshoots, is pulled back, and just rocks to a stop.</li>
+      <li>The two arms carry current in opposite directions (dot = towards you, cross = away), so the forces on them are opposite and form a couple.</li>
+      <li>Raise the current or the number of turns and the same coil spins faster, because the turning effect is larger.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", phi=0, om=0, T=0, use=true, timer=null, R=90, CX=230, CY=170;
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(g,x,y,s,sz,anchor,fill){var t=el("text",{x:x,y:y,"font-size":sz||14,"text-anchor":anchor||"middle",fill:fill||"currentColor"},g);t.textContent=s;return t;}
+function head(g,x,y,ang,col,sz){var p=[[sz,0],[-sz*.7,sz*.6],[-sz*.7,-sz*.6]].map(function(v){return (x+v[0]*Math.cos(ang)-v[1]*Math.sin(ang)).toFixed(1)+","+(y+v[0]*Math.sin(ang)+v[1]*Math.cos(ang)).toFixed(1);});el("polygon",{points:p.join(" "),fill:col},g);}
+function sgn(){ /* current sense in arm AB: +1 = towards viewer. Field B along +x (N left, S right). */
+  var c=Math.cos(phi); if(!use) return 1;
+  return c>0.06?1:(c<-0.06?-1:0);
+}
+function k(){return 1.2*(+$("cur").value)*(+$("trn").value);}
+function torque(){return 2*k()*sgn()*Math.cos(phi)/2; /* tau = 2 R F s cos(phi), with R F -> k/2 */}
+function integ(dt){
+  var n=Math.max(1,Math.round(dt/0.01)), h=dt/n;
+  for(var i=0;i<n;i++){om+=(torque()-1.0*om)*h;phi+=om*h;T+=h;}
+}
+function caption(){
+  var s=sgn(), c=Math.cos(phi);
+  if(use&&s===0) return "The brushes are touching the gap between the two halves of the split ring: for an instant no current flows. The coil is vertical, and its momentum carries it past this point.";
+  if(!use&&Math.abs(c)<0.15) return "Without a commutator the forces now act along the coil's plane (it is at right angles to the field): the turning effect is almost zero here.";
+  if(!use&&c<0&&om<0) return "Past the vertical, the current is not reversed, so the forces now turn the coil back. It swings back and forth and stops.";
+  if(!use&&c<0) return "Past the vertical with no commutator: the push on each arm now opposes the turning, so the coil slows down.";
+  if(s>0) return "Arm AB (right) carries current towards you and is pushed UP; arm CD (left) carries current away and is pushed DOWN. Equal and opposite forces form a couple that turns the coil anticlockwise.";
+  return "The commutator has reversed the current: now CD is on the right and is again pushed UP, while AB on the left is pushed DOWN. The coil keeps turning anticlockwise.";
+}
+function draw(){
+  $("curv").textContent=$("cur").value;$("trnv").textContent=$("trn").value;
+  var g=$("stage"); g.innerHTML=""; var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e";
+  el("rect",{x:8,y:90,width:60,height:160,rx:6,fill:"#b42318"},g);el("rect",{x:392,y:90,width:60,height:160,rx:6,fill:"#2563eb"},g);
+  tx(g,38,180,"N",30,"middle","#fff");tx(g,422,180,"S",30,"middle","#fff");
+  [130,170,210].forEach(function(y){el("line",{x1:76,y1:y,x2:382,y2:y,stroke:"#5b6b7d","stroke-width":1.3,"stroke-dasharray":"6 4"},g);head(g,386,y,0,"#5b6b7d",7);});
+  tx(g,CX,30,"End view: field B runs from N to S (left to right)",13,"middle",ink);
+  var s=sgn(), ax=CX+R*Math.cos(phi), ay=CY-R*Math.sin(phi), dx=CX-R*Math.cos(phi), dy=CY+R*Math.sin(phi);
+  el("line",{x1:ax,y1:ay,x2:dx,y2:dy,stroke:"#b45309","stroke-width":5,"stroke-linecap":"round"},g);
+  el("circle",{cx:CX,cy:CY,r:5,fill:ink},g);
+  [[ax,ay,s,"A"],[dx,dy,-s,"D"]].forEach(function(a){
+    el("circle",{cx:a[0],cy:a[1],r:12,fill:"#fff",stroke:ink,"stroke-width":2},g);
+    if(a[2]>0) el("circle",{cx:a[0],cy:a[1],r:3.5,fill:ink},g);
+    else if(a[2]<0) el("path",{d:"M"+(a[0]-6)+","+(a[1]-6)+"L"+(a[0]+6)+","+(a[1]+6)+"M"+(a[0]+6)+","+(a[1]-6)+"L"+(a[0]-6)+","+(a[1]+6),stroke:ink,"stroke-width":2.2},g);
+    tx(g,a[0],a[1]-17,a[3]==="A"?"AB":"CD",12,"middle",ink);
+  });
+  /* forces: F on arm = I x B. AB: s * (+y) up on screen; CD opposite */
+  if(s!==0){
+    [[ax,ay,s],[dx,dy,-s]].forEach(function(a){
+      var up=a[2]>0, len=46, y2=a[1]+(up?-len:len);
+      el("line",{x1:a[0],y1:a[1]+(up?-14:14),x2:a[0],y2:y2,stroke:"#16803c","stroke-width":4},g); head(g,a[0],y2,up?-Math.PI/2:Math.PI/2,"#16803c",9);
+    });
+    tx(g,CX,322,"Green arrows: force on each arm (Fleming's left-hand rule)",12,"middle",ink);
+  } else tx(g,CX,322,"No current at this instant: no force",12,"middle",ink);
+  /* commutator inset (brushes fixed at left and right; + brush on right) */
+  var ix=530, iy=180, ir=34;
+  tx(g,ix,iy-ir-34,"Commutator",13,"middle",ink);
+  function arc(a0,a1,col){ /* angles in math radians, drawn counterclockwise from a0 to a1 */
+    var x0=ix+ir*Math.cos(a0),y0=iy-ir*Math.sin(a0),x1=ix+ir*Math.cos(a1),y1=iy-ir*Math.sin(a1);
+    el("path",{d:"M"+x0.toFixed(1)+","+y0.toFixed(1)+" A"+ir+","+ir+" 0 0 0 "+x1.toFixed(1)+","+y1.toFixed(1),fill:"none",stroke:col,"stroke-width":12},g);}
+  if(use){
+    arc(phi-Math.PI/2+0.14,phi+Math.PI/2-0.14,"#b45309"); arc(phi+Math.PI/2+0.14,phi+3*Math.PI/2-0.14,"#7c3aed");
+    tx(g,ix+Math.cos(phi)*(ir+16),iy-Math.sin(phi)*(ir+16)+5,"AB",11,"middle","#b45309");
+  } else { /* slip rings: one ring each, drawn as two full circles side by side concept */
+    el("circle",{cx:ix,cy:iy,r:ir,fill:"none",stroke:"#b45309","stroke-width":12},g);
+    tx(g,ix,iy+4,"plain wires",11,"middle",ink);
+  }
+  el("rect",{x:ix+ir+9,y:iy-6,width:14,height:12,fill:ink},g);el("rect",{x:ix-ir-23,y:iy-6,width:14,height:12,fill:ink},g);
+  tx(g,ix+ir+16,iy-12,"+",15,"middle",ink);tx(g,ix-ir-16,iy-12,"-",15,"middle",ink);
+  tx(g,ix,iy+ir+30,"fixed brushes",12,"middle",ink);
+  $("cap").textContent=caption();
+  $("tq").textContent=(torque()).toFixed(2); $("rev").textContent=(phi/(2*Math.PI)).toFixed(2);
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+$("play").onclick=function(){if(timer)return;timer=setInterval(function(){integ(0.04);draw();},40);};
+$("pause").onclick=stop;
+$("step").onclick=function(){stop();integ(0.3);draw();};
+$("rs").onclick=function(){stop();phi=0;om=0;T=0;draw();};
+$("cm").onclick=function(){use=!use;$("cm").setAttribute("aria-pressed",use);$("cm").textContent="Split-ring commutator: "+(use?"ON":"OFF");stop();phi=0;om=0;draw();};
+$("cur").addEventListener("input",draw);$("trn").addEventListener("input",draw);
+draw();
+quiz([
+  {q:"What is the job of the split-ring commutator in a DC motor?", opts:["To store charge","To reverse the current in the coil every half turn so it keeps turning the same way","To make the magnet stronger","To change AC into heat"], ans:1, why:"After half a turn the arms swap sides; reversing the current keeps the right-hand arm being pushed up, so the rotation continues in the same sense."},
+  {q:"Why do the two arms AB and CD of the coil feel forces in opposite directions?", opts:["They are made of different metals","Current flows in opposite directions in them while the field is the same","One arm is closer to the magnet","Friction acts on one arm only"], ans:1, why:"Opposite sides of the loop carry current in opposite directions in the same field, so by the left-hand rule the forces are opposite, forming a couple."},
+  {q:"Which change gives a bigger turning effect?", opts:["Using fewer turns of wire","Using a weaker magnet","Using more turns of wire (or a stronger current or magnet)","Removing the brushes"], ans:2, why:"More turns, more current, a larger coil area or a stronger magnet all increase the turning effect."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derive the special angles</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:6px 0}
+  ol.steps{margin:8px 0 0;padding-left:22px;font-variant-numeric:tabular-nums}
+  ol.steps li{margin:6px 0;overflow-wrap:anywhere}
+  ol.steps li.cur{font-weight:700;color:var(--accent)}
+  .cap{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.92rem}
+  .tbl{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:4px 5px;text-align:center}
+  .tbl td small{display:block;color:var(--muted)}
+  .und{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Derive the special angles</h1>
+  <p class="goal" id="goal">Step through how the ratios of 45, 30, 60, 0 and 90 degrees come from an isosceles right triangle, half an equilateral triangle and a shrinking triangle, then build the standard table.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Derivation">
+      <button data-t="0" class="on">45° triangle</button>
+      <button data-t="1">30° and 60°</button>
+      <button data-t="2">Towards 0° and 90°</button>
+      <button data-t="3">The table</button>
+    </div>
+    <div class="sl" id="slrow"><label for="av">Side length a</label><input id="av" type="range" min="1" max="6" step="1" value="3"><b class="readout" id="avv">3</b></div>
+    <svg id="pad" class="stage" viewBox="0 0 440 260" role="img" aria-label="Diagram of the triangle being used in the current derivation" style="max-width:560px;margin:0 auto"></svg>
+    <div class="row" style="margin-top:8px">
+      <button id="back">Back</button><button id="step" class="primary">Step</button>
+      <button id="play" aria-pressed="false">Play</button><button id="again">Reset</button>
+    </div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <ol class="steps" id="steps"></ol>
+    <div id="tblhost"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Change a: all the lengths change but every ratio stays the same, so the values belong to the angle.</li>
+      <li>In the 30-60 triangle the three sides are always in the ratio 1 : √3 : 2, in the 45 triangle 1 : 1 : √2.</li>
+      <li>In the shrinking-triangle tab, sin falls to 0 and cos rises to 1 as A goes to 0; near 90 the value of tan grows without limit and then has no value.</li>
+      <li>In the table, cosine is the sine row read backwards, and tan = sin / cos is undefined wherever cos = 0.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg",tab=0,cur=-1,timer=null;
+var svg=$("pad");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function f(v,d){d=d||4;return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toString();}
+function A(){return +$("av").value;}
+var S2=Math.SQRT2,S3=Math.sqrt(3);
+var ANG=[0,30,45,60,90];
+var EX={sin:["0","1/2","1/√2","√3/2","1"],cos:["1","√3/2","1/√2","1/2","0"],tan:["0","1/√3","1","√3","not defined"],
+ cosec:["not defined","2","√2","2/√3","1"],sec:["1","2/√3","√2","2","not defined"],cot:["not defined","√3","1","1/√3","0"]};
+function rad(d){return d*Math.PI/180;}
+function fn(name,d){
+  var s=Math.sin(rad(d)),c=Math.cos(rad(d)),e=1e-9;
+  if(name==="sin")return s;if(name==="cos")return c;
+  if(name==="tan")return Math.abs(c)<e?null:s/c;
+  if(name==="cosec")return Math.abs(s)<e?null:1/s;
+  if(name==="sec")return Math.abs(c)<e?null:1/c;
+  return Math.abs(s)<e?null:c/s;
+}
+function steps(){
+  var a=A(),t=tab;
+  if(t===0){
+    var h=a*S2;
+    return [
+     "Take an isosceles right triangle ABC with the right angle at B and AB = BC = a = "+a+". Then angles A and C are both 45°.",
+     "Pythagoras: AC² = AB² + BC² = "+a+"² + "+a+"² = "+(2*a*a)+", so AC = a√2 = "+f(h)+".",
+     "sin 45° = BC/AC = "+a+"/"+f(h)+" = "+f(a/h)+", which is 1/√2 (= "+f(1/S2)+"). The a cancels: a/(a√2).",
+     "cos 45° = AB/AC = "+f(a/h)+" = 1/√2 and tan 45° = BC/AB = "+a+"/"+a+" = "+f(a/a)+".",
+     "Cross-check with the function: sin 45° = "+f(Math.sin(rad(45)))+", cos 45° = "+f(Math.cos(rad(45)))+", tan 45° = "+f(Math.tan(rad(45)),3)+". They agree."
+    ];
+  }
+  if(t===1){
+    var alt=a*S3;
+    return [
+     "Take an equilateral triangle ABC of side 2a = "+(2*a)+". Every angle is 60°.",
+     "Draw the altitude AD from A to BC. D is the midpoint of BC, so BD = a = "+a+". In the right triangle ABD, angle B = 60° and angle BAD = 30°.",
+     "AD² = AB² - BD² = "+(4*a*a)+" - "+(a*a)+" = "+(3*a*a)+", so AD = a√3 = "+f(alt)+".",
+     "For 30° (at A): opposite BD = "+a+", adjacent AD = "+f(alt)+", hypotenuse AB = "+(2*a)+". sin 30° = "+a+"/"+(2*a)+" = "+f(a/(2*a))+"; cos 30° = "+f(alt)+"/"+(2*a)+" = "+f(alt/(2*a))+" (√3/2); tan 30° = "+a+"/"+f(alt)+" = "+f(a/alt)+" (1/√3).",
+     "For 60° (at B): opposite AD = "+f(alt)+", adjacent BD = "+a+". sin 60° = "+f(alt/(2*a))+" (√3/2); cos 60° = "+a+"/"+(2*a)+" = "+f(a/(2*a))+"; tan 60° = "+f(alt)+"/"+a+" = "+f(alt/a)+" (√3)."
+    ];
+  }
+  if(t===2){
+    var L=[60,30,10,1,0],r=[],i;
+    r.push("Fix the hypotenuse AC = 1 and let angle A shrink. Then the opposite side is BC = sin A and the adjacent side is AB = cos A.");
+    [60,30,10,1].forEach(function(d){r.push("A = "+d+"°: BC = sin A = "+f(Math.sin(rad(d)))+", AB = cos A = "+f(Math.cos(rad(d)))+", tan A = "+f(Math.tan(rad(d)))+".");});
+    r.push("A = 0°: BC has shrunk to 0 and AC lies along AB, so <b>sin 0° = 0, cos 0° = 1, tan 0° = 0</b>. But cosec 0° = 1/0 and cot 0° = 1/0 are not defined.");
+    r.push("Now let A grow towards 90°: tan 80° = "+f(Math.tan(rad(80)),2)+", tan 89° = "+f(Math.tan(rad(89)),2)+", tan 89.9° = "+f(Math.tan(rad(89.9)),1)+". AB is almost 0, so tan = BC/AB keeps growing.");
+    r.push("A = 90°: AC lies along BC, so <b>sin 90° = 1, cos 90° = 0</b>. tan 90° = 1/0 and sec 90° = 1/0 are not defined. Sine rises from 0 to 1; cosine falls from 1 to 0.");
+    return r;
+  }
+  return [
+   "Write the angles 0°, 30°, 45°, 60°, 90° and give each a number 0, 1, 2, 3, 4.",
+   "Sine: √(n/4) for n = 0..4 gives "+[0,1,2,3,4].map(function(n){return f(Math.sqrt(n/4),3);}).join(", ")+", which are 0, 1/2, 1/√2, √3/2, 1.",
+   "Cosine is the same list read backwards: cos θ = sin(90° - θ) for these angles, giving "+ANG.map(function(d){return f(Math.cos(rad(d)),3);}).join(", ")+".",
+   "Tangent = sin/cos. Where cos = 0 (at 90°) the division is impossible, so tan 90° is not defined.",
+   "Reciprocals: cosec = 1/sin, sec = 1/cos, cot = cos/sin. They are not defined where the denominator is 0: cosec 0°, cot 0° and sec 90°."
+  ];
+}
+function drawTri(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var ink=css("--ink"),acc=css("--accent"),warn=css("--warn"),ok=css("--ok"),mut=css("--muted");
+  el("rect",{x:0,y:0,width:440,height:260,fill:css("--card")},svg);
+  function T(x,y,s,c,an){var t=el("text",{x:x,y:y,"font-size":14,fill:c||ink,"font-weight":700,"text-anchor":an||"middle"},svg);t.textContent=s;}
+  function P(pts,fill){return el("polygon",{points:pts.map(function(p){return p.join(",");}).join(" "),fill:fill||acc,"fill-opacity":.12,stroke:acc,"stroke-width":3,"stroke-linejoin":"round"},svg);}
+  var a=A();
+  if(tab===0){
+    var u=170/a,Aa=[110,220],Bb=[110+a*u,220],Cc=[110+a*u,220-a*u];
+    P([Aa,Bb,Cc]);
+    el("path",{d:"M"+(Bb[0]-12)+","+Bb[1]+" L"+(Bb[0]-12)+","+(Bb[1]-12)+" L"+Bb[0]+","+(Bb[1]-12),fill:"none",stroke:ink,"stroke-width":1.5},svg);
+    T(Aa[0]-8,Aa[1]+5,"A",ink,"end");T(Bb[0]+8,Bb[1]+16,"B",ink,"start");T(Cc[0]+8,Cc[1]-4,"C",ink,"start");
+    T((Aa[0]+Bb[0])/2,Bb[1]+20,"AB = a = "+a,ok);T(Bb[0]+10,(Bb[1]+Cc[1])/2,"BC = a = "+a,warn,"start");
+    if(cur>=1)T((Aa[0]+Cc[0])/2-8,(Aa[1]+Cc[1])/2-8,"AC = a√2 = "+f(a*S2,2),acc,"end");
+    T(Aa[0]+40,Aa[1]-8,"45°",ink);T(Cc[0]-10,Cc[1]+50,"45°",ink,"end");
+  }else if(tab===1){
+    var s=2*a,u2=300/s,Bq=[70,225],Cq=[70+s*u2,225],Aq=[70+s*u2/2,225-s*u2*S3/2],Dq=[70+s*u2/2,225];
+    P([Bq,Cq,Aq]);
+    if(cur>=1){el("line",{x1:Aq[0],y1:Aq[1],x2:Dq[0],y2:Dq[1],stroke:warn,"stroke-width":3,"stroke-dasharray":"7 4"},svg);T(Dq[0],Dq[1]+18,"D",ink);T((Bq[0]+Dq[0])/2,Bq[1]+20,"BD = a = "+a,ok);}
+    T(Bq[0]-6,Bq[1]+16,"B",ink,"end");T(Cq[0]+6,Cq[1]+16,"C",ink,"start");T(Aq[0]+8,Aq[1]-6,"A",ink,"start");
+    T((Bq[0]+Aq[0])/2-8,(Bq[1]+Aq[1])/2-6,"AB = 2a = "+(2*a),acc,"end");
+    if(cur>=2)T(Aq[0]+8,(Aq[1]+Dq[1])/2,"AD = a√3 = "+f(a*S3,2),warn,"start");
+    if(cur>=1){T(Bq[0]+30,Bq[1]-6,"60°",ink);T(Aq[0]-14,Aq[1]+44,"30°",ink,"end");}
+  }else if(tab===2){
+    var ang=[60,60,30,10,1,0,89,90][Math.max(0,cur)];
+    var Ap=[50,225],hl=330;
+    var Cd=[Ap[0]+hl*Math.cos(rad(ang)),Ap[1]-hl*Math.sin(rad(ang))],Bd=[Cd[0],Ap[1]];
+    P([Ap,Bd,Cd]);
+    el("line",{x1:Ap[0],y1:Ap[1],x2:Ap[0]+hl,y2:Ap[1],stroke:mut,"stroke-width":1,"stroke-dasharray":"3 4"},svg);
+    T(Ap[0]-8,Ap[1]+5,"A",ink,"end");T(Bd[0]+6,Bd[1]+16,"B",ink,"start");T(Cd[0]+8,Cd[1]-4,"C",ink,"start");
+    T(215,40,"A = "+ang+"°   (hypotenuse = 1)",ink);
+    T(215,62,"BC = sin A = "+f(Math.sin(rad(ang)),4)+"    AB = cos A = "+f(Math.cos(rad(ang)),4),acc);
+  }else{
+    T(220,130,"See the table below: build it row by row.",mut);
+  }
+}
+function tableHtml(){
+  var names=["sin","cos","tan","cosec","sec","cot"],reveal=[1,2,3,4,4,4],h="<table class='tbl'><tr><th>ratio</th>";
+  ANG.forEach(function(d){h+="<th>"+d+"°</th>";});h+="</tr>";
+  names.forEach(function(n,i){
+    h+="<tr><th>"+n+"</th>";
+    ANG.forEach(function(d,j){
+      if(cur<reveal[i]){h+="<td>?</td>";return;}
+      var v=fn(n,d);
+      h+=v===null?"<td><span class='und'>not defined</span><small>denominator is 0</small></td>":"<td>"+EX[n][j]+"<small>"+f(v,3)+"</small></td>";
+    });
+    h+="</tr>";
+  });
+  return h+"</table>";
+}
+function render(){
+  var st=steps(),h="";
+  for(var i=0;i<=cur;i++)h+="<li"+(i===cur?" class='cur'":"")+">"+st[i]+"</li>";
+  $("steps").innerHTML=h;
+  $("cap").textContent=cur<0?"Press Step (or Play) to start the derivation.":"Step "+(cur+1)+" of "+st.length+(cur===st.length-1?": done.":".");
+  $("tblhost").innerHTML=tab===3?tableHtml():"";
+  $("slrow").style.display=(tab===0||tab===1)?"grid":"none";
+  $("avv").textContent=A();
+  drawTri();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").setAttribute("aria-pressed","false");$("play").textContent="Play";}
+function nextStep(){if(cur<steps().length-1){cur++;render();}else stop();}
+document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){
+  stop();tab=+b.getAttribute("data-t");cur=-1;document.querySelectorAll(".tabs button").forEach(function(x){x.className=x===b?"on":"";});render();};});
+$("av").addEventListener("input",render);
+$("step").onclick=function(){stop();nextStep();};
+$("back").onclick=function(){stop();if(cur>=0){cur--;render();}};
+$("again").onclick=function(){stop();cur=-1;render();};
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(cur>=steps().length-1)cur=-1;
+  $("play").setAttribute("aria-pressed","true");$("play").textContent="Pause";
+  nextStep();timer=setInterval(nextStep,2800);
+};
+render();
+quiz([
+ {q:"In the isosceles right triangle with AB = BC = a, what is sin 45°?",opts:["1/2","√3/2","1/√2","1"],ans:2,why:"AC = a√2, so sin 45° = a/(a√2) = 1/√2, about 0.7071."},
+ {q:"Half of an equilateral triangle of side 2a has sides a, a√3 and 2a. What is tan 60°?",opts:["1/√3","√3","√3/2","2"],ans:1,why:"For 60° the opposite side is the altitude a√3 and the adjacent side is a, so tan 60° = √3."},
+ {q:"Why is tan 90° not defined?",opts:["Because sin 90° = 0","Because tan = sin/cos and cos 90° = 0, so we would divide by zero","Because 90° is not an acute angle","Because tan 90° = 1/2"],ans:1,why:"tan A = sin A / cos A, and cos 90° = 0, so the denominator is zero and the ratio has no value."}
+]);
+</script>
+</body>
+</html>

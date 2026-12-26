@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>व्यंग्य के स्तर पहचानिए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.85rem;color:var(--muted);margin:6px 0}
+  .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2.stack{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">व्यंग्य के स्तर पहचानिए</h1>
+<p class="goal" id="goal">पाठ के कथनों को घटना, वर्णन और विचार के स्तर में छाँटकर और हास्य से व्यंग्य का अंतर पहचानकर नई कहानी पर टिप्पणी समझिए।</p>
+<div class="card">
+<h2>करके देखिए</h2>
+<div class="chips" role="group" aria-label="दौर चुनिए"><button class="chip" id="r0" aria-pressed="true">दौर १: व्यंग्य के तीन स्तर</button><button class="chip" id="r1" aria-pressed="false">दौर २: हास्य या व्यंग्य?</button></div>
+<p class="note" id="ins"></p>
+<div id="items"></div>
+<div class="row" id="bk" role="group" aria-label="खाने"></div>
+<p class="fb" id="fbk" aria-live="polite"></p>
+<p class="note" id="sc"></p>
+<button id="rst">इस दौर को फिर से करें</button>
+</div>
+<div class="card">
+<h2>ध्यान दीजिए</h2>
+<ul class="notice">
+<li>हर कथन को खाने में रखते ही कारण वाली पंक्ति दिखती है — सही हो तब भी और गलत हो तब भी।</li>
+<li>सही कथन हरा (✓) और गलत लाल (✗) होता है; गलत होने पर उसे फिर चुनकर दूसरा खाना आज़माया जा सकता है।</li>
+<li>तीनों स्तर एक साथ चलते हैं: घटना हँसाती है, वर्णन गंभीर स्वर से हँसाता है, विचार चोट करता है।</li>
+<li>दौर २ में देखिए कि वही उद्देश्य (विसंगति पर संकेत) हास्य को व्यंग्य बनाता है।</li>
+</ul>
+</div>
+<div class="card">
+<h2>खुद जाँचिए</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var R=[
+{ins:"कथन चुनिए, फिर बताइए कि व्यंग्य किस स्तर पर है: घटना, वर्णन या विचार।",bk:["घटना","वर्णन","विचार"],it:[
+["खीरा सजाने की इतनी मेहनत के बाद उसे खाए बिना फेंक देना और फिर डकार लेना।",0,"स्थिति स्वयं बेतुकी है — यह घटना के स्तर का व्यंग्य है।"],
+["सेकंड क्लास के डिब्बे में बैठकर भी 'खानदानी रईस' की ठसक दिखाना।",0,"हैसियत और व्यवहार का बेमेल होना घटना की विसंगति है।"],
+["'कलात्मक ढंग', 'शौक़ फ़रमाना' जैसे शब्दों को जान-बूझकर बढ़ा-चढ़ाकर लिखना।",1,"शब्द-चयन का बढ़ा-चढ़ाकर प्रयोग वर्णन के स्तर का व्यंग्य है।"],
+["नवाब की हर छोटी क्रिया का इतने गंभीर, आदर-भरे स्वर में वर्णन कि गंभीरता से ही हँसी फूटे।",1,"कहने का ढंग (स्वर) ही व्यंग्य बनाता है — यह वर्णन का स्तर है।"],
+["नमक-मिर्च छिड़कने जैसी क्रिया को किसी कला की तरह बारीकी से बताना।",1,"साधारण क्रिया को भारी वर्णन देना वर्णन-शैली का व्यंग्य है।"],
+["यदि खीरे की महक से पेट भर सकता है तो बिना घटना-पात्र-विचार की कहानी भी मान ली जाए!",2,"यह अंतिम टिप्पणी नई कहानी पर विचार का व्यंग्य है।"],
+["खीरे का प्रसंग रूपक है: कल्पना की गंध में उतना ही पोषण जितना बिना जीवन-तत्त्व की कहानी में।",2,"यहाँ घटना किसी बड़े विचार का रूपक बन जाती है — विचार का स्तर।"],
+["कहानी को भी असली भोजन की तरह यथार्थ (घटना, पात्र, विचार) चाहिए, वरना पोषण नहीं मिलता।",2,"यह पाठ का वैचारिक संदेश है, इसलिए विचार का स्तर।"]]},
+{ins:"कथन चुनिए, फिर तय कीजिए: केवल हँसाना (हास्य) या हँसाकर किसी बुराई की ओर संकेत (व्यंग्य)?",bk:["हास्य","व्यंग्य"],it:[
+["केवल हँसाने के लिए सुनाया गया किसी के फिसल जाने का चुटकुला।",0,"इसका उद्देश्य केवल हँसाना है, इसलिए हास्य।"],
+["खीरा सूँघकर डकार लेने का वर्णन, ताकि दिखावे की संस्कृति की पोल खुले।",1,"हँसाकर झूठी शान की ओर संकेत करता है, इसलिए व्यंग्य।"],
+["बिना कथानक की कहानियों पर हँसाते हुए चोट करना।",1,"हँसी के साथ विचार करने पर विवश करना व्यंग्य का उद्देश्य है।"],
+["बिना किसी संदेश के केवल शब्दों के उलटफेर से बच्चों को हँसाना।",0,"इसमें किसी विसंगति पर चोट नहीं, केवल हँसी है — हास्य।"]]}
+];
+var rd=0,cur=-1,done={},right=0,tries=0;
+function setRound(n){rd=n;cur=-1;done={};right=0;tries=0;$("r0").setAttribute("aria-pressed",n===0?"true":"false");$("r1").setAttribute("aria-pressed",n===1?"true":"false");$("fbk").textContent="";$("fbk").className="fb";draw();}
+function draw(){
+  var r=R[rd];$("ins").textContent=r.ins;
+  var h=$("items");h.innerHTML="";
+  r.it.forEach(function(x,i){var b=document.createElement("button");b.className="item"+(done[i]!==undefined?(done[i]?" ok":" no"):"")+(cur===i?" sel":"");
+    b.textContent=(done[i]!==undefined?(done[i]?"✓ ":"✗ "):"")+x[0];
+    b.disabled=done[i]===true;b.onclick=function(){cur=i;$("fbk").textContent="";$("fbk").className="fb";draw();};h.appendChild(b);});
+  var k=$("bk");k.innerHTML="";
+  r.bk.forEach(function(n,j){var b=document.createElement("button");b.className="primary";b.textContent=n;b.disabled=cur<0;
+    b.setAttribute("aria-label","खाना: "+n);b.onclick=function(){place(j);};k.appendChild(b);});
+  var d=Object.keys(done).filter(function(i){return done[i];}).length;
+  $("sc").textContent="सही छाँटे गए: "+d+" / "+r.it.length+" · कुल प्रयास: "+tries+(d===r.it.length?" — दौर पूरा!":"");
+}
+function place(j){
+  var x=R[rd].it[cur];tries++;var f=$("fbk");
+  if(x[1]===j){done[cur]=true;f.className="fb ok";f.textContent="सही — "+R[rd].bk[j]+"। "+x[2];cur=-1;}
+  else{done[cur]=false;f.className="fb no";f.textContent="ठीक नहीं — यह "+R[rd].bk[j]+" नहीं है। "+x[2]+" कथन फिर चुनकर सही खाना आज़माइए।";}
+  var c=cur;draw();
+}
+$("r0").onclick=function(){setRound(0);};$("r1").onclick=function(){setRound(1);};
+$("rst").onclick=function(){setRound(rd);};
+setRound(0);
+
+quiz([
+{q:"'खीरे को सजाकर बिना खाए फेंक देना' व्यंग्य के किस स्तर का उदाहरण है?",opts:["वर्णन","घटना","विचार","भाषा-शैली"],ans:1,why:"यहाँ स्थिति स्वयं बेतुकी है, इसलिए व्यंग्य घटना के स्तर पर है।"},
+{q:"हास्य और व्यंग्य में मुख्य अंतर क्या है?",opts:["दोनों में कोई अंतर नहीं","हास्य केवल हँसाता है; व्यंग्य हँसाकर किसी बुराई या विसंगति की ओर संकेत करता है","व्यंग्य में हँसी नहीं होती","हास्य केवल कविता में होता है"],ans:1,why:"पाठ के अनुसार व्यंग्य का उद्देश्य हँसाकर बुराई की ओर संकेत करना है।"},
+{q:"'गंध से पेट भरने' की बात लेखक ने किस पर व्यंग्य करने के लिए कही?",opts:["रेल यात्रियों पर","बिना कथानक, पात्र और विचार के कहानी लिखने वाली 'नई कहानी' पर","खीरे बेचने वालों पर","लखनऊ के बाज़ार पर"],ans:1,why:"खीरे का प्रसंग रूपक है: जैसे गंध से पेट नहीं भरता, वैसे ही जीवन-तत्त्व के बिना कहानी पोषण नहीं देती।"}
+]);
+</script>
+</body>
+</html>

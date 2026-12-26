@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the devices in The Trees</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.card2{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font-size:.85rem;font-weight:500;text-align:left;min-height:40px;max-width:100%}
+.card2.sel{outline:3px solid var(--accent)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.bucket{border:2px dashed var(--line);border-radius:12px;padding:8px;min-height:90px}
+.bucket h3{margin:0 0 6px;font-size:.88rem}
+.bucket button.drop{width:100%;margin-bottom:6px}
+.placed{font-size:.8rem;border-radius:8px;background:var(--okbg);border:1px solid var(--ok);padding:4px 8px;margin:4px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Sort the devices in The Trees</h1>
+<p class="goal" id="goal">Sort features of the poem into personification, imagery, symbolism, contrast and free verse, with a reason for every wrong choice.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 6px;font-size:.9rem">Each card describes a feature of 'The Trees'. Tap a card, then tap the device or idea it shows.</p>
+<div class="pool" id="pool" role="list" aria-label="Features to sort"></div>
+<div class="buckets" id="bk"></div>
+<p class="fb" id="msg" aria-live="polite">Pick a card.</p>
+<div class="row"><button id="rst">Reset</button></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>A wrong bucket never just says no: it names the right device and why.</li><li>Personification and symbolism look alike; the first treats trees as people, the second makes them stand for an idea.</li><li>The symbolic reading is an interpretation: the poem does not state it.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var B=[
+ {id:"pe",n:"Personification",d:"giving living things human purpose"},
+ {id:"im",n:"Imagery",d:"pictures built from details"},
+ {id:"sy",n:"Symbolism",d:"one thing standing for a larger idea"},
+ {id:"co",n:"Contrast",d:"two opposite things side by side"},
+ {id:"fv",n:"Free verse",d:"no fixed rhyme or metre"}
+];
+var S=[
+ {t:"The trees move, strive and leave as if they had a human purpose.",b:"pe",w:"Giving trees a human purpose is personification, not just a picture."},
+ {t:"The roots are pulled from the soil as the trees go, like people leaving a place.",b:"pe",w:"Trees behaving like determined people: personification."},
+ {t:"The glass, the moon, the leaves and the night-time forest build a picture in the mind.",b:"im",w:"These are concrete details that the reader can see: imagery."},
+ {t:"The bright moon and an air full of moving leaves at the end.",b:"im",w:"A picture of the scene at the close of the poem: imagery."},
+ {t:"The trees may stand for freedom, nature and human longing.",b:"sy",w:"One thing standing for a larger idea is symbolism."},
+ {t:"Many readers see confined people, especially women, or creative energy that cannot be kept in walls.",b:"sy",w:"This is a symbolic reading, and the poem does not state it directly."},
+ {t:"Inside against outside, glass against open air, confinement against freedom.",b:"co",w:"Opposites set against each other: contrast."},
+ {t:"A closed house on one side and a free forest night on the other.",b:"co",w:"Two opposite places side by side: contrast."},
+ {t:"There is no regular rhyme or metre, so it reads like quiet speech.",b:"fv",w:"No fixed rhyme or metre is what free verse means."},
+ {t:"The poem follows the pace of thought and not a set pattern.",b:"fv",w:"Following natural speech and thought instead of a pattern: free verse."}
+];
+var order=[], sel=-1, placed={}, tries=0, first=0;
+function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function render(){
+  var p=$("pool"); p.innerHTML="";
+  order.forEach(function(i){
+    if(placed[i]) return;
+    var b=document.createElement("button"); b.className="card2"+(sel===i?" sel":""); b.textContent=S[i].t; b.setAttribute("role","listitem"); b.setAttribute("aria-pressed",sel===i);
+    b.onclick=function(){sel=(sel===i)?-1:i; $("msg").className="fb"; $("msg").textContent=sel<0?"Pick a card.":"Now tap the device or idea."; render();}; p.appendChild(b);
+  });
+  var bk=$("bk"); bk.innerHTML="";
+  B.forEach(function(x){
+    var d=document.createElement("div"); d.className="bucket";
+    var h=document.createElement("h3"); h.textContent=x.n+" ("+x.d+")"; d.appendChild(h);
+    var btn=document.createElement("button"); btn.className="drop"; btn.textContent="Put selected card here"; btn.setAttribute("aria-label","Put selected card in "+x.n);
+    btn.onclick=function(){drop(x.id);}; d.appendChild(btn);
+    Object.keys(placed).forEach(function(i){ if(placed[i]===x.id){var e=document.createElement("div"); e.className="placed"; e.textContent=S[i].t; d.appendChild(e);} });
+    bk.appendChild(d);
+  });
+}
+function nm(id){return B.filter(function(x){return x.id===id;})[0].n;}
+function drop(id){
+  var m=$("msg");
+  if(sel<0){m.className="fb no"; m.textContent="Pick a card first."; return;}
+  var it=S[sel];
+  if(it.b===id){
+    placed[sel]=id; if(tries===0) first++; tries=0; m.className="fb ok"; m.textContent="Right: "+nm(id)+". "+it.w; sel=-1; render();
+    if(Object.keys(placed).length===S.length) m.textContent+=" All sorted: "+first+" of "+S.length+" on the first try.";
+  } else { tries++; m.className="fb no"; m.textContent="Not "+nm(id)+". "+it.w; }
+}
+function reset(){order=shuf(S.map(function(_,i){return i;})); placed={}; sel=-1; tries=0; first=0; $("msg").className="fb"; $("msg").textContent="Pick a card."; render();}
+$("rst").onclick=reset; reset();
+
+quiz([{"q": "'The trees move, strive and leave' is an example of", "opts": ["Personification", "Rhyme", "A simile with 'like'", "Alliteration only"], "ans": 0, "why": "Trees are given a human-like purpose."}, {"q": "What does 'free verse' mean for 'The Trees'?", "opts": ["Every line rhymes", "No regular rhyme or metre, so it follows the pace of quiet speech and thought", "The poem is free to read online", "It has a refrain"], "ans": 1, "why": "Free verse has no fixed rhyme or metre."}, {"q": "Which contrast runs through the poem?", "opts": ["Summer and winter", "Inside and outside; confinement and freedom", "Rich and poor", "Past and future"], "ans": 1, "why": "Glass and open air, house and forest: confinement set against freedom."}]);
+</script>
+</body>
+</html>

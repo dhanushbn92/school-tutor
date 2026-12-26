@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ride the bus as Valli</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sit{font-weight:700;margin-bottom:6px}.out{margin-top:8px;padding:10px;border-radius:9px;border:1px solid var(--line)}.out.ok{background:var(--okbg);border-color:var(--ok)}.out.no{background:var(--badbg);border-color:var(--bad)}.pg{color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Ride the bus as Valli</h1>
+<p class="goal" id="goal">Make Valli's choices on the bus and see why they earn her the title 'Madam'.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">You are Valli on the bus. Pick what you would do. Then see what follows and whether it matches Valli in the story.</p>
+<div id="sc"></div>
+<p>Matches with Valli's choices: <span class="readout" id="sco">0</span></p>
+<button id="reset">Start again</button>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The choice that matches Valli always keeps her dignity.</li><li>Each wrong choice would make her look more like a child who needs minding.</li><li>The title 'Madam' mixes teasing with respect, which is where the humour comes from.</li><li>Valli's calm in the parked bus is a different kind of courage from setting out.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+var S=[
+{s:"The jolly conductor asks if anyone is travelling with you.",o:[
+ ["Say clearly that you are travelling alone",1,"The conductor is amused and starts calling you 'Madam'. Valli did exactly this."],
+ ["Point to a stranger and say you are with them",0,"You would be treated as a child who needs minding, the very thing Valli wants to avoid. She says she is alone."],
+ ["Look away and say nothing",0,"You give up your chance to be taken seriously. Valli answers with dignity."]]},
+{s:"It is time to pay the fare.",o:[
+ ["Pay the full fare yourself, like any adult",1,"Valli saved the coins and pays the full fare. Paying for yourself is a way of claiming equality."],
+ ["Ask to travel free because you are small",0,"That would admit you are only a little girl. Valli wants to be treated as a paying passenger."],
+ ["Hand your coins to a stranger to pay for you",0,"She saved the money herself and wants to manage the journey herself."]]},
+{s:"An elderly man lectures you and an elderly woman asks nosy questions.",o:[
+ ["Give short, proud answers",1,"Valli keeps her answers short and proud. The adults come across as a little comic."],
+ ["Burst into tears",0,"That would make you the child they think you are. Valli keeps her dignity."],
+ ["Tell them your whole secret plan",0,"A long explanation hands them the chance to boss you more. Valli says little."]]},
+{s:"Someone offers you help and a treat.",o:[
+ ["Politely refuse",1,"Valli turns down help and treats because accepting would feel like admitting she needs looking after."],
+ ["Accept happily",0,"Taking the treat is tempting, but Valli refuses; the story shows her pride in independence."],
+ ["Ask them to look after you for the trip",0,"This is the opposite of her wish to be seen as grown up."]]},
+{s:"In town you find that every other passenger has got off and you are alone in the parked bus.",o:[
+ ["Stay calm and stay in your seat",1,"Valli stays calm and the bus soon starts back. Her composure is real courage."],
+ ["Jump off and wander the town",0,"She stays on the bus; her timetable depends on riding it back."],
+ ["Cry out for help",0,"Valli feels a moment of fright but keeps her composure."]]}];
+var i=0,sc=0,lock=false;
+function show(){
+  var host=$("sc"); host.innerHTML="";
+  if(i>=S.length){host.appendChild(h("div","sit","Journey over."));
+   host.appendChild(h("p","","You matched Valli "+sc+" of "+S.length+" times. Notice that the conductor's 'Madam' is half joke and half respect: he teases her, yet he accepts that she pays like an adult. That mix of fun and respect is the humour and irony of the title."));return;}
+  var q=S[i]; host.appendChild(h("div","pg","Moment "+(i+1)+" of "+S.length)); host.appendChild(h("div","sit",q.s));
+  var box=h("div","opts"); var res=h("div"); lock=false;
+  q.o.forEach(function(o){var b=h("button","opt",o[0]); b.onclick=function(){
+    if(lock) return; lock=true; if(o[1]) sc++; $("sco").textContent=sc;
+    b.classList.add(o[1]?"right":"wrong"); res.className="out "+(o[1]?"ok":"no");
+    res.textContent=(o[1]?"Same as Valli. ":"Different from Valli. ")+o[2];
+    var n=h("button","primary",i<S.length-1?"Next moment":"See result"); n.style.marginTop="8px"; n.onclick=function(){i++;show();};
+    res.appendChild(document.createElement("br")); res.appendChild(n);};
+    box.appendChild(b);});
+  host.appendChild(box); host.appendChild(res);
+}
+$("reset").onclick=function(){i=0;sc=0;$("sco").textContent=0;show();};
+show();
+quiz([{"q": "Why does the conductor start calling Valli 'Madam'?", "opts": ["She asks him to", "He is amused by a small girl who says she travels alone and pays the full fare", "He thinks she is a teacher", "Everyone on the bus is called Madam"], "ans": 1, "why": "His playful title responds to her grown-up manner; it is a joke that also carries some respect."}, {"q": "Why does Valli refuse help and treats?", "opts": ["She dislikes sweets", "Accepting would feel like admitting she is a child who needs looking after", "She has no money", "The conductor forbids it"], "ans": 1, "why": "Her pride and wish for independence make her refuse."}, {"q": "What does Valli's behaviour in the parked bus show?", "opts": ["Composure under stress", "Anger at the conductor", "Wish to go home at once", "Boredom"], "ans": 0, "why": "She feels a moment of fright but stays calm in her seat until the bus starts back."}]);
+</script>
+</body>
+</html>

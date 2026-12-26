@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द और अर्थ की जोड़ी</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;min-width:26px;text-align:center;border-radius:99px;padding:0 8px;font-size:.78rem;font-weight:700;background:var(--accent);color:var(--accent-ink);margin-right:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .stack{display:grid;gap:6px}
+  .stack button{text-align:left;font-weight:500}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button.done{background:var(--okbg);border-color:var(--ok)}
+  button.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .tag{font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">शब्द और अर्थ की जोड़ी</h1>
+<p class="goal" id="goal">शहनाई, नय, नौबत, नौबतखाना, नरकट जैसे शब्दों को उनके सही अर्थ से जोड़िए और जानिए कि शहनाई मंगल-ध्वनि क्यों मानी गई।</p>
+<div class="card"><h2>करके देखिए</h2>
+<p class="tag">पहले बाएँ से एक शब्द चुनिए, फिर दाएँ से उसका अर्थ। जोड़ी सही होने पर दोनों पर एक ही संख्या लगेगी।</p>
+<div class="grid2"><div class="stack" id="L" role="group" aria-label="शब्द"></div><div class="stack" id="R" role="group" aria-label="अर्थ"></div></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="row"><span class="readout" id="cnt">0 / 7 जोड़ियाँ</span><button id="rs">फिर से शुरू करें</button></div>
+<div class="card" style="margin:10px 0 0"><b>जुड़ी हुई जोड़ियाँ</b><ol id="log" style="margin:6px 0 0;padding-left:20px"></ol></div>
+</div>
+<div class="card"><h2>ध्यान दीजिए</h2><ul class="notice"><li>जोड़ी बनते ही दोनों बटनों पर एक जैसी संख्या और हरा रंग आ जाता है; नीचे सूची में कारण लिखा आता है।</li><li>'नय' और 'शाहेनय' पास-पास के शब्द हैं, पर नय वर्ग का नाम है और शाहेनय उसका शाह।</li><li>नरकट का संबंध डुमराँव से और रीड से है; इसलिए शहनाई की जड़ें एक जगह की मिट्टी से जुड़ी हैं।</li><li>गलत जोड़ी पर संदेश बताता है कि चुना हुआ अर्थ किस शब्द का है, ताकि अगली कोशिश पक्की हो।</li></ul></div>
+<div class="card"><h2>खुद को परखिए</h2><div id="quiz"></div><p class="fb" id="score" aria-live="polite"></p></div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* Check yourself quiz */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var P=[
+ {t:"नय",m:"अरब में फूँककर बजने वाले वे वाद्य जिनमें नाड़ी (रीड) होती है",w:"नय वर्ग के वाद्य फूँक से बजते हैं और उनमें रीड होती है।"},
+ {t:"शाहेनय",m:"सब सुषिर वाद्यों का शाह, यानी शहनाई",w:"'शाह' जुड़ने से अर्थ बना नयों का शाह।"},
+ {t:"नौबत",m:"शुभ अवसरों पर बजने वाले वाद्य",w:"नौबत शुभ अवसरों का वाद्य-वादन है।"},
+ {t:"नौबतखाना",m:"प्रवेश-द्वार के ऊपर की वह जगह जहाँ नौबत बजती थी",w:"'खाना' स्थान बताता है, जैसे डाकखाना।"},
+ {t:"नरकट",m:"घास जिससे शहनाई की रीड बनती है",w:"नरकट की रीड के बिना शहनाई नहीं बजती।"},
+ {t:"सुषिर",m:"फूँककर बजाया जाने वाला वाद्य",w:"वाद्यों के चार भेदों में फूँक वाले वाद्य सुषिर कहलाते हैं।"},
+ {t:"डुमराँव",m:"बिहार का वह स्थान जहाँ नरकट मिलता है और खाँ साहब जन्मे",w:"डुमराँव का नाता जन्म से भी है और नरकट से भी।"}
+];
+var order=[3,0,5,2,6,1,4], selL=-1, sol=[], n=0;
+function render(){
+  var L=$("L"),R=$("R"); L.innerHTML=""; R.innerHTML="";
+  P.forEach(function(p,i){
+    var b=document.createElement("button");
+    if(sol[i]){b.className="done"; b.innerHTML='<span class="pill">'+sol[i]+'</span>'+p.t; b.disabled=true;}
+    else{b.textContent=p.t; b.onclick=function(){selL=i; $("msg").textContent="'"+p.t+"' चुना। अब सही अर्थ चुनिए।"; render();}; if(selL===i)b.className="sel";}
+    L.appendChild(b);
+  });
+  order.forEach(function(j){
+    var b=document.createElement("button");
+    if(sol[j]){b.className="done"; b.innerHTML='<span class="pill">'+sol[j]+'</span>'+P[j].m; b.disabled=true;}
+    else{b.textContent=P[j].m; b.onclick=function(){pick(j);};}
+    R.appendChild(b);
+  });
+  $("cnt").textContent=n+" / 7 जोड़ियाँ";
+}
+function pick(j){
+  if(selL<0){$("msg").textContent="पहले बाईं ओर से एक शब्द चुनिए।";return;}
+  if(j===selL){
+    n++; sol[j]=n; var li=document.createElement("li"); li.textContent=P[j].t+": "+P[j].w; $("log").appendChild(li);
+    $("msg").textContent=n===7?"सब जोड़ियाँ पूरी। शहनाई मंगल-ध्वनि इसलिए है कि नौबतखाने की शुभ परंपरा और विवाह-पूजा के अवसर इसी से जुड़े हैं।":"सही जोड़ी: "+P[j].w;
+    selL=-1;
+  } else {
+    $("msg").textContent="यह अर्थ किसी और शब्द का है ('"+P[j].t+"' का)। '"+P[selL].t+"' के लिए फिर सोचिए।";
+  }
+  render();
+}
+$("rs").onclick=function(){sol=[];n=0;selL=-1;$("log").innerHTML="";$("msg").textContent="";render();};
+render();
+
+quiz([{"q": "'शाहेनय' का अर्थ क्या है?", "opts": ["नौबत बजाने की जगह", "सब सुषिर (नय) वाद्यों का शाह", "नरकट की घास", "मुहर्रम का मातम"], "ans": 1, "why": "नय फूँक वाले वाद्य हैं और शाह यानी राजा; शहनाई को यही पदवी दी गई।"}, {"q": "शहनाई की रीड किससे बनती है?", "opts": ["बाँस की जड़ से", "चमड़े से", "नरकट घास से", "धातु से"], "ans": 2, "why": "नरकट डुमराँव के आसपास मिलता है और उसी से रीड बनती है।"}, {"q": "शहनाई को 'मंगल-ध्वनि' का वाद्य क्यों कहा गया?", "opts": ["वह सबसे ऊँची आवाज़ का वाद्य है", "वह विवाह, पूजा और मंदिर के शुभ आयोजनों में बजती है", "वह केवल युद्ध में बजती थी", "उसे तार से बजाते हैं"], "ans": 1, "why": "शुभ अवसरों और नौबतखाने की परंपरा से उसमें मंगल का भाव जुड़ा।"}]);
+</script>
+</body>
+</html>

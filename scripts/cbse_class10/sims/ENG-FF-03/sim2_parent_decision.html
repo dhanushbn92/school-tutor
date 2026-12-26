@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the gull's parent</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Be the gull's parent</h1>
+<p class="goal" id="goal">Choose how to help a frightened chick and see why the parents in the story moved from words to hunger.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">You are the gull's parent. Choose how to help your youngest chick leave the ledge. Watch fear, hunger and shame change.</p>
+<div class="grid"><div><label>Chick's fear <span class="readout" id="fv"></span></label><div class="bar"><i id="fb"></i></div></div>
+<div><label>Chick's hunger <span class="readout" id="hv"></span></label><div class="bar"><i id="hb"></i></div></div>
+<div><label>Chick's shame <span class="readout" id="sv"></span></label><div class="bar"><i id="sb"></i></div></div></div>
+<p class="pill" id="stage">Stage 1 of 3</p><p id="sit" style="margin:6px 0"></p>
+<div id="opts"></div><div class="msg" id="msg" aria-live="polite"></div>
+<div class="row"><button id="rst">Start again</button></div>
+<p class="goal">Bars show how the story's pressures change (illustrative levels, 0-10).</p>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Praise and scolding barely move his fear; he stays on the ledge.</li><li>Feeding him early removes the one pressure that works.</li><li>The right choices keep hunger up while fear is still imagined.</li><li>Carrying him or leaving him alone both miss what the story shows: loving but firm.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var ST=[
+{s:"Morning. Your chick has watched his brothers and sister fly away. He is pressed to the rock and says he cannot do it.",o:[
+{t:"Coax him and praise the joy of flying.",f:-1,h:1,sh:0,good:false,r:"Kind, and the parents did try it. But words alone did not work in the story: he stayed on the ledge. Fear drops a little, and he is still stuck."},
+{t:"Scold him for being a coward.",f:1,h:1,sh:2,good:false,r:"Scolding is part of what the parents did, yet it only made him more ashamed and more afraid. Pressure of words is not enough."},
+{t:"Carry him off the ledge in your claws.",f:0,h:1,sh:0,good:false,r:"In the story the parents never carry him. He would not learn that he can fly himself, so the lesson would be lost. Try another way."},
+{t:"Fly past with food but never land, so he sees what flying can give.",f:0,h:1,sh:0,good:true,r:"This is the turn the parents make: stop arguing, start tempting. He is hungry and the food stays just out of reach."}]},
+{s:"Afternoon. The chick has had no food since yesterday. He stares at your food as you pass.",o:[
+{t:"Land on the ledge and feed him.",f:-1,h:-4,sh:0,good:false,r:"He would be fed, but he would not need to fly. Hunger is the one pressure that works on him, so removing it ends the lesson."},
+{t:"Take the fish to a rock a short way off and hold it there, out of his reach.",f:0,h:2,sh:0,good:true,r:"This is what the mother does. Food is close enough to want, far enough that he must leave the ledge."},
+{t:"Give up and leave him alone to starve.",f:1,h:3,sh:3,good:false,r:"The parents are firm but loving; they do not abandon him. Leaving would not help and would harm him."}]},
+{s:"The fish is in sight. The chick crouches, stares and forgets everything else.",o:[
+{t:"Wait, silent, holding the fish where it is.",f:-4,h:1,sh:0,good:true,r:"He takes a step, lunges, screams with hunger and fear, and leaps. He drops like a stone, then his wings open. Hunger beat fear."},
+{t:"Call out that he will certainly fall.",f:3,h:0,sh:2,good:false,r:"That feeds his fear, which is mostly imagined. Stay quiet and let hunger do the work."}]}];
+var stg=0,F=6,H=5,Sh=4,done=false;
+function bars(){[["f",F],["h",H],["s",Sh]].forEach(function(a){$(a[0]+"v").textContent=a[1]+"/10";$(a[0]+"b").style.width=a[1]*10+"%";});}
+function show(){
+ bars();var o=$("opts");o.textContent="";
+ if(done){$("stage").textContent="Done";$("sit").textContent="He is flying, floats on the sea, and his family praises him. Tough love: loving but firm, using encouragement, then pressure, then hunger. It looked cruel, but fear was the real obstacle.";return;}
+ $("stage").textContent="Stage "+(stg+1)+" of 3";$("sit").textContent=ST[stg].s;
+ ST[stg].o.forEach(function(op){var b=document.createElement("button");b.className="item";b.textContent=op.t;b.onclick=function(){pick(op);};o.appendChild(b);});
+}
+function cl(x){return Math.max(0,Math.min(10,x));}
+function pick(op){
+ F=cl(F+op.f);H=cl(H+op.h);Sh=cl(Sh+op.sh);
+ $("msg").textContent=(op.good?"Good move. ":"Not this time. ")+op.r;
+ if(op.good){stg++;if(stg>=3){done=true;}}
+ show();
+}
+$("rst").onclick=function(){stg=0;F=6;H=5;Sh=4;done=false;$("msg").textContent="";show();};
+show();
+quiz([{"q": "Why does the young seagull refuse to fly at first?", "opts": ["He is lazy", "He is afraid; the fear is mostly imagined", "His wings are broken", "He does not like the sea"], "ans": 1, "why": "He has never tried; he imagines he will fall, so fear, not laziness, holds him."}, {"q": "Which pressure finally works on the chick?", "opts": ["Praise only", "Scolding only", "Hunger and the sight of the fish held out of reach", "His brothers laughing"], "ans": 2, "why": "Words failed; hunger made him forget his fear and leap."}, {"q": "Which statement best judges the parents' tough love?", "opts": ["It is justified because they stay loving and firm, never abandon him, and the fear was the real obstacle", "It is cruel because they should have carried him", "It is pointless because he could already fly", "It is wrong because hunger is never a teacher"], "ans": 0, "why": "The story shows courage appears after the first step, and the parents' method got him unstuck."}]);
+</script>
+</body>
+</html>

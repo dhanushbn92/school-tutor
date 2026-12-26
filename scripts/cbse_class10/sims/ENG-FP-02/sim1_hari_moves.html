@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Hari's moves to the results</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Match Hari's moves to the results</h1>
+  <p class="goal" id="goal">Link each move Hari makes to what happens, and see how Anil's replies differ from what Hari expects.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="tag">Click one of Hari's moves (left), then the result that follows (right). Matched pairs get the same number.</p>
+    <div class="grid2"><div><h2>Hari's move</h2><div id="L"></div></div><div><h2>What follows</h2><div id="R"></div></div></div>
+    <p class="msg" id="m" aria-live="polite">Pick a move on the left to begin.</p>
+    <div class="row"><span class="readout" id="sc">0 of 6 linked</span><button id="rst">Reset</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Hari's motive is theft; Anil's motive is kindness. The pairs show both sides of each exchange.</li><li>Anil never answers like a victim: he gives a job, humour, patience and a promise of lessons.</li><li>The promise of lessons is the first offer that is not a trick, and it is the real turning point.</li><li>A wrong link explains which move the result really belongs to.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var P=[
+ {a:"Picks Anil at the wrestling match as an easy target",e:"Motive: theft. Anil looks friendly, careless and alone",w:"Hari goes looking for people to steal from, and Anil seems simple and kind."},
+ {a:"Flatters Anil and asks for work",e:"Anil says he cannot pay a salary",w:"Flattery wins his confidence, but Anil has little money, so Hari offers to work for food."},
+ {a:"Offers to work for food and claims he can cook",e:"Anil takes him in: food, a place to stay, later lessons",w:"The lie gets Hari into the house, which is what he wanted, but the lessons are more than he expected."},
+ {a:"Tries to cook a meal for Anil",e:"The meal goes to the stray dogs; Anil laughs it off and teaches him",w:"The lie is exposed. Anil's patience and humour show he is not an easy victim in the way Hari thinks."},
+ {a:"Is promised lessons in reading and writing",e:"The real turning point: the first offer that is not a trick",w:"Nobody has treated Hari like this; being offered something real begins to work on him."},
+ {a:"Expects a foolish victim to be tricked",e:"Anil treats him as a human being instead, with respect and patience",w:"Anil's response differs from what Hari expects, and this slowly undoes the plan."}
+];
+var rOrder=[4,0,5,2,1,3], selL=-1, link={}, done=0;
+var L=$("L"), R=$("R"), lb=[], rb=[];
+function build(){
+  L.innerHTML="";R.innerHTML="";lb=[];rb=[];link={};done=0;selL=-1;
+  P.forEach(function(p,i){var b=document.createElement("button");b.className="chip";b.textContent=p.a;b.onclick=function(){pickL(i)};L.appendChild(b);lb[i]=b;});
+  rOrder.forEach(function(i){var b=document.createElement("button");b.className="chip";b.textContent=P[i].e;b.onclick=function(){pickR(i)};R.appendChild(b);rb[i]=b;});
+  $("sc").textContent="0 of 6 linked"; $("m").className="msg"; $("m").textContent="Pick a move on the left to begin.";
+}
+function pickL(i){ if(link[i]!==undefined) return; selL=i; lb.forEach(function(b,k){b.classList.toggle("sel",k===i)}); $("m").className="msg"; $("m").textContent="Now choose what follows \u201c"+P[i].a+"\u201d."; }
+function pickR(j){
+  if(selL<0){$("m").className="msg no";$("m").textContent="Choose one of Hari's moves first.";return;}
+  if(link[j]!==undefined) return;
+  var m=$("m");
+  if(selL===j){ done++; link[j]=j; lb[j].className="chip done"; rb[j].className="chip done";
+    lb[j].textContent=done+". "+P[j].a; rb[j].textContent=done+". "+P[j].e; m.className="msg ok"; m.textContent="Yes. "+P[j].w; selL=-1; $("sc").textContent=done+" of 6 linked";
+    if(done===6){m.textContent+=" All linked: Hari plays a contest of cleverness, and Anil answers with kindness.";}
+  } else { rb[j].classList.add("bad"); setTimeout(function(){rb[j].classList.remove("bad")},900);
+    m.className="msg no"; m.textContent="Not that one. \u201c"+P[j].e+"\u201d belongs to \u201c"+P[j].a+"\u201d. "+P[j].w+" Try again for \u201c"+P[selL].a+"\u201d."; }
+}
+$("rst").onclick=build; build();
+
+quiz([{"q": "What is Hari's motive for getting close to Anil?", "opts": ["To learn to read", "To steal from him", "To become his friend", "To cook for him"], "ans": 1, "why": "Flattery, working for food and the cooking claim are all means of getting into the house."}, {"q": "Which of Anil's acts is the real turning point of the opening?", "opts": ["Paying a salary", "Throwing out the meal", "Promising to teach Hari to read and write", "Hiding money"], "ans": 2, "why": "It is the first offer that is not a trick and it begins to change Hari."}, {"q": "How does Anil's response differ from what Hari expects?", "opts": ["He treats Hari with kindness and patience, not as something to be tricked or driven away", "He catches Hari at once", "He calls the police", "He refuses to take him in"], "ans": 0, "why": "Hari expects an easy victim; Anil behaves like a decent human being."}]);
+</script>
+</body>
+</html>

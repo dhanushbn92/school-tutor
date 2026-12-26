@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What do acids do to things?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .stage{height:auto}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:700px){.grid2{grid-template-columns:1fr 1fr}}
+  .eq{font-size:1.05rem;font-weight:700;margin:4px 0;word-break:break-word}
+  .pat{font-size:.88rem;color:var(--muted);margin:0 0 6px}
+  table.bal{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+  table.bal th,table.bal td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+  .obs{margin:6px 0 0;padding-left:18px;font-size:.9rem}
+  .msg{min-height:2.6em;font-size:.92rem;margin:8px 0 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}.msg.info{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">What do acids do to things?</h1>
+  <p class="goal" id="goal">Drop metals, carbonates and an oxide into dilute hydrochloric acid, predict the products, then test the gas and check the balanced equation.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="react">Add to dilute HCl:</label>
+      <select id="react" aria-label="Choose what to add to the acid"></select>
+      <label for="pred">My prediction:</label>
+      <select id="pred" aria-label="Predict the type of reaction">
+        <option value="">(not chosen)</option>
+        <option value="H">Salt + hydrogen gas</option>
+        <option value="C">Salt + water + carbon dioxide</option>
+        <option value="O">Salt + water only</option>
+        <option value="N">No reaction</option>
+      </select>
+    </div>
+    <div class="row" style="margin:8px 0">
+      <button id="run" class="primary" type="button">Run the reaction</button>
+      <button id="pause" type="button" disabled>Pause bubbles</button>
+      <button id="splint" type="button" disabled>Burning splint at the mouth</button>
+      <button id="lime" type="button" disabled>Pass gas into lime water</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <canvas id="stage" class="stage" width="860" height="300" role="img" aria-label="A beaker of dilute hydrochloric acid with the chosen substance at the bottom, and a test tube of lime water on the right."></canvas>
+    <p class="msg" id="msg" aria-live="polite">Choose a substance, make a prediction if you like, then run it.</p>
+    <div class="grid2">
+      <div>
+        <p class="pat" id="pat">Pattern: appears after you run.</p>
+        <p class="eq" id="eq" aria-live="polite"></p>
+        <div id="bal"></div>
+      </div>
+      <div>
+        <p class="pat">Observations</p>
+        <ul class="obs" id="obs"><li>Nothing yet.</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Metals and carbonates both make bubbles, but only the gas tests tell them apart: hydrogen gives a pop with a burning splint; carbon dioxide turns lime water milky.</li>
+      <li>Copper(II) oxide makes no gas at all; the black solid dissolves and the liquid turns blue-green, as the acid and the metal oxide neutralise each other into a salt and water.</li>
+      <li>Gold and silver do nothing: not every metal reacts with an acid.</li>
+      <li>The atom table is computed from the formulas: the number of each atom is the same on both sides, which is why the equation is balanced.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- chemistry helpers: formula text -> atom counts, subscript display ---- */
+var SUB="\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+function pretty(f){
+  var out="", afterDot=false, i=0, c;
+  while(i<f.length){
+    c=f[i];
+    if(c==="."){ out+="\u00B7"; afterDot=true; i++; continue; }
+    if(afterDot && /[0-9\/]/.test(c)){
+      var m=f.slice(i).match(/^[0-9\/]+/)[0]; out+=(m==="1/2"?"\u00BD":m); i+=m.length; afterDot=false; continue;
+    }
+    afterDot=false;
+    if(/[0-9]/.test(c)){ out+=SUB[+c]; i++; continue; }
+    out+=c; i++;
+  }
+  return out;
+}
+function parseGroup(s){
+  var stack=[{}], i=0;
+  while(i<s.length){
+    var c=s[i];
+    if(c==="("){ stack.push({}); i++; }
+    else if(c===")"){
+      i++; var n=s.slice(i).match(/^[0-9]+/); var k=n?+n[0]:1; if(n) i+=n[0].length;
+      var top=stack.pop(), base=stack[stack.length-1];
+      for(var e in top) base[e]=(base[e]||0)+top[e]*k;
+    } else if(/[A-Z]/.test(c)){
+      var el=c; i++; if(i<s.length && /[a-z]/.test(s[i])){ el+=s[i]; i++; }
+      var m=s.slice(i).match(/^[0-9]+/); var q=m?+m[0]:1; if(m) i+=m[0].length;
+      var b=stack[stack.length-1]; b[el]=(b[el]||0)+q;
+    } else i++;
+  }
+  return stack[0];
+}
+function atomsOf(f){
+  var tot={}, parts=f.split(".");
+  parts.forEach(function(p,idx){
+    var mult=1;
+    if(idx>0){ var mm=p.match(/^([0-9]+\/[0-9]+|[0-9]+)/); if(mm){ var v=mm[0]; mult=(v.indexOf("/")>0)?(+v.split("/")[0]/+v.split("/")[1]):+v; p=p.slice(v.length);} }
+    var g=parseGroup(p); for(var e in g) tot[e]=(tot[e]||0)+g[e]*mult;
+  });
+  return tot;
+}
+/* side: [[coef, "formula"], ...] */
+function sideAtoms(side){
+  var t={}; side.forEach(function(x){ var a=atomsOf(x[1]); for(var e in a) t[e]=(t[e]||0)+a[e]*x[0]; }); return t;
+}
+function balanceInfo(L,R){
+  var a=sideAtoms(L), b=sideAtoms(R), els={}, k;
+  for(k in a) els[k]=1; for(k in b) els[k]=1;
+  var rows=[], ok=true;
+  Object.keys(els).sort().forEach(function(e){ var x=a[e]||0, y=b[e]||0; var same=Math.abs(x-y)<1e-9; if(!same) ok=false; rows.push({el:e,l:x,r:y,same:same}); });
+  return {rows:rows, ok:ok};
+}
+function eqText(L,R,arrow){
+  function side(s){ return s.map(function(x){ var c=x[0]===1?"":(x[0]===1.5?"1\u00BD ":x[0]+" "); return c+pretty(x[1]); }).join(" + "); }
+  return side(L)+" "+(arrow||"\u2192")+" "+side(R);
+}
+function balanceTable(L,R){
+  var bi=balanceInfo(L,R), h='<table class="bal"><tr><th>Atom</th><th>Left</th><th>Right</th><th></th></tr>';
+  bi.rows.forEach(function(r){ h+="<tr><td>"+r.el+"</td><td>"+r.l+"</td><td>"+r.r+"</td><td>"+(r.same?"equal \u2713":"not equal \u2717")+"</td></tr>"; });
+  return h+"</table>";
+}
+
+var R=[
+ {id:"zn",n:"Zinc metal (Zn)",cat:"H",gas:"H2",rate:4,col:"#8e98a3",salt:"zinc chloride",L:[[1,"Zn"],[2,"HCl"]],P:[[1,"ZnCl2"],[1,"H2"]],obs:"Steady bubbles of a colourless gas rise from the zinc, which slowly gets smaller."},
+ {id:"na",n:"Sodium metal (Na) - virtual only",cat:"H",gas:"H2",rate:12,col:"#c9ced4",salt:"sodium chloride",L:[[2,"Na"],[2,"HCl"]],P:[[2,"NaCl"],[1,"H2"]],obs:"Very vigorous: fast fizzing of a colourless gas. (Real sodium in acid is dangerous, so it is only done on this virtual bench.)"},
+ {id:"ag",n:"Silver metal (Ag)",cat:"N",gas:"",rate:0,col:"#c4cbd3",obs:"No bubbles, no change. Silver is too unreactive to react with the acid."},
+ {id:"au",n:"Gold metal (Au)",cat:"N",gas:"",rate:0,col:"#d8b43c",obs:"No bubbles, no change. Gold is too unreactive to react with the acid."},
+ {id:"ca",n:"Limestone / marble chips (calcium carbonate, CaCO3)",cat:"C",gas:"CO2",rate:6,col:"#ece8df",salt:"calcium chloride",L:[[2,"HCl"],[1,"CaCO3"]],P:[[1,"CaCl2"],[1,"H2O"],[1,"CO2"]],obs:"The chips fizz and bubbles of a colourless gas rise; the chips get smaller."},
+ {id:"nb",n:"Baking soda (sodium hydrogencarbonate, NaHCO3)",cat:"C",gas:"CO2",rate:8,col:"#f3f1ea",salt:"sodium chloride",L:[[1,"HCl"],[1,"NaHCO3"]],P:[[1,"NaCl"],[1,"H2O"],[1,"CO2"]],obs:"The powder fizzes at once and the bubbles of a colourless gas rise."},
+ {id:"cu",n:"Copper(II) oxide (CuO)",cat:"O",gas:"",rate:0,col:"#23262b",salt:"copper(II) chloride",L:[[2,"HCl"],[1,"CuO"]],P:[[1,"CuCl2"],[1,"H2O"]],obs:"No bubbles. The black solid slowly dissolves and the liquid turns blue-green."}
+];
+var PAT={H:"Acid + Metal → Salt + H₂↑",C:"Acid + Metal carbonate → Salt + H₂O + CO₂↑",O:"Acid + Metal oxide → Salt + H₂O (neutralisation)",N:"No reaction: this substance does not react with the acid"};
+var cv=$("stage"), cx=cv.getContext("2d");
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var sel=$("react"), cur, ran=false, p=0, bubbles=[], raf=0, paused=false, lastT=0, testS="", testL="", obsList=[];
+R.forEach(function(r,i){ var o=document.createElement("option"); o.value=i; o.textContent=r.n; sel.appendChild(o); });
+function msg(t,c){ var m=$("msg"); m.textContent=t; m.className="msg "+(c||""); }
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n); }
+function draw(){
+  var W=cv.width,H=cv.height, ink=css("--ink"), line=css("--muted"), card=css("--card");
+  cx.clearRect(0,0,W,H); cx.fillStyle=card; cx.fillRect(0,0,W,H);
+  cx.lineWidth=3; cx.strokeStyle=line;
+  var liq="rgba(120,170,230,0.28)";
+  if(ran&&cur.id==="cu") liq="rgba(40,170,160,"+(0.28+0.4*p)+")";
+  cx.fillStyle=liq; cx.fillRect(90,120,300,150);
+  cx.beginPath(); cx.moveTo(80,40); cx.lineTo(80,270); cx.lineTo(400,270); cx.lineTo(400,40); cx.stroke();
+  cx.fillStyle=ink; cx.font="22px sans-serif"; cx.fillText("dilute HCl",140,100);
+  var sz=1; if(ran&&cur.rate>0) sz=1-0.75*p; if(ran&&cur.id==="cu") sz=1-0.9*p;
+  cx.fillStyle=cur.col; cx.strokeStyle=line; cx.lineWidth=1;
+  var cnt=cur.id==="ca"?4:(cur.id==="nb"?9:1);
+  for(var i=0;i<cnt;i++){
+    var cxp=190+i*(cnt>1?24:0)-(cnt>1?60:0)+(cnt===1?60:0), rr=(cnt>1?(cur.id==="nb"?9:15):28)*sz;
+    cx.beginPath(); if(cnt>1) cx.arc(cxp,258-rr*0.4,Math.max(rr,1),0,6.283); else cx.rect(cxp-rr,268-rr*1.2,rr*2,rr*1.2);
+    cx.fill(); cx.stroke();
+  }
+  bubbles.forEach(function(b){ cx.beginPath(); cx.arc(b.x,b.y,b.r,0,6.283); cx.strokeStyle=ink; cx.lineWidth=1.5; cx.stroke(); });
+  cx.fillStyle=ink; cx.font="20px sans-serif"; cx.fillText(cur.n.split(" (")[0],110,294);
+  /* lime water tube */
+  cx.strokeStyle=line; cx.lineWidth=3; cx.beginPath(); cx.moveTo(560,70); cx.lineTo(560,230); cx.arc(600,230,40,Math.PI,0,true); cx.lineTo(640,70); cx.stroke();
+  cx.fillStyle=(testL==="milky")?"rgba(230,230,230,0.92)":"rgba(160,200,230,0.22)";
+  cx.beginPath(); cx.moveTo(561,130); cx.lineTo(561,230); cx.arc(600,230,39,Math.PI,0,true); cx.lineTo(639,130); cx.closePath(); cx.fill();
+  cx.fillStyle=ink; cx.font="20px sans-serif"; cx.textAlign="center";
+  cx.fillText("lime water: "+(testL==="milky"?"milky":testL==="clear"?"stays clear":"clear"),600,292); cx.textAlign="left";
+  if(testL){ cx.strokeStyle=ink; cx.lineWidth=2; cx.beginPath(); cx.moveTo(300,40); cx.lineTo(300,16); cx.lineTo(600,16); cx.lineTo(600,150); cx.stroke(); }
+  if(testS){ cx.font="bold 28px sans-serif"; cx.fillStyle=testS==="pop"?"#d97706":ink; cx.fillText(testS==="pop"?"POP! (hydrogen)":"no pop",420,60); cx.fillText(testS==="pop"?"🔥":"",470,95); }
+}
+function spawn(){ bubbles.push({x:110+Math.random()*260,y:255,r:3+Math.random()*4,v:0.8+Math.random()*1.2}); }
+function frame(t){
+  raf=0; if(paused) return;
+  var dt=Math.min(50,t-lastT||16); lastT=t;
+  if(p<1) p=Math.min(1,p+dt/7000);
+  if(p<1&&cur.rate>0&&Math.random()<cur.rate*dt/1000/3) spawn();
+  for(var i=bubbles.length-1;i>=0;i--){ bubbles[i].y-=bubbles[i].v*dt/16; if(bubbles[i].y<122) bubbles.splice(i,1); }
+  draw();
+  if(p<1||bubbles.length) raf=requestAnimationFrame(frame);
+}
+function start(){ if(!raf&&!paused){ lastT=performance.now(); raf=requestAnimationFrame(frame); } }
+function showResult(){
+  $("pat").textContent="Pattern: "+PAT[cur.cat];
+  if(cur.L){ $("eq").textContent=eqText(cur.L,cur.P); $("bal").innerHTML=balanceTable(cur.L,cur.P); }
+  else { $("eq").textContent="No equation: no reaction takes place."; $("bal").innerHTML=""; }
+  obsList=[cur.obs];
+  if(cur.L) obsList.push("Salt formed: "+cur.salt+(cur.gas?"; gas given off: "+(cur.gas==="H2"?"hydrogen":"carbon dioxide"):"")+".");
+  paintObs();
+}
+function paintObs(){ var u=$("obs"); u.innerHTML=""; obsList.forEach(function(t){ var li=document.createElement("li"); li.textContent=t; u.appendChild(li); }); }
+function resetAll(){
+  cancelAnimationFrame(raf); raf=0; paused=false; ran=false; p=0; bubbles=[]; testS=""; testL=""; cur=R[+sel.value];
+  $("pause").disabled=true; $("pause").textContent="Pause bubbles"; $("splint").disabled=true; $("lime").disabled=true;
+  $("run").disabled=false; $("pat").textContent="Pattern: appears after you run."; $("eq").textContent=""; $("bal").innerHTML="";
+  obsList=["Nothing yet."]; paintObs(); msg("Choose a substance, make a prediction if you like, then run it.",""); draw();
+}
+$("run").onclick=function(){
+  if(ran) return; ran=true; $("run").disabled=true; var pr=$("pred").value;
+  if(pr){ if(pr===cur.cat) msg("Your prediction was right: "+PAT[cur.cat]+".","ok");
+    else msg("Not what you predicted. Here it is: "+PAT[cur.cat]+". See why in the observations.","no"); }
+  else msg("Reaction running. Now test the gas if bubbles appear.","info");
+  showResult();
+  if(cur.gas){ $("splint").disabled=false; $("lime").disabled=false; }
+  if(cur.rate>0||cur.id==="cu"){
+    if(reduce){ p=1; if(cur.rate>0) for(var i=0;i<14;i++) bubbles.push({x:120+i*18,y:140+(i*37)%100,r:4+(i%3),v:0}); draw(); }
+    else { $("pause").disabled=false; start(); }
+  } else { p=1; draw(); }
+};
+$("pause").onclick=function(){ paused=!paused; $("pause").textContent=paused?"Resume bubbles":"Pause bubbles"; if(!paused) start(); };
+$("splint").onclick=function(){
+  testS=cur.gas==="H2"?"pop":"none"; draw();
+  obsList.push(cur.gas==="H2"?"Burning splint: the gas burns with a pop, so it is hydrogen.":"Burning splint: no pop, so this gas is not hydrogen. Try lime water.");
+  paintObs();
+};
+$("lime").onclick=function(){
+  testL=cur.gas==="CO2"?"milky":"clear"; draw();
+  obsList.push(cur.gas==="CO2"?"Lime water turns milky: the gas is carbon dioxide, so the solid was a carbonate or hydrogencarbonate.":"Lime water stays clear: the gas is not carbon dioxide.");
+  paintObs();
+};
+sel.onchange=resetAll; $("reset").onclick=resetAll; resetAll();
+quiz([
+ {q:"Zinc is dropped into dilute HCl and a colourless gas bubbles off. What does a burning splint do at the mouth of the tube?", opts:["It goes out silently","It burns with a pop","It burns brighter with no sound","Nothing happens at all"], ans:1, why:"The gas is hydrogen (Zn + 2HCl gives ZnCl₂ + H₂), and hydrogen burns with a pop."},
+ {q:"A white solid fizzes in acid and the gas turns lime water milky. What was the solid?", opts:["A metal such as zinc","A metal oxide such as CuO","A metal carbonate or hydrogencarbonate","Gold"], ans:2, why:"Milky lime water shows carbon dioxide, and acids give CO₂ only with carbonates and hydrogencarbonates."},
+ {q:"Black CuO is added to HCl. No bubbles appear, yet the solid dissolves. What forms?", opts:["Hydrogen and a salt","A salt and water","Carbon dioxide and water","Nothing new forms"], ans:1, why:"A metal oxide is basic, so it neutralises the acid: acid + metal oxide gives a salt (CuCl₂) and water."}
+]);
+</script>
+</body>
+</html>

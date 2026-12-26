@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tariff and quota lab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.verdict{font-weight:600;margin:8px 0}
+.note{font-size:.85rem;color:var(--muted)}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px}
+.chk input{width:22px;height:22px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Tariff and quota lab</h1>
+  <p class="goal" id="goal">Change the duty, import price and domestic price to compute how a tariff shifts prices, and compare it with a quota.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">An imported toy costs Rs 400 at the port; a domestic toy costs Rs 450 (the chapter's example). Move the sliders; every figure is illustrative.</p>
+    <div class="ctl"><label for="price">Import price at the port <span class="readout" id="priceV"></span></label><input id="price" type="range" min="200" max="600" step="10" value="400"></div>
+    <div class="ctl"><label for="duty">Import duty (tariff) per cent <span class="readout" id="dutyV"></span></label><input id="duty" type="range" min="0" max="100" step="5" value="25"></div>
+    <div class="ctl"><label for="dom">Domestic toy price <span class="readout" id="domV"></span></label><input id="dom" type="range" min="300" max="600" step="10" value="450"></div>
+    <div class="seg" role="group" aria-label="Presets">
+      <button id="p25">Chapter example: 25%</button>
+      <button id="p10">Lower duty to 10%</button>
+      <button id="p0">No duty (0%)</button>
+      <button id="rs">Reset</button>
+    </div>
+    <svg id="bars" class="stage" viewBox="0 0 720 230" role="img" aria-label="Bars showing import price, price after duty and domestic price"></svg>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="chk"><input type="checkbox" id="quotaOn"><label for="quotaOn">Switch on a quota instead: at most 1,000 toys may be imported in a year</label></div>
+    <div class="ctl"><label for="demand">Toys that buyers would like to import in a year <span class="readout" id="demandV"></span></label><input id="demand" type="range" min="0" max="3000" step="100" value="2000"></div>
+    <p id="quotaOut" aria-live="polite"></p>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The duty in rupees = price x duty % / 100, and the landed price = import price + duty. At 25% the Rs 400 toy costs Rs 500.</li>
+      <li>Watch the bars: when the landed price rises above Rs 450 the domestic toy is protected; at 10% (Rs 440) the protection is mostly gone.</li>
+      <li>A tariff changes the price, so buyers who still want the import can buy it. A quota fixes the number: demand above 1,000 cannot enter at any price.</li>
+      <li>Pull the duty to zero: that is liberalisation of trade, and the domestic maker must match the import on price and quality.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function f(id){return +$(id).value;}
+function rs(n){return "Rs "+Math.round(n).toLocaleString("en-IN");}
+function draw(){
+  var p=f("price"), d=f("duty"), dom=f("dom"), dem=f("demand");
+  var duty=p*d/100, landed=p+duty;
+  $("priceV").textContent=rs(p); $("dutyV").textContent=d+"%"; $("domV").textContent=rs(dom); $("demandV").textContent=dem.toLocaleString("en-IN");
+  var max=1200, items=[["Import at port",p,"#2563eb"],["Duty ("+d+"%)",duty,"#b45309"],["Landed price",landed,"#7c3aed"],["Domestic toy",dom,"#16803c"]];
+  var s="<line x1='170' y1='10' x2='170' y2='220' stroke='currentColor' opacity='.4'/>";
+  items.forEach(function(it,i){
+    var y=14+i*52, w=Math.max(2,it[1]/max*500);
+    s+="<text x='164' y='"+(y+26)+"' text-anchor='end' font-size='15' fill='currentColor'>"+it[0]+"</text>";
+    s+="<rect x='172' y='"+y+"' width='"+w+"' height='36' fill='"+it[2]+"'/>";
+    s+="<text x='"+(176+w)+"' y='"+(y+26)+"' font-size='15' fill='currentColor'>"+rs(it[1])+"</text>";
+  });
+  $("bars").innerHTML=s;
+  var diff=dom-landed, v;
+  if(diff>0) v="Landed import "+rs(landed)+" is "+rs(diff)+" cheaper than the domestic toy: buyers may switch to imports, and the domestic maker loses protection.";
+  else if(diff<0) v="Landed import "+rs(landed)+" is "+rs(-diff)+" dearer than the domestic toy: the duty gives the domestic maker protection.";
+  else v="Landed import and domestic toy cost the same ("+rs(dom)+"): buyers choose on quality.";
+  $("verdict").textContent=v;
+  var q=$("quotaOn").checked, out;
+  if(q){
+    var allowed=Math.min(dem,1000);
+    out="Quota on: "+allowed.toLocaleString("en-IN")+" toys can enter."+(dem>1000?" The other "+(dem-1000).toLocaleString("en-IN")+" cannot come in whatever the price.":" Demand is within the limit.");
+  } else out="Quota off: only the duty works as a barrier. Imports are decided by buyers at the landed price of "+rs(landed)+".";
+  $("quotaOut").textContent=out;
+}
+["price","duty","dom","demand","quotaOn"].forEach(function(id){$(id).addEventListener("input",draw);$(id).addEventListener("change",draw);});
+function setDuty(x){$("duty").value=x;draw();}
+$("p25").onclick=function(){setDuty(25);}; $("p10").onclick=function(){setDuty(10);}; $("p0").onclick=function(){setDuty(0);};
+$("rs").onclick=function(){$("price").value=400;$("duty").value=25;$("dom").value=450;$("demand").value=2000;$("quotaOn").checked=false;draw();};
+draw();
+
+quiz([
+ {q:"An imported toy costs Rs 400 and a 25 per cent import duty is levied. What does it cost afterwards, before the seller adds anything?", opts:["Rs 425","Rs 450","Rs 500","Rs 100"], ans:2, why:"Duty = 25/100 x 400 = Rs 100, so the toy costs 400 + 100 = Rs 500."},
+ {q:"The duty falls from 25 to 10 per cent. What happens to the protection of a domestic toy priced at Rs 450?", opts:["It increases","It mostly disappears, as the import now costs Rs 440","It stays the same","The import becomes banned"], ans:1, why:"At 10 per cent the import costs Rs 440, slightly below Rs 450, so the domestic toy no longer has an advantage."},
+ {q:"How does a quota differ from a tariff?", opts:["A quota is a tax on imports","A quota fixes the maximum quantity that can be imported","A quota is a licence for exports only","There is no difference"], ans:1, why:"A tariff raises the price; a quota fixes the number of goods that may enter."}
+]);
+</script>
+</body>
+</html>

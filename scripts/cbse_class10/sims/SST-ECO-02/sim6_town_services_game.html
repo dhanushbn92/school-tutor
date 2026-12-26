@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who should provide it</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .svc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .svc .nm{font-weight:700}
+  .svc .meta{font-size:.82rem;color:var(--muted)}
+  .svc .row button{flex:1 1 120px}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .st{font-size:.85rem;margin-top:4px}
+  .meter{height:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg);margin:6px 0}
+  .meter div{height:100%;background:var(--accent);transition:width .2s}
+  .meter div.over{background:var(--bad)}
+  .win{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:10px;font-weight:700;margin-top:8px}
+  .tag{display:inline-block;background:var(--badbg);color:var(--bad);border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Who should provide it</h1>
+  <p class="goal" id="goal">Decide which of a town's needs the government and which private firms should provide, within a tax budget.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.88rem">You run a new town's planning office. Decide for each of the 8 needs whether the <b>government (public sector)</b> or a <b>private firm</b> provides it. Goal: every need is provided, the tax budget is not exceeded, and essential services reach everyone. <span class="tag">Illustrative costs</span></p>
+    <label>Tax budget used: <span class="readout" id="used">0</span> of 120 crore</label>
+    <div class="meter" aria-hidden="true"><div id="mb" style="width:0"></div></div>
+    <div id="list"></div>
+    <p class="fb" id="status" aria-live="polite" style="color:var(--ink)"></p>
+    <div class="win" id="win" hidden></div>
+    <div class="row" style="margin-top:8px"><button id="reset">Reset</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Make a profitable activity public and watch the tax budget fill up for nothing.</li>
+      <li>Make a non-profitable need private and it stays unprovided, with the reason given.</li>
+      <li>The essential services - railways, irrigation, primary school, health and drinking water - need public provision, and together they use most of the budget.</li>
+      <li>The game ends only when every need is met inside the budget.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var BUD=120;
+var S=[
+ {n:"Railway line",cost:35,profit:false,why:"Railways need huge sums and are not profitable enough for private firms; the government builds them for all."},
+ {n:"Dam and irrigation canals",cost:30,profit:false,why:"Dams and irrigation need huge amounts of money that private firms may not spend, and farmers need them at reasonable cost."},
+ {n:"Primary school",cost:15,profit:false,why:"Primary education benefits the whole society and cannot be left to profit alone."},
+ {n:"Public health centre",cost:15,profit:false,why:"Public health benefits everyone, so the government supports it."},
+ {n:"Clean drinking water and sanitation",cost:15,profit:false,why:"Clean drinking water must reach everyone at reasonable cost, so it is not left to profit alone."},
+ {n:"Shopping mall",cost:25,profit:true,why:"A mall earns profit, so private firms will build it; spending tax money on it is not needed."},
+ {n:"Steel factory",cost:40,profit:true,why:"Factories like Tata Steel are run by private companies for profit; the public budget is better spent elsewhere."},
+ {n:"Hotel",cost:20,profit:true,why:"A hotel earns profit, so a private company will run it; customers pay for the service."}
+];
+var choice=[]; // 'pub'|'pri'|undefined
+function build(){
+  var h="";
+  S.forEach(function(s,i){
+    h+='<div class="svc"><div class="nm">'+s.n+'</div><div class="meta">Cost to build: Rs '+s.cost+' crore. Would a private firm earn a profit? '+(s.profit?"Yes, good prospects.":"Little or none.")+'</div>'+
+    '<div class="row" style="margin-top:6px"><button data-i="'+i+'" data-c="pub" aria-pressed="false">Public: government pays from taxes</button><button data-i="'+i+'" data-c="pri" aria-pressed="false">Private: a firm for profit</button></div>'+
+    '<div class="st" id="st'+i+'" aria-live="polite"></div></div>';
+  });
+  $("list").innerHTML=h;
+  document.querySelectorAll("#list button").forEach(function(b){
+    b.onclick=function(){choice[+b.getAttribute("data-i")]=b.getAttribute("data-c");update();};
+  });
+  update();
+}
+function update(){
+  var used=0,provided=0,assigned=0,essentialOK=true;
+  S.forEach(function(s,i){
+    var c=choice[i],st=$("st"+i);
+    var bs=document.querySelectorAll('#list button[data-i="'+i+'"]');
+    bs[0].setAttribute("aria-pressed",c==="pub");bs[1].setAttribute("aria-pressed",c==="pri");
+    if(!c){st.textContent="Not decided yet.";return;}
+    assigned++;
+    if(c==="pub"){used+=s.cost;provided++;st.textContent="Provided by the government. "+(s.profit?"But a private firm would have done this at a profit, so tax money is used where it is not needed.":s.why);}
+    else if(s.profit){provided++;st.textContent="Provided by a private firm. "+s.why;}
+    else{st.textContent="Not provided: no firm will build this, or only at a high price. "+s.why;}
+  });
+  $("used").textContent=used;
+  var mb=$("mb");mb.style.width=Math.min(100,100*used/BUD)+"%";mb.className=used>BUD?"over":"";
+  var msg="";
+  if(used>BUD) msg="Over budget by Rs "+(used-BUD)+" crore. Tax money is limited: leave activities that earn profit to private firms.";
+  else if(assigned<S.length) msg=(S.length-assigned)+" needs still to decide.";
+  var allProvided=true;
+  S.forEach(function(s,i){if(choice[i]==="pri"&&!s.profit) allProvided=false;});
+  $("status").textContent=msg;
+  var win=$("win");
+  if(assigned===S.length&&used<=BUD&&allProvided){win.hidden=false;win.textContent="Solved. All 8 needs are provided within the tax budget (Rs "+used+" crore). The public sector provides what society needs but is not profitable, reaching everyone at reasonable cost; the private sector provides what earns profit.";}
+  else win.hidden=true;
+}
+$("reset").onclick=function(){choice=[];update();};
+build();
+
+quiz([
+ {
+  "q": "In which sector does the government own most of the assets and provide the services?",
+  "opts": [
+   "Public sector",
+   "Private sector",
+   "Unorganised sector",
+   "Tertiary sector only"
+  ],
+  "ans": 0,
+  "why": "Public sector means government ownership and delivery, paid for by money collected as taxes. Railways and post offices are examples."
+ },
+ {
+  "q": "What mainly guides activities in the private sector?",
+  "opts": [
+   "Social welfare only",
+   "The motive to earn profit",
+   "Free services for all",
+   "Government orders"
+  ],
+  "ans": 1,
+  "why": "Private firms such as Tata Steel and Reliance Industries aim at profit, so we pay for their services."
+ },
+ {
+  "q": "Why does the government provide primary education and clean drinking water?",
+  "opts": [
+   "They earn the highest profit",
+   "Their benefits are for the whole of society and cannot be left to profit alone",
+   "Private firms are not allowed to run schools",
+   "They cost nothing"
+  ],
+  "ans": 1,
+  "why": "Such services must be available to everyone at reasonable cost, which is why the government supports them."
+ }
+]);
+</script>
+</body>
+</html>

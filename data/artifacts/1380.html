@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the equal-tangents proof</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .wrap2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+  .bank{display:flex;flex-direction:column;gap:6px}
+  .bank button{text-align:left;font-weight:500;font-size:.85rem}
+  .bank button:disabled{opacity:.4}
+  ol.proof{margin:0;padding-left:22px;font-size:.88rem}
+  ol.proof li{margin:5px 0;background:var(--okbg);border:1px solid var(--ok);border-radius:8px;padding:6px 8px;list-style-position:inside}
+  .msg{min-height:3em;font-size:.88rem;margin-top:8px;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .angs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
+  input[type=number]{font:inherit;width:100px;min-height:40px;border-radius:9px;border:1px solid var(--line);padding:4px 8px;background:var(--card);color:var(--ink)}
+  h3{font-size:.9rem;margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the equal-tangents proof</h1>
+  <p class="goal" id="goal">Choose the right statements and reasons in the right order to prove that tangents from an outside point are equal, then use the result on angles.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="sv" class="stage" viewBox="0 0 600 270" role="img" aria-label="Circle with centre O, outside point P and tangents PA and PB, with lines OA, OB and OP appearing as you build the proof"></svg>
+    <div class="wrap2" style="margin-top:10px">
+      <div><h3>Statements to choose from (click the next correct step)</h3><div class="bank" id="bank"></div></div>
+      <div><h3>Your proof: PA and PB are tangents from P. Prove PA = PB.</h3><ol class="proof" id="proof"></ol>
+        <div class="row" style="margin-top:8px"><button id="undo">Undo last step</button><button id="reset">Reset</button></div></div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div id="part2" style="display:none">
+      <h3 style="margin-top:12px">Use it: the angle between the tangents is <span id="th" class="readout"></span> degrees (illustrative). Find these angles.</h3>
+      <div class="angs">
+        <div><label for="i1">Angle AOB (degrees)</label><br><input id="i1" type="number" aria-label="Angle AOB in degrees"></div>
+        <div><label for="i2">Angle POA (degrees)</label><br><input id="i2" type="number" aria-label="Angle POA in degrees"></div>
+        <div><label for="i3">Angle OAB (degrees)</label><br><input id="i3" type="number" aria-label="Angle OAB in degrees"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="primary" id="chk">Check angles</button><button id="nw">New angle</button></div>
+      <div class="msg" id="m2" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The diagram builds up with your proof: lines OA, OB, OP first, then the right angles, then the matching triangles.</li>
+      <li>RHS needs three facts: a right angle, the hypotenuse OP common, and one more side, the radii OA and OB. You cannot conclude before you have all three.</li>
+      <li>Statements that sound right but give the wrong reason are rejected with an explanation: tangents are not radii, and the 90 degrees comes from the tangent-radius theorem.</li>
+      <li>Once PA = PB, the figure OAPB is a kite: OP bisects angle APB and angle AOB, and angle APB + angle AOB = 180 degrees.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv"),R=Math.PI/180;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var CARDS=[
+ {id:"c",txt:"Join OA, OB and OP (construction).",grp:0},
+ {id:"r",txt:"OA = OB, because they are radii of the same circle.",grp:1},
+ {id:"h",txt:"OP = OP, the common side (hypotenuse of both triangles).",grp:1},
+ {id:"a",txt:"Angle OAP = angle OBP = 90 degrees, because a tangent is perpendicular to the radius at the point of contact.",grp:1},
+ {id:"t",txt:"Triangle OAP is congruent to triangle OBP, by RHS.",grp:2},
+ {id:"e",txt:"PA = PB, by corresponding parts of congruent triangles.",grp:3},
+ {id:"x1",txt:"PA = PB, because both are radii of the circle.",bad:"PA and PB are tangent segments, not radii. They stop at P, outside the circle, and are longer than a radius."},
+ {id:"x2",txt:"Triangle OAP is congruent to triangle OBP, by SAS.",bad:"SAS needs an included angle between two known sides. Here the known angle is the 90 degrees opposite the common side OP, so the right criterion is RHS (right angle, hypotenuse, side)."},
+ {id:"x3",txt:"Angle OAP = angle OBP, because OA = OB.",bad:"Equal radii do not make angles equal. The angles are equal because both are 90 degrees (tangent is perpendicular to the radius)."}
+];
+var seq=[],bankOrder=[];
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function has(id){return seq.indexOf(id)>=0;}
+function newGame(){seq=[];bankOrder=shuffle(CARDS.slice());render();$("msg").className="msg";$("msg").textContent="Start with the construction: what must you join before you can use triangles?";$("part2").style.display="none";}
+function click(c){
+  var m=$("msg");
+  if(c.bad){m.className="msg no";m.textContent="Not this one. "+c.bad;return;}
+  if(has(c.id))return;
+  var n=seq.length,facts=(has("r")?1:0)+(has("h")?1:0)+(has("a")?1:0);
+  if(c.grp===0){}
+  else if(n===0){m.className="msg no";m.textContent="Too early. First join OA, OB and OP so that the two triangles exist.";return;}
+  else if(c.grp===2&&facts<3){m.className="msg no";m.textContent="Too early. RHS needs all three facts first: the right angles, the equal radii and the common side. You have "+facts+" of 3.";return;}
+  else if(c.grp===3&&!has("t")){m.className="msg no";m.textContent="Too early. PA = PB comes from the congruent triangles, so prove the triangles congruent first.";return;}
+  else if(c.grp===1&&n>=4){}
+  seq.push(c.id);m.className="msg ok";
+  m.textContent=c.grp===0?"Good. Now the triangles OAP and OBP exist. Collect their three matching facts.":(c.grp===1?"Correct fact. "+(facts+1)+" of 3 collected.":(c.grp===2?"Correct. The two triangles are congruent. What follows from congruence?":"Proof complete: PA = PB. The tangents from an external point are equal."));
+  render();
+  if(seq.length===6){$("part2").style.display="block";newAngle();}
+}
+function render(){
+  var b=$("bank");b.innerHTML="";
+  bankOrder.forEach(function(c){var x=document.createElement("button");x.textContent=c.txt;x.disabled=has(c.id);x.onclick=function(){click(c);};b.appendChild(x);});
+  var p=$("proof");p.innerHTML="";
+  seq.forEach(function(id){var c=CARDS.filter(function(k){return k.id===id;})[0],li=document.createElement("li");li.textContent=c.txt;p.appendChild(li);});
+  draw();
+}
+function draw(){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn");
+  el("rect",{x:0,y:0,width:600,height:270,fill:css("--card")},sv);
+  var Ox=200,Oy=135,r=90,Px=500,Py=135,OP=Px-Ox,phi=Math.acos(r/OP);
+  var Ax=Ox+r*Math.cos(phi),Ay=Oy-r*Math.sin(phi),Bx=Ax,By=Oy+r*Math.sin(phi);
+  if(has("t")){el("polygon",{points:Ox+","+Oy+" "+Ax+","+Ay+" "+Px+","+Py,fill:ok,"fill-opacity":.2},sv);el("polygon",{points:Ox+","+Oy+" "+Bx+","+By+" "+Px+","+Py,fill:warn,"fill-opacity":.2},sv);}
+  el("circle",{cx:Ox,cy:Oy,r:r,fill:acc,"fill-opacity":.08,stroke:ink,"stroke-width":2.5},sv);
+  el("line",{x1:Px,y1:Py,x2:Ax,y2:Ay,stroke:ink,"stroke-width":3},sv);
+  el("line",{x1:Px,y1:Py,x2:Bx,y2:By,stroke:ink,"stroke-width":3},sv);
+  if(has("c")){
+    [[Ax,Ay],[Bx,By],[Px,Py]].forEach(function(q){el("line",{x1:Ox,y1:Oy,x2:q[0],y2:q[1],stroke:acc,"stroke-width":2.5,"stroke-dasharray":"6 4"},sv);});
+  }
+  function tick(x1,y1,x2,y2,n,col){var mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;for(var i=0;i<n;i++){var o=(i-(n-1)/2)*7;el("line",{x1:mx+dx/L*o-nx*7,y1:my+dy/L*o-ny*7,x2:mx+dx/L*o+nx*7,y2:my+dy/L*o+ny*7,stroke:col,"stroke-width":3},sv);}}
+  if(has("r")){tick(Ox,Oy,Ax,Ay,1,ok);tick(Ox,Oy,Bx,By,1,ok);}
+  if(has("h")){tick(Ox,Oy,Px,Py,2,mut);}
+  if(has("a")){
+    [[Ax,Ay,1],[Bx,By,-1]].forEach(function(q){
+      var ux=(Ox-q[0])/r,uy=(Oy-q[1])/r,vx=(Px-q[0]),vy=(Py-q[1]),vl=Math.hypot(vx,vy);vx/=vl;vy/=vl;var m=14;
+      el("polyline",{points:(q[0]+m*ux)+","+(q[1]+m*uy)+" "+(q[0]+m*ux+m*vx)+","+(q[1]+m*uy+m*vy)+" "+(q[0]+m*vx)+","+(q[1]+m*vy),fill:"none",stroke:warn,"stroke-width":2.5},sv);
+    });
+  }
+  if(has("e")){tick(Px,Py,Ax,Ay,3,ok);tick(Px,Py,Bx,By,3,ok);}
+  [["O",Ox-18,Oy+6],["P",Px+10,Py+5],["A",Ax-4,Ay-12],["B",Bx-4,By+22]].forEach(function(l){var t=el("text",{x:l[1],y:l[2],"font-size":16,"font-weight":800,fill:ink},sv);t.textContent=l[0];});
+  el("circle",{cx:Ox,cy:Oy,r:4,fill:ink},sv);
+}
+var TH=80;
+function newAngle(){TH=[40,50,60,70,80,90,100][Math.floor(Math.random()*7)];$("th").textContent=TH;["i1","i2","i3"].forEach(function(i){$(i).value="";});$("m2").className="msg";$("m2").textContent="";}
+$("chk").onclick=function(){
+  var aob=180-TH,poa=aob/2,oab=TH/2,v=["i1","i2","i3"].map(function(i){return parseFloat($(i).value);}),t=[aob,poa,oab],good=0,out=[];
+  var why=["Angle AOB = 180 - "+TH+" = "+aob+" (in the kite OAPB two angles are 90 degrees, so angle APB + angle AOB = 180).","Angle POA = half of angle AOB = "+poa+" (OP bisects angle AOB because the triangles are congruent).","Angle PAB = (180 - "+TH+") / 2 = "+poa+" (PAB is isosceles with PA = PB), so angle OAB = 90 - "+poa+" = "+oab+"."];
+  v.forEach(function(x,i){if(Math.abs(x-t[i])<0.01){good++;out.push("Correct. "+why[i]);}else out.push((isNaN(x)?"Enter a number. ":"Not yet. ")+why[i]);});
+  $("m2").className="msg "+(good===3?"ok":"no");$("m2").innerHTML=out.join("<br>");
+};
+$("nw").onclick=newAngle;
+$("undo").onclick=function(){if(seq.length){seq.pop();$("part2").style.display="none";$("msg").className="msg";$("msg").textContent="Last step removed.";render();}};
+$("reset").onclick=newGame;
+newGame();
+quiz([
+ {q:"Which three facts let you prove triangle OAP congruent to triangle OBP by RHS?", opts:["PA = PB, OA = OB, OP = OP","Right angles at A and B, OP common, OA = OB","OA = OB and angle AOP = angle BOP only","Angle APO = angle BPO and OP common"], ans:1, why:"RHS = right angle, hypotenuse, one side: the 90 degree angles (tangent perpendicular to radius), the common hypotenuse OP, and equal radii OA = OB."},
+ {q:"Tangents PA and PB meet at P and angle APB = 80 degrees. What is angle AOB?", opts:["80 degrees","100 degrees","40 degrees","160 degrees"], ans:1, why:"In quadrilateral OAPB the angles at A and B are 90 degrees each, so angle AOB = 360 - 90 - 90 - 80 = 100 degrees."},
+ {q:"Which reason would be WRONG in the proof that PA = PB?", opts:["Radii of the same circle are equal","A tangent is perpendicular to the radius","PA and PB are both radii","RHS congruence"], ans:2, why:"PA and PB are tangent segments from the outside point, not radii; they are equal only because the triangles are congruent."}
+]);
+</script>
+</body>
+</html>

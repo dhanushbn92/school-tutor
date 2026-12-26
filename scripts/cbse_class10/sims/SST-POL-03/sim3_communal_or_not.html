@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communal or not?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;margin:3px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.good{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .chip.done{opacity:.7;cursor:default}
+  .bk{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bk h3{font-size:.85rem;margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .msg{font-size:.88rem;min-height:2.6em;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .bar{height:22px;border-radius:5px;background:var(--accent);transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Communal or not?</h1>
+  <p class="goal" id="goal">Sort situations into acceptable links of values with politics, the four forms of communalism, and cases that are not communal.</p>
+  <div class="card">
+    <h2>Try it</h2>
+<div id="s"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Three situations are acceptable: ethics in politics, protecting minorities, and equal laws for women.</li>
+      <li>Each of the four forms of communalism has its own box: prejudice, dominance, mobilisation, violence.</li>
+      <li>Faith by itself, and an appeal about roads and schools, are not communalism.</li>
+      <li>A wrong try gives a hint, so you learn the definition by using it.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* click-to-sort engine: choose an item, then press the box it belongs to */
+function Sorter(cfg){
+  var host=$(cfg.host), sel=null, placed=0, tries=0;
+  host.innerHTML='<div class="msg" id="'+cfg.host+'msg" aria-live="polite">'+cfg.start+'</div><div style="margin:8px 0"><b class="tag">Items to sort (choose one, then press a box)</b><div id="'+cfg.host+'pool"></div></div><div class="grid3" id="'+cfg.host+'bks"></div><div class="row" style="margin-top:8px"><button id="'+cfg.host+'rs">Reset</button><span class="readout" id="'+cfg.host+'sc"></span></div>';
+  var pool=$(cfg.host+"pool"), bks=$(cfg.host+"bks"), msg=$(cfg.host+"msg"), items=[], bb={};
+  cfg.buckets.forEach(function(b){var d=document.createElement("div");d.className="bk";var h=document.createElement("button");h.className="chip";h.style.display="block";h.style.width="100%";h.style.textAlign="left";h.textContent=b.t;h.onclick=function(){drop(b.id);};var ls=document.createElement("div");d.appendChild(h);d.appendChild(ls);bks.appendChild(d);bb[b.id]=ls;});
+  function build(){
+    pool.innerHTML=""; items=[]; placed=0; tries=0; sel=null; Object.keys(bb).forEach(function(k){bb[k].innerHTML="";});
+    cfg.items.forEach(function(it,i){var b=document.createElement("button");b.className="chip";b.textContent=it.t;b.onclick=function(){choose(i);};pool.appendChild(b);items.push({b:b,it:it,done:false});});
+    $(cfg.host+"sc").textContent=""; msg.textContent=cfg.start;
+  }
+  function choose(i){ if(items[i].done) return; sel=i; items.forEach(function(x,k){x.b.classList.toggle("sel",k===i);}); msg.textContent="Where does “"+items[i].it.t+"” belong? Press one of the boxes."; }
+  function drop(bid){
+    if(sel===null){msg.textContent="First choose an item from the list above."; return;}
+    var x=items[sel]; tries++;
+    if(x.it.c===bid){ x.done=true; x.b.classList.remove("sel"); x.b.style.display="none"; var s=document.createElement("div"); s.style.cssText="font-size:.82rem;margin:3px 0"; s.textContent="✓ "+x.it.t; bb[bid].appendChild(s); placed++; msg.textContent="Correct. "+x.it.why; sel=null; }
+    else { msg.textContent="Not there. "+(x.it.no?x.it.no:"")+" Hint: "+x.it.why; x.b.classList.add("bad"); setTimeout(function(){x.b.classList.remove("bad");},700); }
+    $(cfg.host+"sc").textContent=placed+" of "+items.length+" sorted, "+tries+" tries"+(placed===items.length?" - all sorted!":"");
+  }
+  $(cfg.host+"rs").onclick=build; build();
+}
+
+Sorter({host:"s",start:"Choose a statement or situation, then press the box it fits best.",
+ buckets:[{id:"ok",t:"Acceptable link of religion and values with politics"},{id:"pre",t:"Communalism: everyday prejudice"},{id:"dom",t:"Communalism: search for dominance"},{id:"mob",t:"Communalism: mobilising voters on religion"},{id:"vio",t:"Communalism: violence"},{id:"no",t:"Not communal"}],
+ items:[
+ {t:"A leader says politics must be guided by truth, non-violence and concern for the weak",c:"ok",why:"This is Gandhi's view: religion as moral values informing politics. It is welcome, not communal."},
+ {t:"A human rights group demands protection for minorities after riots",c:"ok",why:"Human rights concern for minorities is a reasonable way religion-related questions enter politics."},
+ {t:"A group demands changes in religion-based personal laws that treat women unequally",c:"ok",why:"Seeking equality for women under the law is a human rights concern, not communalism."},
+ {t:"“People of that religion are all alike and their religion is inferior”",c:"pre",why:"Stereotypes and a belief in the superiority of one's own religion are everyday prejudice."},
+ {t:"A group claims the country belongs mainly to the majority religion",c:"dom",why:"Treating the country as belonging mainly to one community is majoritarianism, a search for dominance."},
+ {t:"A minority group demands a separate political unit on the ground of religion alone",c:"dom",why:"For a minority, the search for dominance can appear as a demand for a separate political unit."},
+ {t:"A party uses sacred symbols and fear to unite believers into a vote bloc",c:"mob",why:"Calling on sacred symbols, emotion and fear to unite voters is religious mobilisation."},
+ {t:"A leader says voters of one religion must unite against another as their interests clash",c:"mob",why:"Presenting one community's interests as opposed to another's to win elections is communal mobilisation."},
+ {t:"Riots and massacres between communities",c:"vio",why:"In its worst form communalism leads to violence; the Partition was accompanied by some of the worst communal violence."},
+ {t:"A candidate asks for votes because the party will build a school and improve the roads",c:"no",why:"An appeal based on development, not religion, is not communal."},
+ {t:"A government bans untouchability practised within a religion",c:"no",why:"This is the secular state ensuring equality within a religion, not communalism."}
+ ]});
+
+quiz([{"q": "What is communalism?", "opts": ["Deep personal faith in a religion", "The belief that religion is the chief basis of social community and interests", "Respect for all religions", "Ethics guiding politics"], "ans": 1, "why": "Communalism treats religion as the main basis of community; faith itself is not communalism."}, {"q": "A party uses sacred symbols and fear to unite believers into a vote bloc. Which form of communalism is this?", "opts": ["Everyday prejudice", "Violence", "Mobilisation of voters", "Not communalism"], "ans": 2, "why": "Using sacred symbols, emotion and fear to unite believers into a bloc is communal mobilisation of voters."}, {"q": "Which of these is NOT a form of communalism in politics?", "opts": ["Majoritarianism", "Gandhi's idea that politics should be guided by ethics", "Riots between communities", "Stereotypes about other communities"], "ans": 1, "why": "Gandhi meant moral values like truth and non-violence, which is acceptable; the other three are communal forms."}]);
+</script>
+</body>
+</html>

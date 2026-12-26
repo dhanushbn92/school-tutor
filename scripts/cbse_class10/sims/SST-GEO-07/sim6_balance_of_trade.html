@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balance of trade lab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .sl{margin:6px 0}.sl label{display:flex;justify-content:space-between;color:var(--ink)}
+  h3.s{margin:0 0 4px;font-size:.9rem}
+  svg.ch{width:100%;max-width:520px;height:auto;display:block;margin:8px auto;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+  .res{border:2px solid var(--line);border-radius:10px;padding:10px;font-size:.92rem;margin-top:6px}
+  .res.fav{border-color:var(--ok);background:var(--okbg)}.res.unf{border-color:var(--bad);background:var(--badbg)}
+  .big{font-size:1.15rem;font-weight:700}
+  .small{font-size:.8rem;color:var(--muted)}
+  .row button{min-width:0}
+  .t{font-size:11px;fill:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Balance of trade lab</h1>
+  <p class="goal" id="goal">Change export and import values to see surplus or deficit, test an oil price shock, and work out foreign exchange from tourists.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="small" style="margin-top:0">All figures are illustrative units, not real statistics.</p>
+    <div class="cols">
+      <div><h3 class="s">Exports (what the country sells abroad)</h3><div id="ex"></div></div>
+      <div><h3 class="s">Imports (what the country buys from abroad)</h3><div id="im"></div></div>
+    </div>
+    <svg class="ch" id="ch" viewBox="0 0 440 150" role="img" aria-label="Bars comparing total exports and total imports"></svg>
+    <div class="res" id="res" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="btnWorked">Load worked example (80 vs 100)</button><button id="oil">Oil import bill doubles</button><button id="reset">Reset</button></div>
+    <h3 class="s" style="margin-top:14px">Tourism as foreign exchange</h3>
+    <div class="sl"><label for="tr">Foreign tourists (illustrative, in lakh): <span class="readout" id="trv"></span></label><input type="range" id="tr" min="0" max="100" step="5" value="40"></div>
+    <div class="sl"><label for="sp">Average spending per tourist (illustrative, in thousand rupees): <span class="readout" id="spv"></span></label><input type="range" id="sp" min="10" max="200" step="10" value="80"></div>
+    <div class="res" id="tour" aria-live="polite"></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The balance of trade changes sign when exports pass imports: surplus (favourable) above, deficit (unfavourable) below.</li>
+      <li>Crude oil is a major import: doubling it pushes the balance towards a deficit.</li>
+      <li>The worked example button loads 80 exports and 100 imports, a deficit of 20.</li>
+      <li>Tourism adds foreign exchange: more tourists or more spending per tourist raises it.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var EX=[["Engineering goods",20],["Gems and jewellery",15],["Chemicals",10],["Textiles",10],["Agricultural products",10],["Software services",15]];
+var IM=[["Crude oil",40],["Other imports (machines, goods)",50]];
+var ex=EX.map(function(x){return x[1];}), im=IM.map(function(x){return x[1];});
+function sl(host,arr,list,max,onchange){
+  var h=$(host); h.innerHTML="";
+  list.forEach(function(x,i){
+    var d=document.createElement("div"); d.className="sl"; var id=host+"_s"+i;
+    d.innerHTML='<label for="'+id+'"><span></span><span class="readout" id="'+id+'v"></span></label><input type="range" id="'+id+'" min="0" max="'+max+'" step="1">';
+    d.querySelector("span").textContent=x[0]; var inp=d.querySelector("input"); inp.value=arr[i];
+    inp.oninput=function(){arr[i]=+inp.value;onchange();}; h.appendChild(d);
+  });
+}
+function sum(a){return a.reduce(function(s,v){return s+v;},0);}
+function draw(){
+  var E=sum(ex), I=sum(im), B=E-I;
+  ex.forEach(function(v,i){$("ex_s"+i+"v").textContent=v;}); im.forEach(function(v,i){$("im_s"+i+"v").textContent=v;});
+  var mx=Math.max(E,I,1), sc=300/mx, svg=$("ch");
+  svg.innerHTML='<text class="t" x="8" y="30">Exports</text><rect x="80" y="14" width="'+(E*sc)+'" height="26" fill="var(--ok)"></rect><text class="t" x="'+(84+E*sc)+'" y="32">'+E+'</text>'+
+   '<text class="t" x="8" y="80">Imports</text><rect x="80" y="64" width="'+(I*sc)+'" height="26" fill="var(--bad)"></rect><text class="t" x="'+(84+I*sc)+'" y="82">'+I+'</text>'+
+   '<text class="t" x="8" y="130">Balance of trade = exports - imports = '+E+' - '+I+' = '+B+'</text>';
+  var r=$("res"), msg;
+  if(B>0){r.className="res fav";msg="<div class='big'>Balance of trade: +"+B+" (surplus)</div>Exports exceed imports, so the balance is <b>favourable</b>.";}
+  else if(B<0){r.className="res unf";msg="<div class='big'>Balance of trade: "+B+" (deficit)</div>Imports exceed exports, so the balance is <b>unfavourable</b>.";}
+  else {r.className="res";msg="<div class='big'>Balance of trade: 0</div>Exports equal imports: neither a surplus nor a deficit.";}
+  var oilShare=I>0?Math.round(100*im[0]/I):0;
+  r.innerHTML=msg+"<div class='small'>Crude oil is "+oilShare+"% of the imports here. India imports a large volume of crude oil, so oil is a major import.</div>";
+  var T=$("tr").value*$("sp").value*10; $("trv").textContent=$("tr").value; $("spv").textContent=$("sp").value;
+  $("tour").innerHTML="<div class='big'>Foreign exchange from tourists = "+$("tr").value+" lakh x "+$("sp").value+" thousand rupees = "+T.toLocaleString("en-IN")+" crore rupees (illustrative)</div><div class='small'>(1 lakh tourists spending 1 thousand rupees each = 10 crore rupees.) Tourism earns foreign exchange, supports hotels, transport, guides and handicrafts, and creates local jobs. It should be sustainable so it does not harm fragile places.</div>";
+}
+function build(){sl("ex",ex,EX,60,draw);sl("im",im,IM,100,draw);draw();}
+$("tr").oninput=draw; $("sp").oninput=draw;
+$("btnWorked").onclick=function(){ex=[30,15,10,10,5,10];im=[40,60];build();};
+$("oil").onclick=function(){im[0]=Math.min(100,im[0]*2);build();};
+$("reset").onclick=function(){ex=EX.map(function(x){return x[1];});im=IM.map(function(x){return x[1];});$("tr").value=40;$("sp").value=80;build();};
+build();
+
+quiz([
+ {
+  "q": "A country exports goods worth 80 units and imports 100 units. The balance of trade is:",
+  "opts": [
+   "+20 units, a surplus",
+   "-20 units, an unfavourable balance (deficit)",
+   "0",
+   "180 units"
+  ],
+  "ans": 1,
+  "why": "Balance of trade = exports - imports = 80 - 100 = -20, a deficit."
+ },
+ {
+  "q": "What happens to the balance if the value of crude oil imports rises and exports stay the same?",
+  "opts": [
+   "It improves",
+   "It moves towards a deficit",
+   "It stays the same",
+   "Exports rise automatically"
+  ],
+  "ans": 1,
+  "why": "Imports exceed exports by more, because imports - exports grows."
+ },
+ {
+  "q": "Which is a benefit of tourism named in the chapter?",
+  "opts": [
+   "It earns foreign exchange and supports handicrafts and local jobs",
+   "It lowers imports of crude oil",
+   "It never harms fragile places",
+   "It replaces international trade"
+  ],
+  "ans": 0,
+  "why": "Tourism earns foreign exchange, supports hotels, transport, guides and handicrafts, and encourages roads, hotels and airports; it should be sustainable."
+ }
+]);
+</script>
+</body>
+</html>

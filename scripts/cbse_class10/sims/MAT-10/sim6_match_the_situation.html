@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match the problem to its result</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .net{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px 70px;align-items:start;margin-top:6px}
+  .col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:2}
+  .col h3{font-size:.85rem;margin:0;color:var(--muted)}
+  .nb{text-align:left;font-weight:500;font-size:.84rem;min-height:56px}
+  .nb.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .nb.locked{background:var(--okbg);border-color:var(--ok)}
+  svg.lines{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}
+  .msg{min-height:3em;font-size:.88rem;margin-top:10px;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .sc{font-weight:700;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Match the problem to its result</h1>
+  <p class="goal" id="goal">Link each circle problem on the left to the result it gives on the right; one result is a decoy, and every link is checked by working it out.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.9rem;color:var(--muted)">Press a problem, then press the result you think it gives (or the other way round). A correct match draws a green line. Numbers are illustrative.</p>
+    <div class="net" id="net">
+      <svg class="lines" id="lines" aria-hidden="true"></svg>
+      <div class="col" id="L"><h3>Problems</h3></div>
+      <div class="col" id="Rr"><h3>Results</h3></div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="sc" id="sc"></div>
+    <button id="reset" style="margin-top:8px">Reset and reshuffle</button>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Concentric circles: a chord of the big circle that touches the small circle is bisected at the point of contact, so its length is 2 sqrt(R squared minus r squared).</li>
+      <li>From an outside point P the tangent length is sqrt(OP squared minus r squared); the kite OAPB is two right triangles, and its area also equals half of OP times the chord of contact AB.</li>
+      <li>The angle between two tangents and the angle AOB at the centre add up to 180 degrees.</li>
+      <li>A direct common tangent uses (R - r) in the right triangle, a transverse one uses (R + r): the two answers differ, which is why the decoy result is there.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function f2(x){return (Math.round(x*100)/100).toString();}
+function sq(x){return x*x;}
+var PROB=[
+ {id:0,t:"Concentric circles with R = 13 cm and r = 5 cm. A chord of the big circle touches the small circle. How long is the chord?",res:function(){return 2*Math.sqrt(sq(13)-sq(5));},u:" cm",work:function(){return "Half the chord = sqrt(13&sup2; - 5&sup2;) = sqrt(144) = 12, so the chord = 2 x 12 = 24 cm.";}},
+ {id:1,t:"A point is 17 cm from the centre of a circle of radius 8 cm. How long is the tangent from it?",res:function(){return Math.sqrt(sq(17)-sq(8));},u:" cm",work:function(){return "PT = sqrt(OP&sup2; - r&sup2;) = sqrt(289 - 64) = sqrt(225) = 15 cm.";}},
+ {id:2,t:"Two tangents from P make an angle of 60 degrees. What is angle AOB at the centre?",res:function(){return 180-60;},u:" degrees",work:function(){return "In the kite OAPB the angles at A and B are 90 degrees, so angle AOB = 180 - 60 = 120 degrees.";}},
+ {id:3,t:"P is 10 cm from the centre of a circle of radius 6 cm. What is the area of the kite OAPB?",res:function(){return 2*0.5*6*Math.sqrt(sq(10)-sq(6));},u:" cm²",work:function(){return "PA = sqrt(100 - 36) = 8. Two right triangles of area 1/2 x 6 x 8 = 24 each, so the area = 48 cm&sup2;.";}},
+ {id:4,t:"Same circle and point (r = 6 cm, OP = 10 cm). How long is the chord of contact AB?",res:function(){var pa=Math.sqrt(sq(10)-sq(6));return 2*6*pa/10;},u:" cm",work:function(){return "Area of the kite = 48 = 1/2 x OP x AB = 1/2 x 10 x AB, so AB = 9.6 cm.";}},
+ {id:5,t:"Two circles of radii 8 cm and 3 cm have centres 13 cm apart. How long is the direct common tangent between the points of contact?",res:function(){return Math.sqrt(sq(13)-sq(8-3));},u:" cm",work:function(){return "Length = sqrt(d&sup2; - (R - r)&sup2;) = sqrt(169 - 25) = sqrt(144) = 12 cm.";}}
+];
+var RES=[],pairs={},pendL=null,pendR=null,first=0,tried={};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function build(){
+  RES=PROB.map(function(p){return {id:p.id,v:p.res(),u:p.u,meaning:null};});
+  RES.push({id:-1,v:Math.sqrt(sq(13)-sq(8+3)),u:" cm",decoy:true});
+  RES.forEach(function(r){r.txt=f2(r.v)+r.u;});
+  shuffle(RES);pairs={};pendL=null;pendR=null;first=0;tried={};
+  $("msg").className="msg";$("msg").textContent="Pick a problem to start.";
+  render();
+}
+function render(){
+  var L=$("L"),Rr=$("Rr");
+  L.innerHTML="<h3>Problems</h3>";Rr.innerHTML="<h3>Results</h3>";
+  PROB.forEach(function(p){
+    var b=document.createElement("button");b.className="nb"+(pendL===p.id?" sel":"")+(pairs[p.id]!==undefined?" locked":"");b.textContent=p.t;b.id="L"+p.id;
+    b.disabled=pairs[p.id]!==undefined;b.onclick=function(){pendL=p.id;render();attempt();};L.appendChild(b);
+  });
+  RES.forEach(function(r){
+    var b=document.createElement("button");var locked=false;for(var k in pairs)if(pairs[k]===r.id)locked=true;
+    b.className="nb"+(pendR===r.id?" sel":"")+(locked?" locked":"");b.textContent=r.txt;b.id="R"+(r.id<0?"x":r.id);
+    b.disabled=locked;b.onclick=function(){pendR=r.id;render();attempt();};Rr.appendChild(b);
+  });
+  var n=Object.keys(pairs).length;
+  $("sc").textContent="Matched "+n+" of 6. Right on the first try: "+first+".";
+  lines();
+}
+function attempt(){
+  if(pendL===null||pendR===null)return;
+  var p=PROB[pendL],r=RES.filter(function(x){return x.id===pendR;})[0],m=$("msg");
+  if(r.id===p.id){
+    if(!tried[p.id])first++;
+    pairs[p.id]=r.id;m.className="msg ok";m.innerHTML="<b>Correct.</b> "+p.work();
+  } else {
+    tried[p.id]=true;m.className="msg no";
+    var why;
+    if(r.decoy)why="6.93 cm is sqrt(13&sup2; - (8 + 3)&sup2;), the transverse common tangent of the two circles. It is not the answer to this problem.";
+    else{var other=PROB[r.id];why=r.txt+" is the answer to a different problem: \""+other.t.split(".")[0].split("?")[0]+"\".";}
+    m.innerHTML="<b>Not this link.</b> "+why+" For this problem: "+p.work();
+  }
+  pendL=null;pendR=null;render();
+  if(Object.keys(pairs).length===6)m.innerHTML+="<br><b>All six matched.</b> Decoy left over: the transverse tangent, "+f2(Math.sqrt(sq(13)-sq(11)))+" cm.";
+}
+function lines(){
+  var s=$("lines"),net=$("net");s.innerHTML="";
+  var nr=net.getBoundingClientRect();s.setAttribute("viewBox","0 0 "+nr.width+" "+nr.height);
+  for(var k in pairs){
+    var a=$("L"+k),b=$("R"+(pairs[k]<0?"x":pairs[k]));if(!a||!b)continue;
+    var ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+    var ln=document.createElementNS(NS,"line");
+    ln.setAttribute("x1",ar.right-nr.left);ln.setAttribute("y1",ar.top-nr.top+ar.height/2);
+    ln.setAttribute("x2",br.left-nr.left);ln.setAttribute("y2",br.top-nr.top+br.height/2);
+    ln.setAttribute("stroke",css("--ok"));ln.setAttribute("stroke-width",4);s.appendChild(ln);
+  }
+}
+window.addEventListener("resize",lines);
+$("reset").onclick=build;
+build();
+quiz([
+ {q:"Two concentric circles have radii 5 cm and 3 cm. A chord of the larger circle touches the smaller one. Its length is...", opts:["4 cm","8 cm","10 cm","6 cm"], ans:1, why:"Half the chord is sqrt(5 squared - 3 squared) = 4 cm, so the chord is 8 cm."},
+ {q:"A point P is 2r from the centre of a circle of radius r. What is the angle between the two tangents from P?", opts:["30 degrees","45 degrees","60 degrees","90 degrees"], ans:2, why:"sin(angle OPA) = r / 2r = 1/2, so angle OPA = 30 degrees and angle APB = 2 x 30 = 60 degrees."},
+ {q:"For two circles with radii R and r and centres d apart, which gives the transverse common tangent segment?", opts:["sqrt(d squared - (R - r) squared)","sqrt(d squared - (R + r) squared)","sqrt(d squared + (R + r) squared)","d - (R + r)"], ans:1, why:"For a transverse tangent the circles lie on opposite sides, so the right triangle's other leg is R + r."}
+]);
+</script>
+</body>
+</html>

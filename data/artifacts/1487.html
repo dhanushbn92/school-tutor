@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect groups to their swaraj</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .cn{position:relative;display:grid;grid-template-columns:1fr 44px 1fr;gap:0 4px;align-items:start}
+  .cn .col{display:grid;gap:8px}
+  .cn button.node{text-align:left;font-weight:500;font-size:.8rem;min-height:56px;line-height:1.3;width:100%}
+  .cn button.node.sel{outline:3px solid var(--accent)}
+  .cn button.node.done{background:var(--okbg);border-color:var(--ok)}
+  .cn svg{position:absolute;left:calc(50% - 22px);top:0;width:44px;height:100%;pointer-events:none;overflow:visible}
+  .ln{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}
+  .ln.good{stroke:var(--ok)}.ln.bad{stroke:var(--bad);stroke-dasharray:4 3}
+  #msg{margin-top:10px;font-size:.88rem;min-height:2.6em}
+  .cnt{font-weight:700}
+  #msg.ok{color:var(--ok)}#msg.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Connect groups to their swaraj</h1>
+  <p class="goal" id="goal">Match each social group to how it joined Non-Cooperation and to what it wanted, and see why swaraj meant different things to different people.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="tabs" role="group" aria-label="Choose a round">
+      <button id="tA" aria-pressed="true">Round A: how they took part</button>
+      <button id="tB" aria-pressed="false">Round B: what they wanted or what followed</button>
+    </div>
+    <p class="sub" style="margin:0 0 8px;font-size:.86rem;color:var(--muted)" id="inst"></p>
+    <div class="cn" id="cn">
+      <svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="col" id="left"></div>
+      <div></div>
+      <div class="col" id="right"></div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><span class="cnt" id="cnt"></span><button id="rs">Reset this round</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A correct link turns the line green and both boxes green; a wrong one shows a dashed red line, then disappears with a note on who it really belongs to.</li>
+      <li>Compare Round A and Round B for the Awadh peasants, Gudem tribals and Assam workers: their grievances were local, and so was their idea of swaraj.</li>
+      <li>Town groups acted through boycotts of schools, courts and foreign goods, but the effects faded where alternatives were slow to come.</li>
+      <li>Nothing in the Congress programme matched the forest, rent or plantation grievances exactly, which is why the chapter says the programme and the local struggles were not always the same.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var G=["Students, teachers and lawyers","Merchants and traders","Justice Party (Madras)","Awadh peasants","Gudem hill tribals","Assam plantation workers"];
+var R={
+ A:{inst:"Click a group, then click how it took part (or click the box first, then the group).",opts:[
+  "Left government schools and colleges, resigned posts and gave up legal practice",
+  "Refused to trade in foreign goods or finance foreign trade",
+  "Did not boycott the council elections in Madras; entered the council",
+  "Panchayats socially boycotted oppressive landlords; the Oudh Kisan Sabha was formed",
+  "A guerrilla-style movement under Alluri Sitaram Raju",
+  "Thousands left the tea gardens without permission"]},
+ B:{inst:"Click a group, then click what it wanted or what followed.",opts:[
+  "Many drifted back because Indian alternatives to government schools and courts were slow to come up",
+  "Import of foreign cloth halved: Rs 102 crore to Rs 57 crore (1921-22)",
+  "Council entry as a way of gaining some power, usually open only to Brahmans",
+  "An end to very high rents and cesses, begar (unpaid labour) and eviction at will",
+  "Freedom to graze cattle and collect fuelwood in forests, and from forced labour on roads",
+  "Free movement and a link with home villages; 'Gandhi Raj' would give land at home"]}
+};
+var WHY={
+ A:["Middle-class participation in the cities was notable: students left government-controlled schools, teachers resigned and lawyers gave up practice.","Merchants and traders refused to deal in foreign goods and to finance foreign trade.","The Justice Party, the party of the non-Brahmans, felt that entering the council was one way to gain some power.","Awadh peasants led by Baba Ramchandra used panchayats to boycott landlords, denying them barbers and washermen.","Alluri Sitaram Raju led a guerrilla-style movement; he asked people to wear khadi and give up liquor but believed freedom needed force, which Gandhi did not accept.","Assam plantation workers, who needed permission to leave the gardens, left in thousands on hearing of the movement."],
+ B:["Students, teachers and lawyers drifted back as alternatives to government schools and courts were slow to appear.","The merchants' refusal, with the wider boycott, cut the import of foreign cloth from Rs 102 crore to Rs 57 crore.","The Justice Party saw council entry as a way to power that usually only Brahmans had.","Awadh talukdars charged very high rents and cesses, demanded begar and evicted tenants at will.","The Gudem hills forests were closed, so people could not graze cattle or collect fuelwood, and road building used forced labour.","Under the Inland Emigration Act of 1859, Assam workers could not leave the gardens; freedom meant free movement and a link with home."]
+};
+var perm=[3,0,5,1,4,2]; /* fixed display order of the right-hand boxes: index into opts */
+var round="A", st={A:{links:{},bad:null},B:{links:{},bad:null}}, sel=null;
+function done(){return Object.keys(st[round].links).length;}
+function render(){
+  var L=$("left"), Rr=$("right"); L.innerHTML=""; Rr.innerHTML="";
+  $("inst").textContent=R[round].inst;
+  var s=st[round];
+  G.forEach(function(g,i){
+    var b=document.createElement("button"); b.className="node"; b.id="g"+i; b.textContent=g;
+    if(s.links[i]!==undefined){b.classList.add("done");}
+    if(sel&&sel.side==="L"&&sel.i===i) b.classList.add("sel");
+    b.onclick=function(){pick("L",i);}; L.appendChild(b);
+  });
+  perm.forEach(function(oi,p){
+    var b=document.createElement("button"); b.className="node"; b.id="o"+oi; b.textContent=R[round].opts[oi];
+    var used=false; for(var k in s.links){ if(s.links[k]===oi) used=true; }
+    if(used) b.classList.add("done");
+    if(sel&&sel.side==="R"&&sel.i===oi) b.classList.add("sel");
+    b.onclick=function(){pick("R",oi);}; Rr.appendChild(b);
+  });
+  $("tA").setAttribute("aria-pressed",round==="A"); $("tB").setAttribute("aria-pressed",round==="B");
+  $("cnt").textContent="Linked: "+done()+" of "+G.length;
+  drawLines();
+}
+function cy(el){return el.offsetTop+el.offsetHeight/2;}
+function drawLines(){
+  var cn=$("cn"), svg=$("lines"), H=cn.offsetHeight||100;
+  svg.setAttribute("viewBox","0 0 100 "+H); svg.innerHTML="";
+  var s=st[round], NS="http://www.w3.org/2000/svg";
+  function add(gi,oi,cls){
+    var a=$("g"+gi), b=$("o"+oi); if(!a||!b) return;
+    var l=document.createElementNS(NS,"line"); l.setAttribute("x1",0); l.setAttribute("x2",100);
+    l.setAttribute("y1",cy(a)); l.setAttribute("y2",cy(b)); l.setAttribute("class","ln "+cls); svg.appendChild(l);
+  }
+  for(var k in s.links) add(+k,s.links[k],"good");
+  if(s.bad) add(s.bad[0],s.bad[1],"bad");
+}
+function pick(side,i){
+  var s=st[round]; s.bad=null;
+  if(side==="L" && s.links[i]!==undefined){ $("msg").textContent=G[i]+" is already linked. Reset the round to start again."; render(); return; }
+  if(side==="R"){ for(var k in s.links){ if(s.links[k]===i){ $("msg").textContent="That box is already linked."; render(); return; } } }
+  if(!sel || sel.side===side){ sel={side:side,i:i}; $("msg").textContent=""; render(); return; }
+  var gi= side==="L"? i : sel.i, oi= side==="R"? i : sel.i;
+  sel=null;
+  if(gi===oi){
+    s.links[gi]=oi; $("msg").className="ok"; $("msg").textContent="Correct. "+WHY[round][gi];
+  } else {
+    s.bad=[gi,oi]; $("msg").className="no";
+    $("msg").textContent="Not a match. That box belongs to "+G[oi]+": "+WHY[round][oi]+" Try again for "+G[gi]+".";
+  }
+  render();
+  if(done()===G.length){ $("msg").className="ok"; $("msg").textContent=(round==="A"? "Round A complete. Now try Round B: what each group wanted.":"Round B complete. Different groups gave swaraj different meanings: the end of rents, free forests, free movement, a share of power."); }
+}
+$("tA").onclick=function(){round="A";sel=null;$("msg").textContent="";render();};
+$("tB").onclick=function(){round="B";sel=null;$("msg").textContent="";render();};
+$("rs").onclick=function(){st[round]={links:{},bad:null};sel=null;$("msg").textContent="";render();};
+window.addEventListener("resize",drawLines);
+render();
+quiz([
+  {q:"Who led the Awadh peasants' movement?", opts:["Alluri Sitaram Raju","Baba Ramchandra","Shaukat Ali","C. R. Das"], ans:1, why:"Baba Ramchandra, a sanyasi who had worked in Fiji as an indentured labourer, led the Awadh peasants."},
+  {q:"Why did the Justice Party not boycott the Madras council?", opts:["It opposed Gandhi personally","It thought entering the council was a way to gain power usually held by Brahmans","It was banned from boycotts","It wanted foreign cloth"], ans:1, why:"The party of the non-Brahmans saw the council as a chance for some power."},
+  {q:"What did swaraj mean to the Assam plantation workers?", opts:["Lower tax on salt","Free movement and a link with home villages","Entry to the councils","Forests for grazing"], ans:1, why:"Under the Inland Emigration Act of 1859 they could not leave the gardens, so freedom meant free movement and going home."}
+]);
+</script>
+</body>
+</html>

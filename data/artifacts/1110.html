@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prescribe the right lens</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .pat{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .pat button{min-height:44px}
+  .pat button.done::after{content:" (done)"}
+  .story{font-size:.9rem;margin:6px 0}
+  .calc{font-size:.85rem;font-variant-numeric:tabular-nums;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Prescribe the right lens</h1>
+  <p class="goal" id="goal">Act as the eye doctor: for each patient choose a lens power that moves the image into the range they can see clearly, using the lens formula and P = 1/f.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="pat" id="pat" role="group" aria-label="Choose a patient"></div>
+    <p class="story" id="story"></p>
+    <div class="row" id="taskrow" style="margin-bottom:6px"></div>
+    <div class="ctl">
+      <div><label for="pw">Lens power P: <span class="readout" id="pwv">0.00 D</span> <span id="pwk"></span></label>
+        <input id="pw" type="range" min="-24" max="24" step="1" value="0" aria-label="Lens power in diopters, steps of 0.25"></div>
+      <div class="row"><button id="surg">Refer for surgery</button><button id="rst">Reset this patient</button><span class="readout" id="solved">Solved 0 of 5</span></div>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 760 190" role="img" aria-label="Number line of distances showing the clear-vision range of the patient and where the lens places the image"></svg>
+    <div class="calc" id="calc"></div>
+    <div class="info" id="verdict" aria-live="polite"></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Concave lenses (negative power) push the virtual image closer, which helps a myopic eye whose far point is near. Convex lenses (positive power) bring a close book out to the near point.</li>
+      <li>The best lens puts the image exactly at the far point (myopia, object at infinity) or at the near point (hypermetropia, object at 25 cm): P = 1/f from the lens formula.</li>
+      <li>A stronger lens than needed can still look clear, but the standard prescription is the weakest lens that works.</li>
+      <li>The person with cloudy vision (cataract) cannot be helped by any spectacle power. Their lens itself has clouded and needs surgery.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var PAT=[
+ {n:"Asha",kind:"Myopia",np:12,fp:80,tasks:[["dist","See a far hill (object at infinity)"]],story:"Asha sees books fine but a far board looks blurred. She can see clearly only up to 80 cm."},
+ {n:"Ravi",kind:"Hypermetropia",np:100,fp:Infinity,tasks:[["read","Read a book at 25 cm"]],story:"Ravi sees the road well but cannot read a book held close. His near point is 1 m."},
+ {n:"Meera",kind:"Presbyopia",np:50,fp:300,tasks:[["dist","See a far object (upper bifocal part)"],["read","Read at 25 cm (lower bifocal part)"]],story:"Meera is older. She sees clearly only between 50 cm and 3 m, so she needs a bifocal: one lens for each task."},
+ {n:"Imran",kind:"Myopia",np:12,fp:50,tasks:[["dist","See a far object (object at infinity)"]],story:"Imran's far point is only 50 cm; the eyeball is too long."},
+ {n:"Dadu",kind:"Cataract",np:Infinity,fp:Infinity,tasks:[["read","Read at 25 cm"]],story:"Dadu's vision is misty and getting worse, even at 25 cm, and no spectacles help. Choose the treatment."}
+];
+var cur=0, taskIdx=0, solved={}, solvedN=0;
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function task(){return PAT[cur].tasks[taskIdx][0];}
+function imgDist(P,t){ // distance (cm) of virtual image seen by the eye; -1 if rays converge
+  var inv = (t==="dist") ? P : P-4; // 1/v in 1/m from 1/v = P + 1/u, u = -infinity or -0.25 m
+  if(inv<-1e-9) return 100/(-inv);
+  if(Math.abs(inv)<=1e-9) return Infinity;
+  return -1;
+}
+function ideal(p,t){
+  if(p.kind==="Cataract") return null;
+  if(t==="dist") return isFinite(p.fp)?-100/p.fp:0;
+  return 4-100/p.np;
+}
+function lx(d){ if(!isFinite(d)) return 700; var a=Math.log10(8),b=Math.log10(1000); return 50+(Math.log10(Math.max(d,8))-a)/(b-a)*600; }
+function setPat(i){cur=i;taskIdx=0;buildTasks();$("pw").value=0;draw();
+  Array.prototype.forEach.call($("pat").children,function(b,k){b.classList.toggle("sel",k===i);});}
+function buildTasks(){
+  var p=PAT[cur]; $("story").textContent=p.kind+" - "+p.n+": "+p.story;
+  var h=$("taskrow"); h.innerHTML="";
+  p.tasks.forEach(function(t,i){var b=document.createElement("button");b.textContent="Task: "+t[1];
+    b.className=i===taskIdx?"sel":"";b.onclick=function(){taskIdx=i;buildTasks();$("pw").value=0;draw();};h.appendChild(b);});
+}
+function draw(){
+  var p=PAT[cur], t=task(), P=+$("pw").value*0.25;
+  $("pwv").textContent=(P>0?"+":"")+f2(P)+" D"; $("pwk").textContent=P<0?"(concave)":(P>0?"(convex)":"(no lens)");
+  var obj = t==="dist"?Infinity:25;
+  var v = imgDist(P,t), np=p.np, fp=p.fp, cat=p.kind==="Cataract";
+  var h='';
+  h+='<text x="50" y="22" font-size="14">Distance from the eye (cm, log scale, illustrative spacing)</text>';
+  [10,25,50,100,300,1000].forEach(function(d){h+='<line x1="'+lx(d)+'" y1="95" x2="'+lx(d)+'" y2="108" class="ink" stroke-width="1.5"/><text x="'+(lx(d)-12)+'" y="126" font-size="13">'+d+'</text>';});
+  h+='<text x="684" y="126" font-size="16">&#8734;</text>';
+  h+='<line x1="50" y1="100" x2="705" y2="100" class="ink" stroke-width="2"/>';
+  if(!cat){
+    var x1=lx(np), x2=lx(fp);
+    h+='<rect x="'+x1+'" y="78" width="'+Math.max(2,x2-x1)+'" height="18" style="fill:var(--okbg);stroke:var(--ok)" stroke-width="2" rx="4"/>';
+    h+='<text x="'+x1+'" y="72" font-size="13" style="fill:var(--ok)">clear range: '+np+' cm to '+(isFinite(fp)?fp+' cm':'infinity')+'</text>';
+  }else h+='<text x="50" y="72" font-size="13" style="fill:var(--bad)">cloudy lens: nothing is clear at any distance</text>';
+  // object marker
+  var xo=lx(obj); h+='<circle cx="'+xo+'" cy="146" r="9" style="stroke:var(--ink);fill:var(--card)" stroke-width="3"/><text x="'+Math.min(xo-30,610)+'" y="178" font-size="13">object ('+(isFinite(obj)?obj+' cm':'at infinity')+')</text>';
+  if(v>0 && P!==0){ var xv=lx(v); h+='<polygon points="'+xv+',134 '+(xv-9)+',156 '+(xv+9)+',156" class="facc"/><text x="'+Math.max(10,Math.min(xv-30,640))+'" y="132" font-size="13" style="fill:var(--accent)">image</text>'; }
+  $("stage").innerHTML=h;
+  // calc box
+  var c='';
+  if(P===0) c='No lens: the eye must handle the object at '+(isFinite(obj)?obj+' cm':'infinity')+' on its own.';
+  else{
+    var f=1/P; c='Lens: f = 1/P = '+f2(f*100)+' cm. ';
+    if(v>0) c+='The lens formula 1/v - 1/u = 1/f gives a virtual image '+(isFinite(v)?f2(v)+' cm':'at infinity')+' from the eye (filled triangle).';
+    else c+='The lens makes the rays converge, so there is no virtual image in front of the eye (the problem gets worse).';
+  }
+  $("calc").textContent=c;
+  var vd=$("verdict"), msg='', cls='';
+  if(cat){msg="Cataract is a clouded lens, not a shape problem. No power of spectacle can fix it. Use Refer for surgery.";}
+  else{
+    var seen = (P===0)?obj:v;
+    var clear = seen>0 && seen>=np-0.5 && seen<=fp+0.5;
+    var id=ideal(p,t);
+    if(clear && Math.abs(P-id)<=0.26){ msg="Excellent! "+(P===0?"":"The image falls "+(t==="dist"?"at (or close to) the far point":"at (or close to) the near point")+". ")+"Exact value from the worked method: P = "+f2(id)+" D. "+(solved[cur+"-"+taskIdx]?"":"Patient task solved."); cls="ok"; if(!solved[cur+"-"+taskIdx]){solved[cur+"-"+taskIdx]=true;}}
+    else if(clear){ msg="You can see clearly, but this lens is stronger than needed. The standard prescription is the weakest lens that works: about "+f2(id)+" D."; cls="warn";}
+    else if(seen<0){ msg="Not clear: the convex power makes rays converge. Think about which lens (concave or convex) this defect needs."; cls="no";}
+    else if(seen<np){ msg="Not clear: the image is at "+f2(seen)+" cm, nearer than the near point "+np+" cm. Reduce the power."; cls="no";}
+    else { msg="Not clear: the image is at "+(isFinite(seen)?f2(seen)+" cm":"infinity")+", beyond the far point "+(isFinite(fp)?fp+" cm":"")+". "+(t==="dist"?"Make the lens more concave (more negative).":"Make the lens more convex (more positive)."); cls="no";}
+  }
+  vd.className="info "+cls; vd.textContent=msg;
+  recount();
+}
+function recount(){
+  var n=0; PAT.forEach(function(p,i){ if(p.kind==="Cataract") { if(solved[i+"-0"]) n++; } else { var all=p.tasks.every(function(t,k){return solved[i+"-"+k];}); if(all) n++; } });
+  solvedN=n; $("solved").textContent="Solved "+n+" of 5";
+  Array.prototype.forEach.call($("pat").children,function(b,k){var p=PAT[k]; var d=p.tasks.every(function(t,j){return solved[k+"-"+j];}); b.classList.toggle("done",d);});
+}
+$("pw").addEventListener("input",draw);
+$("rst").onclick=function(){$("pw").value=0;draw();};
+$("surg").onclick=function(){
+  var vd=$("verdict");
+  if(PAT[cur].kind==="Cataract"){solved[cur+"-0"]=true;vd.className="info ok";vd.textContent="Correct. The clouded lens is removed and replaced by an artificial lens in cataract surgery.";recount();}
+  else{vd.className="info no";vd.textContent="Not needed. This eye's lens is clear; its shape or the muscles cause a refractive defect that a lens of the right power corrects.";}
+};
+PAT.forEach(function(p,i){var b=document.createElement("button");b.textContent=p.n+" ("+p.kind+")";b.onclick=function(){setPat(i);};$("pat").appendChild(b);});
+setPat(0);
+quiz([
+ {q:"A student can see clearly only up to 80 cm. Which lens, of what power, corrects distant vision?", opts:["Convex, +1.25 D","Concave, -1.25 D","Concave, -0.80 D","Convex, +0.80 D"], ans:1, why:"The lens must form the image of a far object at 80 cm: f = -0.80 m, P = 1/f = -1.25 D (concave)."},
+ {q:"A person's near point is 1 m. To read at 25 cm she needs a lens of power...", opts:["-3.0 D","+3.0 D","+0.33 D","-0.33 D"], ans:1, why:"u = -25 cm, v = -100 cm gives 1/f = 3/100, so f = +33.3 cm and P = +3.0 D (convex)."},
+ {q:"Why can spectacles not cure a cataract?", opts:["The eyeball is too long","The ciliary muscles are too strong","The lens itself has become cloudy, so it needs surgery","The pupil is too wide"], ans:2, why:"A cataract is a milky lens, not a focusing-shape defect; the clouded lens is replaced in surgery."}
+]);
+
+</script>
+</body>
+</html>

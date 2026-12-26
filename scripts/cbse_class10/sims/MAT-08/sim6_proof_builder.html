@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build and debug a proof</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:6px 0}
+  .pool{display:grid;gap:8px;margin-top:8px}
+  .pool button{text-align:left;font-weight:500;overflow-wrap:anywhere}
+  .proof{margin:10px 0 0;padding:0;list-style:none}
+  .proof li{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:.92rem;overflow-wrap:anywhere}
+  .proof li.good{border-color:var(--ok);background:var(--okbg)}
+  .proof li.bad{border-color:var(--bad);background:var(--badbg)}
+  .proof li small{display:block;color:var(--muted);margin-top:2px}
+  .proof li button{width:100%;text-align:left;background:transparent;border:0;padding:0;min-height:40px;font-weight:500}
+  .msg{margin-top:8px;font-size:.9rem;min-height:2.8em;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  h3{font-size:.85rem;margin:12px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build and debug a proof</h1>
+  <p class="goal" id="goal">Assemble a proof of a trigonometric identity one line at a time, with every line checked numerically, then hunt for the faulty step in a broken proof.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Activity">
+      <button id="mB" class="on">Build the proof</button><button id="mF">Find the faulty step</button>
+    </div>
+    <div class="sl"><label for="av">Test every line at A =</label><input id="av" type="range" min="20" max="70" step="5" value="40"><b class="readout" id="avv">40°</b></div>
+    <p id="stmt" style="font-weight:700;margin:6px 0;overflow-wrap:anywhere" aria-live="polite"></p>
+    <ol class="proof" id="proof"></ol>
+    <h3 id="phead"></h3>
+    <div class="pool" id="pool"></div>
+    <div class="row" style="margin-top:10px"><button id="undo">Undo last line</button><button id="reset">Start again</button><button id="next">Next proof</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Work on one side only: every correct line has the same numerical value as the original left side, shown in each line at your chosen A.</li>
+      <li>A wrong step changes that value, so the number gives you a quick test even before you know the reason.</li>
+      <li>The usual tools: convert to sine and cosine, use the three identities, and take a common denominator or factorise.</li>
+      <li>In the faulty-step activity, the first line whose value differs from the starting line is the one that contains the error.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var mode="B",pi=0,fi=0,built=[],pool=[],solvedF=false;
+function rad(d){return d*Math.PI/180;}
+function s(a){return Math.sin(rad(a));}function c(a){return Math.cos(rad(a));}
+var P=[
+ {stmt:"Prove that (1 + tan²A)(1 - sin A)(1 + sin A) = 1",rhs:1,steps:[
+  {t:"LHS = (1 + tan²A)(1 - sin A)(1 + sin A)",f:function(a){return (1+Math.pow(s(a)/c(a),2))*(1-s(a))*(1+s(a));},w:"Start with the left side only.",start:1},
+  {t:"= (1 + tan²A)(1 - sin²A)",f:function(a){return (1+Math.pow(s(a)/c(a),2))*(1-s(a)*s(a));},w:"(1 - sin A)(1 + sin A) is a difference of squares."},
+  {t:"= sec²A × cos²A",f:function(a){return (1/(c(a)*c(a)))*c(a)*c(a);},w:"Use 1 + tan²A = sec²A and 1 - sin²A = cos²A."},
+  {t:"= (1/cos²A) × cos²A",f:function(a){return (1/(c(a)*c(a)))*c(a)*c(a);},w:"sec A = 1/cos A."},
+  {t:"= 1 = RHS",f:function(a){return 1;},w:"cos²A cancels (cos A is not 0 for an acute angle)."}],
+  bad:[{t:"= (1 + tan²A)(1 + sin²A)",f:function(a){return (1+Math.pow(s(a)/c(a),2))*(1+s(a)*s(a));},w:"(1 - sin A)(1 + sin A) is 1 - sin²A, not 1 + sin²A."},
+       {t:"= sec²A × sin²A",f:function(a){return (1/(c(a)*c(a)))*s(a)*s(a);},w:"1 - sin²A equals cos²A, not sin²A."}]},
+ {stmt:"Prove that sec A (1 - sin A)(sec A + tan A) = 1",rhs:1,steps:[
+  {t:"LHS = sec A (1 - sin A)(sec A + tan A)",f:function(a){return (1/c(a))*(1-s(a))*(1/c(a)+s(a)/c(a));},w:"Start with the left side only.",start:1},
+  {t:"= (1/cos A)(1 - sin A)(1/cos A + sin A/cos A)",f:function(a){return (1/c(a))*(1-s(a))*((1+s(a))/c(a));},w:"Convert everything to sine and cosine."},
+  {t:"= (1 - sin A)(1 + sin A)/cos²A",f:function(a){return (1-s(a))*(1+s(a))/(c(a)*c(a));},w:"Multiply the two cosines in the denominator."},
+  {t:"= (1 - sin²A)/cos²A",f:function(a){return (1-s(a)*s(a))/(c(a)*c(a));},w:"Difference of squares."},
+  {t:"= cos²A/cos²A = 1 = RHS",f:function(a){return 1;},w:"1 - sin²A = cos²A."}],
+  bad:[{t:"= (1 - sin A)(1 + sin A)/cos A",f:function(a){return (1-s(a))*(1+s(a))/c(a);},w:"The two cosines multiply to cos²A, so one cos A is lost here."},
+       {t:"= (1 - sin²A)/sin²A",f:function(a){return (1-s(a)*s(a))/(s(a)*s(a));},w:"The denominator is cos²A, not sin²A."}]},
+ {stmt:"Prove that (cosec A - cot A)² = (1 - cos A)/(1 + cos A)",rhs:null,steps:[
+  {t:"LHS = (cosec A - cot A)²",f:function(a){return Math.pow(1/s(a)-c(a)/s(a),2);},w:"Start with the left side only.",start:1},
+  {t:"= (1/sin A - cos A/sin A)²",f:function(a){return Math.pow(1/s(a)-c(a)/s(a),2);},w:"Convert to sine and cosine."},
+  {t:"= (1 - cos A)²/sin²A",f:function(a){return Math.pow(1-c(a),2)/(s(a)*s(a));},w:"Common denominator, then square top and bottom."},
+  {t:"= (1 - cos A)²/[(1 - cos A)(1 + cos A)]",f:function(a){return Math.pow(1-c(a),2)/((1-c(a))*(1+c(a)));},w:"sin²A = 1 - cos²A = (1 - cos A)(1 + cos A)."},
+  {t:"= (1 - cos A)/(1 + cos A) = RHS",f:function(a){return (1-c(a))/(1+c(a));},w:"Cancel one factor (1 - cos A), which is not 0 for 0 < A < 90."}],
+  bad:[{t:"= (1 - cos A)²/cos²A",f:function(a){return Math.pow(1-c(a),2)/(c(a)*c(a));},w:"The common denominator is sin A, so squared it is sin²A, not cos²A."},
+       {t:"= (1/sin A - cos A)²",f:function(a){return Math.pow(1/s(a)-c(a),2);},w:"cot A = cos A / sin A, so cos A must also be divided by sin A."}]}
+];
+var F=[
+ {stmt:"Simplify (sec²A - 1) cos²A.",bad:3,lines:[
+  {t:"(sec²A - 1) cos²A",f:function(a){return (1/(c(a)*c(a))-1)*c(a)*c(a);}},
+  {t:"= tan²A × cos²A",f:function(a){return Math.pow(s(a)/c(a),2)*c(a)*c(a);}},
+  {t:"= (sin²A/cos²A) × cos²A",f:function(a){return s(a)*s(a);}},
+  {t:"= sin A",f:function(a){return s(a);}}],
+  w:"sin²A means (sin A)². After cancelling cos²A we are left with sin²A, not sin A."},
+ {stmt:"Simplify sin A/(1 + cos A) + (1 + cos A)/sin A.",bad:2,lines:[
+  {t:"sin A/(1 + cos A) + (1 + cos A)/sin A",f:function(a){return s(a)/(1+c(a))+(1+c(a))/s(a);}},
+  {t:"= [sin²A + (1 + cos A)²]/[sin A (1 + cos A)]",f:function(a){return (s(a)*s(a)+Math.pow(1+c(a),2))/(s(a)*(1+c(a)));}},
+  {t:"= [sin²A + 1 + cos²A]/[sin A (1 + cos A)]",f:function(a){return (s(a)*s(a)+1+c(a)*c(a))/(s(a)*(1+c(a)));}},
+  {t:"= 2/[sin A (1 + cos A)]",f:function(a){return 2/(s(a)*(1+c(a)));}}],
+  w:"(1 + cos A)² = 1 + 2 cos A + cos²A. The middle term 2 cos A was left out."},
+ {stmt:"Simplify 1/(1 - sin A).",bad:2,lines:[
+  {t:"1/(1 - sin A)",f:function(a){return 1/(1-s(a));}},
+  {t:"= (1 + sin A)/[(1 - sin A)(1 + sin A)]",f:function(a){return (1+s(a))/((1-s(a))*(1+s(a)));}},
+  {t:"= (1 + sin A)/(1 + sin²A)",f:function(a){return (1+s(a))/(1+s(a)*s(a));}},
+  {t:"= (1 + sin A)/cos²A",f:function(a){return (1+s(a))/(c(a)*c(a));}}],
+  w:"(1 - sin A)(1 + sin A) is a difference of squares, 1 - sin²A, so it must be 1 - sin²A (= cos²A), not 1 + sin²A."},
+ {stmt:"Simplify (1 + cot²A) sin²A.",bad:3,lines:[
+  {t:"(1 + cot²A) sin²A",f:function(a){return (1+Math.pow(c(a)/s(a),2))*s(a)*s(a);}},
+  {t:"= cosec²A × sin²A",f:function(a){return (1/(s(a)*s(a)))*s(a)*s(a);}},
+  {t:"= (1/sin²A) × sin²A",f:function(a){return 1;}},
+  {t:"= 0",f:function(a){return 0;}}],
+  w:"Any non-zero quantity divided by itself is 1, not 0, so the answer is 1."}
+];
+function A(){return +$("av").value;}
+function r4(v){return (Math.round(v*10000)/10000).toString();}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function say(t,k){var m=$("msg");m.textContent=t;m.className="msg "+(k||"");}
+function startB(){
+  var p=P[pi];built=[p.steps[0]];
+  pool=shuffle(p.steps.slice(1).map(function(x,i){return {st:x,idx:i+1,ok:true};}).concat(p.bad.map(function(x){return {st:x,idx:-1,ok:false};})));
+  say("");renderB();
+}
+function renderB(){
+  var p=P[pi],a=A(),h="";
+  $("stmt").textContent=p.stmt;$("avv").textContent=a+"°";
+  built.forEach(function(st,i){h+="<li class='good'>"+st.t+"<small>"+(i===0?"Starting line. ":"")+st.w+" Value at "+a+"°: "+r4(st.f(a))+"</small></li>";});
+  $("proof").innerHTML=h;
+  $("phead").textContent=built.length>=p.steps.length?"Proof complete.":"Pick the next line (some choices are traps):";
+  var ph=$("pool");ph.innerHTML="";
+  if(built.length<p.steps.length)pool.forEach(function(it){
+    var b=document.createElement("button");b.textContent=it.st.t;
+    b.onclick=function(){pickB(it);};ph.appendChild(b);
+  });
+  if(built.length>=p.steps.length)say("The proof is complete. Every line had the same value, "+r4(p.steps[0].f(a))+" at A = "+a+"°, and the last line states the result.","ok");
+}
+function pickB(it){
+  var p=P[pi],a=A(),next=built.length;
+  if(!it.ok){say("Not this one. "+it.st.w+" (Its value at "+a+"° is "+r4(it.st.f(a))+", but the proof value is "+r4(p.steps[0].f(a))+".)","no");return;}
+  if(it.idx!==next){say("That line is true but too early: you must first get to the line before it. Think about what the previous line allows.","no");return;}
+  built.push(it.st);pool=pool.filter(function(x){return x!==it;});say("Good: "+it.st.w,"ok");renderB();
+}
+function startF(){
+  var f=F[fi];solvedF=false;say("Click the first line that contains a mistake.");renderF(false);
+}
+function renderF(test){
+  var f=F[fi],a=A(),h="";
+  $("stmt").textContent=f.stmt+" One line below is faulty.";$("avv").textContent=a+"°";
+  $("phead").textContent="Which line is faulty?";$("pool").innerHTML="";
+  f.lines.forEach(function(l,i){
+    var cls=solvedF?(i===f.bad?"bad":""):"";
+    h+="<li class='"+cls+"'><button data-i='"+i+"' aria-label='Line "+(i+1)+": "+l.t.replace(/'/g,"")+"'>"+(i+1)+".  "+l.t+"</button>"+(test||solvedF?"<small>Value at "+a+"°: "+r4(l.f(a))+(i>0&&Math.abs(l.f(a)-f.lines[0].f(a))>1e-9?"  (differs from line 1)":i>0?"  (same as line 1)":"")+"</small>":"")+"</li>";
+  });
+  $("proof").innerHTML=h;
+  var bs=$("proof").querySelectorAll("button");
+  Array.prototype.forEach.call(bs,function(b){b.onclick=function(){pickF(+b.getAttribute("data-i"));};});
+}
+function pickF(i){
+  var f=F[fi];if(solvedF)return;
+  if(i===0){say("Line 1 is just the expression we start from; it cannot be wrong. Look at the lines that follow.","no");return;}
+  if(i===f.bad){solvedF=true;renderF(true);say("Yes, line "+(i+1)+" is the faulty one. "+f.w+" Its value no longer matches line 1.","ok");}
+  else if(i<f.bad){say("Line "+(i+1)+" is fine: its value matches line 1 at every angle. Keep looking further down.","no");}
+  else{say("The error happened earlier: a line before this one already has a different value from line 1. Test the lines numerically.","no");renderF(true);}
+}
+function render(){if(mode==="B")renderB();else renderF(false);}
+$("av").addEventListener("input",function(){render();});
+$("undo").onclick=function(){if(mode==="B"&&built.length>1){var l=built.pop();pool.push({st:l,idx:P[pi].steps.indexOf(l),ok:true});pool=shuffle(pool);say("");renderB();}};
+$("reset").onclick=function(){if(mode==="B")startB();else startF();};
+$("next").onclick=function(){if(mode==="B"){pi=(pi+1)%P.length;startB();}else{fi=(fi+1)%F.length;startF();}};
+function setMode(m){mode=m;$("mB").className=m==="B"?"on":"";$("mF").className=m==="F"?"on":"";$("undo").style.display=m==="B"?"":"none";if(m==="B")startB();else startF();}
+$("mB").onclick=function(){setMode("B");};$("mF").onclick=function(){setMode("F");};
+setMode("B");
+quiz([
+ {q:"What is the correct way to prove an identity?",opts:["Move terms across the equals sign until both sides match","Work on one side only until it becomes the other side","Substitute one angle and check it","Square both sides at the start"],ans:1,why:"Moving terms across the equals sign assumes the result; a single numerical check proves nothing. Transform one side into the other."},
+ {q:"Which statement is a common mistake?",opts:["sin²A + cos²A = 1","1 + tan²A = sec²A","sin(A + B) = sin A + sin B","(sec A - tan A)(sec A + tan A) = 1"],ans:2,why:"sin(A + B) is not sin A + sin B; for A = B = 30°, sin 60° = 0.866 but sin 30° + sin 30° = 1."},
+ {q:"In sin A/(1 + cos A) + (1 + cos A)/sin A, what is the best first move?",opts:["Cancel sin A top and bottom","Take a common denominator sin A(1 + cos A)","Replace sin A by 1","Square both terms"],ans:1,why:"The two terms have different denominators, so combine them over sin A (1 + cos A); you cannot cancel sin A across a sum."}
+]);
+</script>
+</body>
+</html>

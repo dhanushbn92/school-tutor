@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where is the water?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .cell{fill:var(--line)}
+  .cell.f{fill:var(--accent)}
+  .sl{margin:6px 0}
+  .lvl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.88rem}
+  .lvl .b{height:20px;background:var(--accent);border-radius:4px}
+  .lvl .b.dim{background:var(--muted)}
+  table.t{border-collapse:collapse;width:100%;font-size:.85rem}
+  table.t td,table.t th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Where is the water?</h1>
+  <p class="goal" id="goal">Switch between three views to see how little of the world's water is fresh, how rain falls unevenly over India, and why one place can flood in July and run dry in April.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose a view" id="views">
+      <button data-v="w" aria-pressed="true">World's water</button><button data-v="r" aria-pressed="false">Rain over India</button><button data-v="m" aria-pressed="false">Through the year</button>
+    </div>
+    <div id="vw">
+      <p class="goal" style="margin-bottom:4px">Each square is the same share of all water on Earth: 200 squares in all.</p>
+      <svg id="grid" class="stage" viewBox="0 0 600 190" role="img" aria-label="200 squares; 5 are fresh water"></svg>
+      <div>Fresh water: <span class="readout" id="fr">5</span> of 200 squares = <span class="readout" id="frp">2.5</span> per cent. Salty ocean water: <span class="readout" id="sl">195</span> squares.</div>
+      <div class="row" style="margin-top:8px"><button id="zoom" aria-pressed="false">Zoom into the fresh water</button></div>
+      <div id="zm" style="display:none;margin-top:8px"><div style="font-size:.88rem">Where the fresh water is (order of size only, bars not to scale):</div>
+        <div class="lvl"><div class="b" style="width:80%"></div>Locked as ice: Antarctica, Greenland, mountain glaciers</div>
+        <div class="lvl"><div class="b dim" style="width:45%"></div>Underground as groundwater</div>
+        <div class="lvl"><div class="b" style="width:6%"></div>Rivers, lakes and soil moisture: the surface water we mainly use, with groundwater</div></div>
+    </div>
+    <div id="vr" style="display:none">
+      <p class="goal" style="margin-bottom:4px">India receives about 4 per cent of the world's precipitation. Show regions by how much rain they get. Index values (1 to 5) are illustrative.</p>
+      <div class="seg" role="group" aria-label="Rain filter" id="rf"><button data-f="all" aria-pressed="true">All regions</button><button data-f="h" aria-pressed="false">Heavy rain</button><button data-f="l" aria-pressed="false">Low rain</button></div>
+      <svg id="rb" class="stage" viewBox="0 0 600 260" role="img" aria-label="Bars of illustrative rainfall index for regions of India"></svg>
+      <div id="rt" class="fb"></div>
+    </div>
+    <div id="vm" style="display:none">
+      <p class="goal" style="margin-bottom:4px">An imaginary monsoon place. Bars are monthly rain (illustrative units). The red line is the water the people need each month. Without storage, rain that is not used runs off.</p>
+      <div class="sl"><label for="dm">Water needed each month (illustrative units): <span class="readout" id="dmv">30</span></label><input id="dm" type="range" min="10" max="120" value="30"></div>
+      <div class="sl"><label for="st">Share of surplus monsoon water stored: <span class="readout" id="stv">0</span>%</label><input id="st" type="range" min="0" max="100" value="0"></div>
+      <svg id="mc" class="stage" viewBox="0 0 600 270" role="img" aria-label="Monthly rain bars and a demand line"></svg>
+      <div>Months short of water: <span class="readout" id="sm">0</span> of 12. <span id="sl2"></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only 5 of the 200 squares are fresh water, and most of that is ice or underground: the usable surface water is a sliver.</li>
+      <li>Heavy and low rain regions sit side by side in India, so a national average hides local shortage.</li>
+      <li>Raise storage to 100%: months with no rain stop being short. Rain is the same, management changed.</li>
+      <li>Even a place with a lot of rain can be short in the dry months if the rain runs off and is not stored.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var NS="http://www.w3.org/2000/svg";
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function setView(v){["w","r","m"].forEach(function(k){$("v"+k).style.display=k===v?"block":"none";});
+ Array.prototype.forEach.call($("views").children,function(b){b.setAttribute("aria-pressed",b.dataset.v===v);});}
+Array.prototype.forEach.call($("views").children,function(b){b.onclick=function(){setView(b.dataset.v);};});
+/* view 1 */
+var total=200,fresh=Math.round(total*0.025),g=$("grid");
+for(var i=0;i<total;i++){var c=i%20,r=Math.floor(i/20);mk("rect",{x:c*30+3,y:r*19+2,width:26,height:15,rx:3,class:"cell"+(i<fresh?" f":"")},g);}
+$("fr").textContent=fresh;$("sl").textContent=total-fresh;$("frp").textContent=(fresh/total*100).toFixed(1);
+$("zoom").onclick=function(){var on=$("zm").style.display==="none";$("zm").style.display=on?"block":"none";$("zoom").setAttribute("aria-pressed",on);};
+/* view 2 */
+var RG=[["Western Ghats",5,"h"],["North-east",5,"h"],["Himalayan foothills",4,"h"],["Rajasthan",1,"l"],["Parts of Gujarat",1.5,"l"],["Deccan interior",2,"l"]];
+var rfil="all";
+function rdraw(){var s=$("rb");s.innerHTML="";RG.forEach(function(x,i){var y=14+i*40,show=rfil==="all"||rfil===x[2];
+ mk("text",{x:6,y:y+20,fill:"var(--ink)","font-size":16,opacity:show?1:.3},s).textContent=x[0];
+ var w=x[1]/5*340;mk("rect",{x:190,y:y,width:w,height:28,rx:5,fill:x[2]==="h"?"var(--accent)":"var(--warn)",opacity:show?1:.2},s);
+ mk("text",{x:190+w+8,y:y+20,fill:"var(--ink)","font-size":15,opacity:show?1:.3},s).textContent=(x[2]==="h"?"heavy":"low")+" ("+x[1]+")";});
+ $("rt").textContent=rfil==="h"?"Heavy: Western Ghats, the north-east and the Himalayan foothills.":(rfil==="l"?"Low: Rajasthan, parts of Gujarat and the Deccan interior.":"Rain is unevenly distributed. Index in brackets is illustrative.");}
+Array.prototype.forEach.call($("rf").children,function(b){b.onclick=function(){rfil=b.dataset.f;Array.prototype.forEach.call($("rf").children,function(x){x.setAttribute("aria-pressed",x.dataset.f===rfil);});rdraw();};});
+rdraw();
+/* view 3 */
+var MN=["J","F","M","A","M","J","J","A","S","O","N","D"],RAIN=[5,5,5,10,25,150,300,280,180,40,10,5],SC=1/2;
+function mdraw(){var D=+$("dm").value,f=+$("st").value/100;$("dmv").textContent=D;$("stv").textContent=Math.round(f*100);
+ var pool=0,res=[];for(var y=0;y<3;y++){for(var m=0;m<12;m++){var inflow=RAIN[m]*SC+pool;var used=Math.min(D,inflow);var left=inflow-used;pool=left*f;res[m]={used:used,short:used<D-1e-9};}}
+ var s=$("mc");s.innerHTML="";var short=0;
+ for(var m=0;m<12;m++){var x=34+m*46,h=RAIN[m]*SC/150*190;
+  mk("rect",{x:x,y:220-h,width:34,height:h,fill:"var(--accent)"},s);
+  mk("text",{x:x+17,y:240,fill:"var(--ink)","font-size":15,"text-anchor":"middle"},s).textContent=MN[m];
+  if(res[m].short){short++;mk("text",{x:x+17,y:260,fill:"var(--bad)","font-size":14,"font-weight":700,"text-anchor":"middle"},s).textContent="short";}}
+ var dy=220-D/150*190;mk("line",{x1:30,x2:590,y1:dy,y2:dy,stroke:"var(--bad)","stroke-width":3,"stroke-dasharray":"8 4"},s);
+ $("sm").textContent=short;$("sl2").textContent=short===0?"Every month is covered.":(f===0?"Rain falls mostly in a few monsoon months; the rest of the year the need goes unmet.":"Stored monsoon water covers some dry months.");}
+["dm","st"].forEach(function(i){$(i).addEventListener("input",mdraw);});mdraw();
+quiz([
+ {q:"About what share of the world's water is fresh?", opts:["About 2.5 per cent","About 25 per cent","About 75 per cent","About 97.5 per cent"], ans:0, why:"Almost all water is salty ocean water; only about 2.5 per cent is fresh, and much of that is ice or groundwater."},
+ {q:"Which of these gets low rainfall in India?", opts:["Western Ghats","North-east","Himalayan foothills","Rajasthan"], ans:3, why:"Rajasthan, parts of Gujarat and the Deccan interior are low-rain regions; the others get heavy rain."},
+ {q:"Why can a rainy region such as Cherrapunji still face a shortage in dry months?", opts:["Rain is salty","The rain runs off and is not stored","It never rains","People do not drink water"], ans:1, why:"Scarcity is not only low rainfall; rain that is not stored is gone by the dry months."}
+]);
+</script>
+</body>
+</html>

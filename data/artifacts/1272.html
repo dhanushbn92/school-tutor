@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw from the bag</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .seg button{margin:0 6px 6px 0} .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:4px;border:2px solid var(--ink);vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Draw from the bag</h1>
+  <p class="goal" id="goal">Draw balls again and again from a bag and watch the experimental probability settle towards the theoretical probability m / n.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="nr">Red <input id="nr" type="number" min="0" max="20" value="4" aria-label="Number of red balls"></label>
+      <label for="nb">Blue <input id="nb" type="number" min="0" max="20" value="3" aria-label="Number of blue balls"></label>
+      <label for="ng">Green <input id="ng" type="number" min="0" max="20" value="5" aria-label="Number of green balls"></label>
+    </div>
+    <p class="note" id="bagnote"></p>
+    <svg id="bag" class="stage" viewBox="0 0 600 60" role="img" aria-label="The balls in the bag"></svg>
+    <div class="seg" role="group" aria-label="Event to track" id="evs"></div>
+    <div class="row"><button id="d1">Draw 1</button><button id="d10">Draw 10</button><button id="d100" class="primary">Draw 100</button><button id="d1000">Draw 1000</button><button id="rst">Reset</button>
+      <label for="seed">Seed <input id="seed" type="number" value="7" min="1" max="9999" aria-label="Random seed"></label></div>
+    <div class="box" id="tally" aria-live="polite"></div>
+    <svg id="plot" class="stage" viewBox="0 0 600 220" role="img" aria-label="Line chart of the experimental probability against the number of draws"></svg>
+    <p class="note">Each draw puts the ball back (drawn from a well-shuffled bag). The same seed gives the same sequence of draws, so you can repeat an experiment.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>After few draws the experimental fraction jumps around; after hundreds it hugs the dashed line that shows m / n.</li>
+      <li>Change the numbers of balls: the dashed line moves to the new theoretical probability, but the random draws never "owe" you a particular result.</li>
+      <li>With a different seed the early wobble is different but the long-run value is the same.</li>
+      <li>Theoretical probability is found by counting favourable and total outcomes, before any draw is made.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var COL=["#dc2626","#2563eb","#16a34a"], NAMES=["red","blue","green"], ev=0;
+var rnd=null, counts=[0,0,0], hist=[], total=0, seq=[];
+function bag(){var a=[+$("nr").value,+$("nb").value,+$("ng").value].map(function(v){v=Math.floor(v);return (isNaN(v)||v<0)?0:Math.min(20,v);});return a;}
+function setup(){counts=[0,0,0];hist=[];seq=[];total=0;rnd=mkr(+$("seed").value||1);show();}
+function theory(){var b=bag(),n=b[0]+b[1]+b[2],m=(ev<3)?b[ev]:(ev===3?b[0]+b[1]:b[0]+b[2]);return {m:m,n:n};}
+var EV=["red","blue","green","not green","not blue"];
+function show(){
+  var b=bag(),t=theory(),g="",x=14;
+  b.forEach(function(c,i){for(var j=0;j<c;j++){g+='<circle cx="'+(x)+'" cy="30" r="10" fill="'+COL[i]+'" stroke="#14202e" stroke-width="'+(i===1?3:1)+'"/>'+(i===2?'<path d="M'+(x-5)+' 30 L'+(x+5)+' 30" stroke="#fff" stroke-width="2"/>':'')+(i===1?'':'');x+=23;}});
+  $("bag").innerHTML=g;
+  $("bagnote").textContent="Bag: "+b[0]+" red, "+b[1]+" blue, "+b[2]+" green = "+t.n+" balls (identical in size, drawn at random). Red balls plain, blue thick outline, green striped.";
+  var h="Draws so far: <b>"+total+"</b>. ";
+  h+=NAMES.map(function(nm,i){return nm+" "+counts[i];}).join(", ")+".<br>";
+  var hits=(ev<3)?counts[ev]:(ev===3?counts[0]+counts[1]:counts[0]+counts[2]);
+  h+="Event: <b>"+EV[ev]+"</b>. Theoretical P = "+t.m+" / "+t.n+" = <b>"+(t.n?frac(t.m,t.n):"-")+"</b> = "+(t.n?(t.m/t.n).toFixed(3):"-")+".<br>";
+  h+="Experimental P = "+hits+" / "+total+" = <b>"+(total?(hits/total).toFixed(3):"-")+"</b>"+(total&&t.n?" (difference "+Math.abs(hits/total-t.m/t.n).toFixed(3)+")":"");
+  $("tally").innerHTML=h;
+  plot(t);
+}
+function plot(t){
+  var W=600,H=220,L=40,B=26,T=10,R=10,N=Math.max(hist.length,10), g="";
+  for(var i=0;i<=4;i++){var y=T+(H-B-T)*(1-i/4);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".15"/><text x="'+(L-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="currentColor">'+(i/4).toFixed(2)+'</text>';}
+  if(t.n){var yt=T+(H-B-T)*(1-t.m/t.n);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yt+'" y2="'+yt+'" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(yt-5)+'" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">theory '+frac(t.m,t.n)+'</text>';}
+  if(hist.length){var step=Math.max(1,Math.floor(hist.length/300)),pts=[];
+    for(var k=0;k<hist.length;k+=step)pts.push((L+(W-L-R)*(k+1)/N).toFixed(1)+","+(T+(H-B-T)*(1-hist[k])).toFixed(1));
+    g+='<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="'+pts.join(" ")+'"/>';}
+  g+='<text x="'+(W/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12" fill="currentColor">number of draws (1 to '+N+')</text>';
+  $("plot").innerHTML=g;
+}
+function draw(k){
+  var b=bag(),n=b[0]+b[1]+b[2]; if(!n){$("tally").textContent="Put at least one ball in the bag.";return;}
+  for(var i=0;i<k;i++){var r=Math.floor(rnd()*n),c=0;while(r>=b[c]){r-=b[c];c++;}counts[c]++;total++;seq.push(c);}
+  rehist(); show();
+}
+var sb=$("evs"); EV.forEach(function(nm,i){var b=document.createElement("button");b.textContent="Track: "+nm;b.setAttribute("aria-pressed",String(i===0));b.onclick=function(){ev=i;Array.prototype.forEach.call(sb.children,function(q,j){q.setAttribute("aria-pressed",String(j===i));});rehist();show();};sb.appendChild(b);});
+function rehist(){hist=[];var h=0;seq.forEach(function(c,i){if(ev<3?c===ev:(ev===3?c!==2:c!==1))h++;hist.push(h/(i+1));});}
+["nr","nb","ng","seed"].forEach(function(id){$(id).addEventListener("change",setup);});
+$("d1").onclick=function(){draw(1);}; $("d10").onclick=function(){draw(10);}; $("d100").onclick=function(){draw(100);}; $("d1000").onclick=function(){draw(1000);};
+$("rst").onclick=setup;
+setup();
+quiz([
+ {q:"A bag has 4 red, 3 blue and 5 green identical balls. P(blue) is:",opts:["1/3","3/12 = 1/4","3/4","1/12"],ans:1,why:"m = 3 favourable balls out of n = 12, and 3/12 simplifies to 1/4."},
+ {q:"You draw 10 times and get red 6 times. What does that say about the theoretical P(red)?",opts:["It becomes 6/10","Nothing: the theoretical probability depends only on the bag, here 4/12","It becomes 1/2","It must be 0.6 from now on"],ans:1,why:"Experimental probability varies with the draws; theoretical probability is fixed by counting favourable and total outcomes."},
+ {q:"Why is the theoretical formula m / n valid for this bag?",opts:["Because the bag is red","Because the balls are identical in feel, so every ball is equally likely to be drawn","Because there are 3 colours","Because we draw 1000 times"],ans:1,why:"The classical definition needs equally likely outcomes; identical balls drawn at random give that."}
+]);
+
+</script>
+</body>
+</html>

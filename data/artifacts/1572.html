@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द-शिल्प की चुनौती</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;min-width:26px;text-align:center;border-radius:99px;padding:0 8px;font-size:.78rem;font-weight:700;background:var(--accent);color:var(--accent-ink);margin-right:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .stack{display:grid;gap:6px}
+  .stack button{text-align:left;font-weight:500}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button.done{background:var(--okbg);border-color:var(--ok)}
+  button.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .tag{font-size:.78rem;color:var(--muted)}
+.big{font-size:1.6rem;font-weight:700;text-align:center;padding:10px}</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">शब्द-शिल्प की चुनौती</h1>
+<p class="goal" id="goal">पाठ के शब्दों का स्रोत, समास और प्रतीक पहचानकर 8 में से कम से कम 6 अंक बनाइए और व्यक्तिचित्र की भाषा-शैली समझिए।</p>
+<div class="card"><h2>करके देखिए</h2>
+<div class="row"><span class="readout" id="sco"></span><span class="readout" id="liv"></span><span class="readout" id="rnd"></span></div>
+<div class="card" style="margin:8px 0"><div class="big" id="w"></div><p id="q" style="text-align:center;margin:0 0 8px"></p><div class="stack" id="op" role="group" aria-label="विकल्प"></div></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="row"><button class="primary" id="nx" disabled>अगला ▶</button><button id="rs">नया खेल</button></div>
+</div>
+<div class="card"><h2>ध्यान दीजिए</h2><ul class="notice"><li>हर सही उत्तर पर एक अंक मिलता है और गलत पर एक जीवन जाता है; तीन जीवन खत्म होते ही खेल रुक जाता है।</li><li>एक ही पाठ में तत्सम और उर्दू-फ़ारसी शब्द साथ चलते हैं: 'साधना' और 'इबादत' दोनों अपनी जगह स्वाभाविक हैं।</li><li>'आरोह-अवरोह' में दोनों शब्द बराबर हैं (द्वंद्व), जबकि 'नौबतखाना' में नौबत बजने का स्थान बताया गया है।</li><li>प्रतीक के प्रश्न दिखाते हैं कि शहनाई, गंगा और सुर पाठ में गहरा अर्थ उठाते हैं।</li></ul></div>
+<div class="card"><h2>खुद को परखिए</h2><div id="quiz"></div><p class="fb" id="score" aria-live="polite"></p></div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* Check yourself quiz */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var Q=[
+ {w:"इबादत",q:"यह शब्द किस स्रोत का है?",o:["तत्सम (संस्कृत)","उर्दू-फ़ारसी (अरबी-फ़ारसी)","देशज"],a:1,x:"इबादत, नमाज़, तहज़ीब, दुआ जैसे शब्द अरबी-फ़ारसी मूल के हैं, जिन्हें हिंदी ने अपना लिया है।"},
+ {w:"साधना",q:"यह शब्द किस स्रोत का है?",o:["तत्सम (संस्कृत)","उर्दू-फ़ारसी","अंग्रेज़ी"],a:0,x:"'अवसर', 'संगीत', 'साधना' पाठ के तत्सम शब्दों के उदाहरण हैं।"},
+ {w:"तहज़ीब",q:"यह शब्द किस स्रोत का है?",o:["तत्सम","उर्दू-फ़ारसी (अरबी-फ़ारसी)","अंग्रेज़ी"],a:1,x:"तहज़ीब अरबी-फ़ारसी मूल का शब्द है, और पाठ में तत्सम शब्दों के साथ सहज चलता है।"},
+ {w:"आरोह-अवरोह",q:"इसमें कौन-सा समास है?",o:["तत्पुरुष","द्वंद्व","बहुव्रीहि"],a:1,x:"दोनों पद विलोम और बराबर हैं, इसलिए द्वंद्व समास।"},
+ {w:"नौबतखाना",q:"'नौबत' + 'खाना' (स्थान) से बना यह शब्द पाठ में किस समास का माना गया है?",o:["तत्पुरुष (नौबत बजने का स्थान)","द्वंद्व","अव्ययीभाव"],a:0,x:"'खाना' स्थान का बोध कराता है, जैसे डाकखाना; पाठ इसे तत्पुरुष मानता है।"},
+ {w:"शहनाई",q:"पाठ में शहनाई किसका प्रतीक है?",o:["शोक का","मंगल का","युद्ध का"],a:1,x:"शहनाई मंगल का, गंगा निरंतरता और पवित्रता का, और सुर सच्चाई का प्रतीक है।"},
+ {w:"गंगा",q:"पाठ में गंगा किसका प्रतीक है?",o:["निरंतरता और पवित्रता का","दिखावे का","भय का"],a:0,x:"गंगा निरंतरता और पवित्रता का प्रतीक है, इसीलिए खाँ साहब ने उसे माँ माना।"},
+ {w:"गंगा-जमुनी",q:"यहाँ यह शब्द किस अर्थ में आया है (लक्षणा)?",o:["दो नदियों का संगम","हिंदू-मुस्लिम मिली-जुली संस्कृति","काशी का मौसम"],a:1,x:"नदियों का नाम लेकर साझा संस्कृति का अर्थ दिया गया है, इसलिए लाक्षणिक प्रयोग है।"}
+];
+var i=0, sc=0, lv=3, lk=false;
+function head(){
+  $("sco").textContent="अंक: "+sc; var h=""; for(var j=0;j<lv;j++)h+="♥";
+  $("liv").textContent="जीवन: "+(h||"0"); $("rnd").textContent="प्रश्न "+Math.min(i+1,Q.length)+" / "+Q.length;
+}
+function show(){
+  if(i>=Q.length||lv<=0){
+    $("w").textContent=sc>=6?"जीत गए!":"खेल पूरा";
+    $("q").textContent="आपके अंक: "+sc+" / "+Q.length+(sc>=6?"। आपने व्यक्तिचित्र की शब्द-संपदा और शिल्प अच्छे से पहचाना।":"। जीत के लिए 6 अंक चाहिए थे; 'नया खेल' दबाकर फिर कोशिश कीजिए।");
+    $("op").innerHTML=""; $("nx").disabled=true; $("msg").textContent=""; head(); return; }
+  var c=Q[i]; $("w").textContent=c.w; $("q").textContent=c.q; var o=$("op"); o.innerHTML=""; lk=false; $("nx").disabled=true; $("msg").textContent=""; head();
+  c.o.forEach(function(t,k){var b=document.createElement("button"); b.textContent=t; b.onclick=function(){
+    if(lk)return; lk=true;
+    if(k===c.a){b.classList.add("done");sc++;$("msg").textContent="सही। "+c.x;}
+    else{b.classList.add("bad");o.children[c.a].classList.add("done");lv--;$("msg").textContent="ठीक नहीं। "+c.x;}
+    i++; head(); $("nx").disabled=false; $("nx").textContent=(i>=Q.length||lv<=0)?"परिणाम देखिए":"अगला ▶";
+  }; o.appendChild(b);});
+}
+$("nx").onclick=function(){show();};
+$("rs").onclick=function(){i=0;sc=0;lv=3;$("nx").textContent="अगला ▶";show();};
+show();
+
+quiz([{"q": "'नमाज़', 'दुआ' और 'उस्ताद' किस स्रोत के शब्द हैं?", "opts": ["तत्सम", "उर्दू-फ़ारसी (अरबी-फ़ारसी)", "देशज", "अंग्रेज़ी"], "ans": 1, "why": "ये अरबी-फ़ारसी मूल के हैं, जिन्हें हिंदी ने अपना लिया है।"}, {"q": "वर्तमान से अतीत में जाना और फिर लौटना इस पाठ को क्या देता है?", "opts": ["नीरसता", "कहानी जैसी रोचकता", "कठिनाई", "तथ्यों की कमी"], "ans": 1, "why": "काल की आवाजाही से व्यक्तिचित्र में कहानी जैसा रस आता है।"}, {"q": "'आरोह-अवरोह' में कौन-सा समास है?", "opts": ["तत्पुरुष", "कर्मधारय", "द्वंद्व", "द्विगु"], "ans": 2, "why": "दोनों पद विलोम और समान महत्त्व के हैं, इसलिए द्वंद्व समास।"}]);
+</script>
+</body>
+</html>

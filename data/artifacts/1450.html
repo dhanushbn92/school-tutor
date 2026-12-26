@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>छाया को छूने का प्रयोग</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">छाया को छूने का प्रयोग</h1>
+  <p class="goal" id="goal">कोशिश के पैमाने को बदलकर देखिए कि स्मृति की छाया पकड़ने से दुख कैसे बढ़कर दूना हो जाता है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <label for="ef">स्मृति की छाया को पकड़ने की कोशिश: <span class="readout" id="efv">0</span>%</label>
+    <input id="ef" type="range" min="0" max="100" step="1" value="0" aria-label="स्मृति को पकड़ने की कोशिश (प्रतिशत)">
+    <svg id="svg" class="stage" viewBox="0 0 640 220" role="img" aria-label="हाथ बढ़ाने पर छाया उतनी ही आगे खिसकती है"></svg>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px">
+      <div><label>मन का दुख (चित्रात्मक अंक): <b class="readout" id="dk"></b></label><div class="bar"><i id="dkb"></i></div></div>
+      <div><label>वर्तमान का सुख (चित्रात्मक अंक): <b class="readout" id="sk"></b></label><div class="bar"><i id="skb"></i></div></div></div>
+    <p style="margin:6px 0">हाथ और छाया के बीच की दूरी: <b class="readout" id="gap"></b> &nbsp; दुख = आरंभिक दुख का <b class="readout" id="mult"></b> गुना</p>
+    <div class="row"><button id="z">कोशिश छोड़ें (०%)</button><button id="f">पूरी कोशिश (१००%)</button></div>
+    <div class="note" id="msg" aria-live="polite"></div>
+    <p style="font-size:.8rem;color:var(--muted);margin:4px 0">अंक चित्रात्मक (illustrative) हैं: आरंभिक दुख ३०, वर्तमान सुख ७०। सूत्र: दुख = ३० × (१ + कोशिश/१००)।</p>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>स्लाइडर बढ़ाने पर हाथ आगे जाता है, पर छाया भी उतनी ही आगे खिसक जाती है।</li>
+      <li>कोशिश १०० पर दुख का गुणक २.०० हो जाता है: यही ‘दुख दूना’ है।</li>
+      <li>कोशिश बढ़ने से वर्तमान का सुख घटता है, क्योंकि मन अतीत में उलझता है।</li>
+      <li>कोशिश ० पर यादें केवल यादें रहती हैं: कवि यादों को बुरा नहीं कहता, उनमें खो जाने से सावधान करता है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var D0=30, S0=70;
+function draw(){
+  var e=+$("ef").value; $("efv").textContent=e;
+  var dk=D0*(1+e/100), sk=S0*(1-e/200), mult=1+e/100;
+  var hand=130+e*3.2, gapv=60, shadow=hand+gapv;
+  var g='<rect width="640" height="220" fill="#fdf6e8"/><path d="M0 190 H640" stroke="#444" stroke-width="2"/>';
+  g+='<rect x="40" y="90" width="44" height="100" rx="10" fill="#5b8def" stroke="#222" stroke-width="2"/><circle cx="62" cy="68" r="22" fill="#f5c9a0" stroke="#222" stroke-width="2.5"/>';
+  g+='<path d="M84 120 L'+hand+' 120" stroke="#f5c9a0" stroke-width="12" stroke-linecap="round"/><circle cx="'+hand+'" cy="120" r="9" fill="#f5c9a0" stroke="#222" stroke-width="2"/>';
+  g+='<ellipse cx="'+(shadow+30)+'" cy="176" rx="46" ry="12" fill="#222" opacity="'+(0.35+0.4*(1-e/100))+'"/><text x="'+(shadow+30)+'" y="205" text-anchor="middle" font-size="15" fill="#222">छाया (मधुर स्मृति)</text>';
+  g+='<line x1="'+(hand+10)+'" y1="150" x2="'+shadow+'" y2="150" stroke="#b42318" stroke-width="2" stroke-dasharray="5 4"/>';
+  g+='<text x="'+((hand+shadow)/2+5)+'" y="142" text-anchor="middle" font-size="14" fill="#b42318">दूरी '+gapv+'</text>';
+  if(e>=70) g+='<text x="62" y="40" text-anchor="middle" font-size="22">😟</text>';
+  $("svg").innerHTML=g;
+  $("dk").textContent=dk.toFixed(0); $("dkb").style.width=Math.min(100,dk)+"%";
+  $("sk").textContent=sk.toFixed(0); $("skb").style.width=sk+"%";
+  $("gap").textContent=gapv+" (हर बार वही)"; $("mult").textContent=mult.toFixed(2);
+  var m=$("msg");
+  if(e===0){m.className="note"; m.textContent="आप यादों को केवल देख रहे हैं: दुख आरंभिक स्तर पर है और वर्तमान का सुख पूरा है।";}
+  else if(e<100){m.className="note"; m.textContent="जितना हाथ बढ़ाया, छाया उतनी ही आगे खिसक गई, पकड़ में कुछ नहीं आया; पर दुख "+mult.toFixed(2)+" गुना हो गया।";}
+  else {m.className="note bad"; m.textContent="पूरी कोशिश पर दुख ठीक दो गुना (दूना) हो गया और वर्तमान का सुख घट गया: कवि की चेतावनी ‘छाया मत छूना मन, होगा दुख दूना’।";}
+}
+$("ef").addEventListener("input",draw);
+$("z").onclick=function(){$("ef").value=0;draw();};
+$("f").onclick=function(){$("ef").value=100;draw();};
+draw();
+
+quiz([{q: "कविता में ‘छाया’ किसका प्रतीक है?", opts: ["धूप का", "बीते सुखों की स्मृति और भ्रम का", "पेड़ की शीतलता का", "भविष्य की योजना का"], ans: 1, why: "छाया वास्तविक वस्तु नहीं, आभास है; इसलिए वह बीते सुखों की यादों और भ्रम का प्रतीक है।"}, {q: "खेल में कोशिश १००% करने पर दुख कितना हुआ?", opts: ["आधा", "उतना ही", "दो गुना (दूना)", "शून्य"], ans: 2, why: "सूत्र 30 × (1 + 100/100) = 60, यानी आरंभिक दुख का दूना; यही टेक का भाव है।"}, {q: "हाथ बढ़ाने पर छाया के साथ क्या हुआ?", opts: ["वह हाथ में आ गई", "वह उतनी ही आगे खिसकती रही, हाथ में नहीं आई", "वह गायब हो गई", "वह बड़ी हो गई"], ans: 1, why: "छाया को छूने की कोशिश में हाथ कुछ नहीं आता; दूरी बनी रहती है, केवल बेचैनी बढ़ती है।"}]);
+</script>
+</body>
+</html>

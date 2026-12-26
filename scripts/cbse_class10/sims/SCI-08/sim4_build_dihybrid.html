@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the dihybrid Punnett square</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .gtog{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .gtog button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;min-height:2.6em;margin:6px 0}
+  table.dg{border-collapse:collapse;width:100%;table-layout:fixed;margin:8px 0}
+  table.dg th,table.dg td{border:1px solid var(--line);padding:2px;text-align:center}
+  table.dg th{font-size:.85rem;background:var(--bg)}
+  table.dg td button{width:100%;min-height:44px;padding:2px;font-size:.78rem;line-height:1.15;border-radius:6px}
+  .p-RY{background:#fde68a!important;border-color:#b45309!important;color:#14202e!important}
+  .p-Ry{background:#bbf7d0!important;border-color:#16803c!important;color:#14202e!important}
+  .p-rY{background:#fed7aa!important;border-color:#c2410c!important;color:#14202e!important}
+  .p-ry{background:#bfdbfe!important;border-color:#2563eb!important;color:#14202e!important}
+  .tally{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:.88rem;margin:6px 0}
+  @media(min-width:640px){.tally{grid-template-columns:repeat(4,1fr)}}
+  .tally div{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .locked{opacity:.5;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the dihybrid Punnett square</h1>
+  <p class="goal" id="goal">Pick the four gametes of an RrYy plant, build the 16-box Punnett square and discover the 9:3:3:1 ratio and the new combinations of traits.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0"><b>Step 1.</b> The F1 plant is RrYy (round, yellow). Which gametes can it make? Select all that apply, then check.</p>
+    <div class="gtog" id="gtog"></div>
+    <div class="row"><button class="primary" id="chk">Check gametes</button><button id="rst">Reset all</button></div>
+    <div class="msg" id="m1" aria-live="polite">Remember: a gamete gets only one allele of each pair.</div>
+    <div id="s2" class="locked">
+      <p style="margin:10px 0 0"><b>Step 2.</b> Select each box to combine the male gamete (top) with the female gamete (side). Colour and the letters show the look of the seed.</p>
+      <table class="dg" id="grid" aria-label="Dihybrid Punnett square"></table>
+      <div class="row"><button id="fill">Fill all 16</button><span class="readout" id="cnt">0 of 16 filled</span></div>
+      <div class="tally" id="tally"></div>
+      <div class="msg" id="m2" aria-live="polite"></div>
+    </div>
+    <div id="s3" class="locked">
+      <p style="margin:10px 0 0"><b>Step 3.</b> Scale it up: how many F2 seeds? <span class="readout" id="nv">1600</span></p>
+      <input id="n" type="range" min="16" max="3200" step="16" value="1600" aria-label="Total number of F2 seeds">
+      <div class="msg" id="m3" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Only four gamete types are possible, RY, Ry, rY and ry, because R and r separate from each other and Y and y separate independently.</li><li>The 16 boxes give nine genotypes but only four looks, in the ratio 9 : 3 : 3 : 1.</li><li>Round green and wrinkled yellow (marked as new) were in neither parent: shape and colour are inherited independently.</li><li>Taking one trait alone, round : wrinkled = 12 : 4 = 3 : 1, the same as the monohybrid ratio.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var G=["RY","Ry","rY","ry"], OPT=["RY","Ry","rY","ry","Rr","Yy","RR","RrYy"], sel={}, done1=false, filled={};
+var PH={RY:"Round yellow",Ry:"Round green",rY:"Wrinkled yellow",ry:"Wrinkled green"};
+var NEWC={Ry:true,rY:true};
+function buildOpts(){var h=$("gtog");h.innerHTML="";OPT.forEach(function(o){var b=document.createElement("button");b.textContent=o;b.setAttribute("aria-pressed",sel[o]?"true":"false");
+  b.onclick=function(){if(done1)return;sel[o]=!sel[o];b.setAttribute("aria-pressed",sel[o]?"true":"false");};h.appendChild(b);});}
+function genotype(m,f){var a=[m[0],f[0]].sort().join(""),c=[m[1],f[1]].sort().join("");return a+c;} /* "R"<"r" in ASCII */
+function phen(g){return (g.indexOf("R")>=0?"R":"r")+(g.indexOf("Y")>=0?"Y":"y");}
+$("chk").onclick=function(){
+  if(done1)return;
+  var chosen=OPT.filter(function(o){return sel[o];}),bad=chosen.filter(function(o){return G.indexOf(o)<0;}),miss=G.filter(function(o){return !sel[o];});
+  if(bad.length){$("m1").textContent="Not yet. "+bad.join(", ")+" cannot be a gamete: a gamete carries ONE allele for each trait (one of R/r and one of Y/y), never a whole pair.";return;}
+  if(miss.length){$("m1").textContent="Good so far, but you are missing "+miss.join(", ")+". R and r separate, Y and y separate, and each shape allele can meet each colour allele, so all four combinations are made.";return;}
+  done1=true;$("m1").textContent="Correct. RY, Ry, rY and ry are made in equal numbers because the pairs separate independently (independent assortment).";
+  $("s2").classList.remove("locked");buildGrid();
+};
+function buildGrid(){
+  var t='<tr><th scope="col">Male →<br>Female ↓</th>'+G.map(function(g){return '<th scope="col">'+g+'</th>';}).join("")+'</tr>';
+  G.forEach(function(f,r){t+='<tr><th scope="row">'+f+'</th>';G.forEach(function(m,c){t+='<td><button id="c'+r+c+'" aria-label="Combine male '+m+' with female '+f+'">?</button></td>';});t+='</tr>';});
+  $("grid").innerHTML=t;
+  G.forEach(function(f,r){G.forEach(function(m,c){$("c"+r+c).onclick=function(){fill(r,c);};});});
+  tally();
+}
+function fill(r,c){var k=r+""+c;if(filled[k])return;filled[k]=true;var g=genotype(G[c],G[r]),p=phen(g),b=$("c"+r+c);
+  b.className="p-"+p;b.innerHTML=g+"<br>"+p+(NEWC[p]?" ★":"");b.setAttribute("aria-label",g+", "+PH[p]+(NEWC[p]?", new combination":""));tally();}
+function tally(){
+  var n=0,cnt={RY:0,Ry:0,rY:0,ry:0};
+  G.forEach(function(f,r){G.forEach(function(m,c){if(filled[r+""+c]){n++;cnt[phen(genotype(G[c],G[r]))]++;}});});
+  $("cnt").textContent=n+" of 16 filled";
+  var h="";["RY","Ry","rY","ry"].forEach(function(p){h+='<div class="p-'+p+'">'+PH[p]+(NEWC[p]?" (new combination ★)":"")+": <b>"+cnt[p]+"</b></div>";});
+  $("tally").innerHTML=h;
+  if(n===16){$("m2").textContent="All 16 boxes filled: "+cnt.RY+" round yellow, "+cnt.Ry+" round green, "+cnt.rY+" wrinkled yellow, "+cnt.ry+" wrinkled green, so the ratio is 9 : 3 : 3 : 1. Nine genotypes, four phenotypes. Round green and wrinkled yellow are the new combinations.";$("s3").classList.remove("locked");scale();}
+  else $("m2").textContent=n?"Keep going: the ratio appears when all 16 are filled.":"";
+}
+$("fill").onclick=function(){G.forEach(function(f,r){G.forEach(function(m,c){fill(r,c);});});};
+function scale(){var N=+$("n").value;$("nv").textContent=N;
+  $("m3").innerHTML="Expected (illustrative, from the ratio): round yellow "+(N*9/16)+", round green "+(N*3/16)+", wrinkled yellow "+(N*3/16)+", wrinkled green "+(N/16)+".<br>New combinations: "+(N*6/16)+" seeds = "+(600/16).toFixed(1)+"% of the total. Round : wrinkled = "+(N*12/16)+" : "+(N*4/16)+" = 3 : 1.";}
+$("n").addEventListener("input",scale);
+$("rst").onclick=function(){sel={};done1=false;filled={};buildOpts();$("grid").innerHTML="";$("m1").textContent="Remember: a gamete gets only one allele of each pair.";$("m2").textContent="";$("tally").innerHTML="";$("cnt").textContent="0 of 16 filled";$("s2").classList.add("locked");$("s3").classList.add("locked");};
+buildOpts();scale();
+quiz([
+ {q:"How many different kinds of gametes does an RrYy plant make?", opts:["2","4","8","16"], ans:1, why:"RY, Ry, rY and ry, because R/r and Y/y separate independently."},
+ {q:"In an RrYy x RrYy cross, which pair is a NEW combination, absent from both original parents (RRYY and rryy)?", opts:["Round yellow and wrinkled green","Round green and wrinkled yellow","Round yellow and round green","Wrinkled green only"], ans:1, why:"The parents were round yellow and wrinkled green. Round green and wrinkled yellow are new combinations that show independent assortment."},
+ {q:"1600 seeds come from RrYy x RrYy. About how many are wrinkled green?", opts:["100","300","600","900"], ans:0, why:"Wrinkled green (rryy) is 1/16 of the seeds: 1600 / 16 = 100."}
+]);
+</script>
+</body>
+</html>

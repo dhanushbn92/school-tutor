@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the exposed surfaces</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;align-items:start}
+.card2{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+.card2[aria-pressed=true]{background:var(--okbg);border-color:var(--ok)}
+.card2.bad{background:var(--badbg);border-color:var(--bad)}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label the exposed surfaces</h1>
+  <p class="goal" id="goal">On four combined solids, mark each lettered surface as exposed or hidden and see why only exposed surfaces make up the total surface area.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Choose a solid" id="sel"></div>
+    <p class="goal" id="desc" style="margin:8px 0 4px"></p>
+    <div class="two">
+      <svg id="pad" class="stage" viewBox="0 0 300 260" role="img" aria-label="Side view of a combined solid with lettered surfaces" style="max-width:340px"></svg>
+      <div>
+        <p class="goal" style="margin:0 0 4px">Press a surface to mark it <b>exposed</b> (counted in the total). Press again to mark it hidden (left out).</p>
+        <div id="list"></div>
+        <div class="calc" id="sum" aria-live="polite"></div>
+        <div class="row" style="margin-top:8px"><button class="primary" id="chk">Check my labels</button><button id="reset">Clear labels</button></div>
+      </div>
+    </div>
+    <div class="out" id="out" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The dashed line marks where two solids are joined: the surfaces on either side of it are pressed together, so they are hidden.</li><li>Letters on the picture turn into green circles when you mark them exposed. Compare your running sum with the total after checking.</li><li>Never add the two total surface areas: that would count the joined faces twice.</li><li>In the cylinder with the hollow, the top face does not exist any more; the hollow's curved surface replaces it.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,cur=0,mark=[],checked=false;
+function f(x){return (Math.round(x*100)/100).toString();}
+var S=[
+ {name:"Toy: cone on a hemisphere",desc:"A cone of radius 3.5 cm and height 12 cm (slant height 12.5 cm) sits on a hemisphere of the same radius. Find the total surface area of the toy.",
+  surf:function(){var r=3.5,l=12.5;return [
+   {l:"A",t:"Curved surface of the cone, pi r l",v:PI*r*l,ex:true,why:"The sloping side of the cone is outside."},
+   {l:"B",t:"Curved surface of the hemisphere, 2 pi r&sup2;",v:2*PI*r*r,ex:true,why:"The rounded bottom is outside."},
+   {l:"C",t:"Circular base of the cone, pi r&sup2;",v:PI*r*r,ex:false,why:"The cone's base is stuck onto the hemisphere."},
+   {l:"D",t:"Flat face of the hemisphere, pi r&sup2;",v:PI*r*r,ex:false,why:"The hemisphere's flat face is covered by the cone."}];},
+  draw:function(s,c){el("path",{d:"M90,170 A60,60 0 0 0 210,170 Z",fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},s);el("polygon",{points:"90,170 210,170 150,20",fill:c.acc,"fill-opacity":.2,stroke:c.ink,"stroke-width":2.5},s);el("line",{x1:80,y1:170,x2:220,y2:170,stroke:c.ink,"stroke-dasharray":"6 4","stroke-width":2},s);},
+  pos:{A:[195,95],B:[190,215],C:[110,158],D:[110,185]}},
+ {name:"Capsule: cylinder with two hemispheres",desc:"A capsule is a cylinder of radius 2.5 mm and length 9 mm with a hemisphere on each end. Find its total surface area.",
+  surf:function(){var r=2.5,h=9;return [
+   {l:"A",t:"Curved surface of the cylinder, 2 pi r h",v:2*PI*r*h,ex:true,why:"The middle tube is outside."},
+   {l:"B",t:"Curved surfaces of both hemispheres, 4 pi r&sup2;",v:4*PI*r*r,ex:true,why:"The two rounded ends are outside."},
+   {l:"C",t:"The two circular ends of the cylinder, 2 pi r&sup2;",v:2*PI*r*r,ex:false,why:"They are covered by the hemispheres."},
+   {l:"D",t:"The flat faces of both hemispheres, 2 pi r&sup2;",v:2*PI*r*r,ex:false,why:"They are glued to the cylinder."}];},
+  draw:function(s,c){el("rect",{x:70,y:100,width:160,height:60,fill:c.acc,"fill-opacity":.2,stroke:c.ink,"stroke-width":2.5},s);el("path",{d:"M70,100 A30,30 0 0 0 70,160 Z",fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},s);el("path",{d:"M230,100 A30,30 0 0 1 230,160 Z",fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},s);el("line",{x1:70,y1:90,x2:70,y2:170,stroke:c.ink,"stroke-dasharray":"6 4","stroke-width":2},s);el("line",{x1:230,y1:90,x2:230,y2:170,stroke:c.ink,"stroke-dasharray":"6 4","stroke-width":2},s);},
+  pos:{A:[150,88],B:[38,130],C:[88,130],D:[52,172]}},
+ {name:"Rocket: cone on a cylinder",desc:"A cone of radius 2.1 cm and height 2.8 cm (slant height 3.5 cm) stands on a cylinder of the same radius and height 3 cm. Find the total outside surface, including the flat bottom.",
+  surf:function(){var r=2.1,h=3,l=3.5;return [
+   {l:"A",t:"Curved surface of the cone, pi r l",v:PI*r*l,ex:true,why:"The sloping side is outside."},
+   {l:"B",t:"Curved surface of the cylinder, 2 pi r h",v:2*PI*r*h,ex:true,why:"The side of the cylinder is outside."},
+   {l:"C",t:"Base of the cone, pi r&sup2;",v:PI*r*r,ex:false,why:"It lies on top of the cylinder."},
+   {l:"D",t:"Top face of the cylinder, pi r&sup2;",v:PI*r*r,ex:false,why:"It is covered by the cone."},
+   {l:"E",t:"Bottom face of the cylinder, pi r&sup2;",v:PI*r*r,ex:true,why:"The bottom is not joined to anything, so it is exposed."}];},
+  draw:function(s,c){el("rect",{x:100,y:110,width:100,height:110,fill:c.acc,"fill-opacity":.3,stroke:c.ink,"stroke-width":2.5},s);el("polygon",{points:"100,110 200,110 150,20",fill:c.acc,"fill-opacity":.2,stroke:c.ink,"stroke-width":2.5},s);el("line",{x1:90,y1:110,x2:210,y2:110,stroke:c.ink,"stroke-dasharray":"6 4","stroke-width":2},s);},
+  pos:{A:[190,62],B:[215,170],C:[122,100],D:[122,126],E:[150,240]}},
+ {name:"Cylinder with a hemispherical hollow",desc:"A solid cylinder of radius 7 cm and height 10 cm has a hemispherical hollow of radius 7 cm scooped out of its top. Find the total surface area.",
+  surf:function(){var r=7,h=10;return [
+   {l:"A",t:"Curved side of the cylinder, 2 pi r h",v:2*PI*r*h,ex:true,why:"The outside wall is exposed."},
+   {l:"B",t:"Bottom face, pi r&sup2;",v:PI*r*r,ex:true,why:"The base is exposed."},
+   {l:"C",t:"Curved surface of the hollow, 2 pi r&sup2;",v:2*PI*r*r,ex:true,why:"The inside of the hollow is a new exposed surface."},
+   {l:"D",t:"The whole top circle, pi r&sup2;",v:PI*r*r,ex:false,why:"The hollow takes up the whole top face, so no flat top is left."}];},
+  draw:function(s,c){el("rect",{x:80,y:70,width:140,height:150,fill:c.acc,"fill-opacity":.3,stroke:c.ink,"stroke-width":2.5},s);el("path",{d:"M80,70 A70,70 0 0 0 220,70 Z",fill:c.card,stroke:c.ink,"stroke-width":2.5},s);el("line",{x1:80,y1:70,x2:220,y2:70,stroke:c.ink,"stroke-dasharray":"6 4","stroke-width":2},s);},
+  pos:{A:[236,150],B:[150,240],C:[150,118],D:[150,58]}}
+];
+function load(i){
+  cur=i;var X=S[i];mark=X.surf().map(function(){return false;});checked=false;
+  $("desc").textContent=X.desc;$("out").className="out";$("out").textContent="";
+  var sel=$("sel");clear(sel);S.forEach(function(x,j){var b=document.createElement("button");b.textContent=x.name;b.setAttribute("aria-pressed",j===i);b.onclick=function(){load(j);};sel.appendChild(b);});
+  render();
+}
+function render(){
+  var X=S[cur],P=X.surf(),svg=$("pad");clear(svg);
+  var c={acc:cv("--accent"),ink:cv("--ink"),card:cv("--card")};X.draw(svg,c);
+  var L=$("list");clear(L);var sum=0;
+  P.forEach(function(p,i){
+    var b=document.createElement("button");b.className="card2";if(checked&&mark[i]!==p.ex)b.className+=" bad";
+    b.setAttribute("aria-pressed",mark[i]);
+    b.innerHTML="<b>"+p.l+"</b> &nbsp;"+p.t+" = "+f(p.v)+" &mdash; <b>"+(mark[i]?"exposed (counted)":"hidden (left out)")+"</b>";
+    b.onclick=function(){mark[i]=!mark[i];checked=false;$("out").className="out";$("out").textContent="";render();};
+    L.appendChild(b);if(mark[i])sum+=p.v;
+    var pos=X.pos[p.l],ok=cv("--ok"),bad=cv("--bad");
+    var g=el("g",{},svg);
+    el("circle",{cx:pos[0],cy:pos[1],r:12,fill:mark[i]?ok:c.card,stroke:checked&&mark[i]!==p.ex?bad:c.ink,"stroke-width":checked&&mark[i]!==p.ex?3:2},g);
+    var t=el("text",{x:pos[0],y:pos[1]+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:mark[i]?"#fff":c.ink},g);t.textContent=p.l;
+  });
+  $("sum").innerHTML="Your total of the counted surfaces = <b>"+f(sum)+"</b>"+(S[cur].desc.indexOf("mm")>=0?" mm&sup2;":(cur===2?" cm&sup2;":" cm&sup2;"))+" (pi = 22/7)";
+}
+$("chk").onclick=function(){
+  var P=S[cur].surf(),o=$("out"),bad=[],tot=0;checked=true;
+  P.forEach(function(p,i){if(p.ex)tot+=p.v;if(mark[i]!==p.ex)bad.push(p);});
+  if(!bad.length){o.className="out ok";o.innerHTML="All labels are right. Total surface area = <b>"+f(tot)+"</b> "+(cur===1?"mm":"cm")+"&sup2;. "+P.filter(function(p){return !p.ex;}).map(function(p){return p.l+" is hidden: "+p.why;}).join(" ");}
+  else{o.className="out no";o.innerHTML=bad.map(function(p){return "<b>"+p.l+"</b> should be "+(p.ex?"exposed":"hidden")+": "+p.why;}).join("<br>");}
+  render();
+};
+$("reset").onclick=function(){load(cur);};
+load(0);
+quiz([
+ {q:"A toy is a cone on a hemisphere of the same radius. Which surfaces make up its total surface area?",opts:["Cone CSA + hemisphere CSA","Cone TSA + hemisphere TSA","Cone CSA + hemisphere TSA","Cone volume + hemisphere volume"],ans:0,why:"The cone's base and the hemisphere's flat face are joined and hidden; only the two curved surfaces are outside."},
+ {q:"For a cylinder with a hemispherical hollow scooped from its top (same radius r), which extra surface appears?",opts:["A flat top face of pi r squared","The hollow's curved surface of 2 pi r squared","Nothing new","A second base"],ans:1,why:"The top face is removed and replaced by the inside of the hollow, 2 pi r squared."},
+ {q:"For a cone standing on a cylinder, the cylinder's bottom face is counted because",opts:["it is bigger than the top","it is not joined to anything, so it is exposed","all circles are always counted","it is the largest surface"],ans:1,why:"Only the faces that are joined to the other solid are hidden; the free bottom face can be seen and painted."}
+]);
+
+</script>
+</body>
+</html>

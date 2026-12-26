@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cropping intensity lab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .sub{color:var(--muted);font-size:.85rem;margin:6px 0}
+  select{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Cropping intensity lab</h1>
+  <p class="goal" id="goal">Change net sown area and the area sown in each season to see gross cropped area and cropping intensity change.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="grid2">
+      <div>
+        <label for="nsa">Net sown area: <span class="readout" id="nsav">400</span> ha</label>
+        <input id="nsa" type="range" min="100" max="1000" step="10" value="400">
+        <label for="kh">Kharif sown: <span class="readout" id="khv">400</span> ha</label>
+        <input id="kh" type="range" min="0" max="400" step="10" value="400">
+        <label for="rb">Rabi sown: <span class="readout" id="rbv">300</span> ha</label>
+        <input id="rb" type="range" min="0" max="400" step="10" value="300">
+        <label for="zd">Zaid sown: <span class="readout" id="zdv">20</span> ha</label>
+        <input id="zd" type="range" min="0" max="400" step="10" value="20">
+        <p class="sub">Illustrative village. Each season's sown area cannot exceed the net sown area.</p>
+        <div class="row"><button id="t160">Try for 160%</button><button id="reset">Reset</button></div>
+        <p class="fb" id="tmsg" aria-live="polite"></p>
+      </div>
+      <div>
+        <p style="margin:0">Gross cropped area = <span class="readout" id="gca"></span> ha</p>
+        <p style="margin:0">Cropping intensity = GCA / NSA x 100 = <span class="readout" id="ci"></span> %</p>
+        <p style="margin:0 0 6px">Each hectare is cropped <span class="readout" id="times"></span> times a year on average.</p>
+        <svg class="stage" viewBox="0 0 420 190" role="img" aria-label="Bars comparing net sown area with kharif, rabi and zaid areas" id="bars"></svg>
+      </div>
+    </div>
+    <h2 style="margin-top:12px">Season calendar</h2>
+    <label for="crop">Pick a crop: </label>
+    <select id="crop" aria-label="Pick a crop"></select>
+    <span id="cropinfo" class="readout" aria-live="polite"></span>
+    <svg class="stage" viewBox="0 0 420 90" role="img" aria-label="Month strip showing rabi sowing and harvest and the kharif harvest" id="cal"></svg>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The gross cropped area bar grows past the net sown line when a field is sown in more than one season.</li>
+      <li>Cropping intensity above 100 per cent means land is used more than once a year; 180 per cent means 1.8 crops on average.</li>
+      <li>Lowering net sown area while keeping the sown areas fixed pushes intensity up.</li>
+      <li>In the calendar, rabi is sown October-December and cut April-June, while kharif is harvested September-October.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var NS="http://www.w3.org/2000/svg";
+var CROPS=[["Wheat","Rabi: sown October-December, cut April-June."],["Mustard","Rabi: sown October-December, cut April-June."],["Gram","Rabi: sown October-December, cut April-June."],["Paddy (rice)","Kharif: sown with the monsoon, harvested September-October."],["Cotton","Kharif: sown with the monsoon, harvested September-October."],["Jute","Kharif: sown with the monsoon, harvested September-October."],["Groundnut","Kharif: sown with the monsoon, harvested September-October."],["Watermelon","Zaid: summer, between rabi harvest and kharif sowing."],["Cucumber","Zaid: summer, between rabi harvest and kharif sowing."]];
+var sel=$("crop"); CROPS.forEach(function(c,i){var o=document.createElement("option"); o.value=i; o.textContent=c[0]; sel.appendChild(o);});
+function el(n,a,t){var e=document.createElementNS(NS,n); for(var k in a)e.setAttribute(k,a[k]); if(t!==undefined)e.textContent=t; return e;}
+function cal(){
+  var s=$("cal"); s.innerHTML=""; var M=["J","F","M","A","M","J","J","A","S","O","N","D"], i=+sel.value, name=CROPS[i][0];
+  $("cropinfo").textContent=" "+CROPS[i][1];
+  var season=i<3?"rabi":(i<7?"kharif":"zaid");
+  for(var m=0;m<12;m++){
+    var x=10+m*33.3, fill="var(--bg)", lab="";
+    if(season==="rabi"){ if(m>=9) {fill="#93c5fd"; lab="sow";} if(m>=3&&m<=5){fill="#fbbf24"; lab="cut";} }
+    if(season==="kharif"){ if(m>=8&&m<=9){fill="#fbbf24"; lab="cut";} if(m>=5&&m<=7){fill="#93c5fd"; lab="rain";} }
+    if(season==="zaid"){ if(m>=3&&m<=5){fill="#86efac"; lab="summer";} }
+    s.appendChild(el("rect",{x:x,y:20,width:32,height:34,fill:fill,stroke:"var(--line)"}));
+    s.appendChild(el("text",{x:x+16,y:15,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},M[m]));
+    if(lab) s.appendChild(el("text",{x:x+16,y:41,"text-anchor":"middle","font-size":10,fill:"#14202e"},lab));
+  }
+  s.appendChild(el("text",{x:10,y:78,"font-size":11,fill:"var(--muted)"},"Blue: sowing/monsoon, orange: harvest, green: zaid. Approximate month strip, schematic."));
+}
+function upd(){
+  var nsa=+$("nsa").value;
+  ["kh","rb","zd"].forEach(function(id){var e=$(id); e.max=nsa; if(+e.value>nsa)e.value=nsa;});
+  var kh=+$("kh").value, rb=+$("rb").value, zd=+$("zd").value;
+  $("nsav").textContent=nsa; $("khv").textContent=kh; $("rbv").textContent=rb; $("zdv").textContent=zd;
+  var gca=kh+rb+zd, ci=nsa>0?gca/nsa*100:0;
+  $("gca").textContent=gca; $("ci").textContent=ci.toFixed(0); $("times").textContent=(ci/100).toFixed(2);
+  var s=$("bars"); s.innerHTML=""; var sc=380/Math.max(nsa,gca,1);
+  var rows=[["Net sown",nsa,"#64748b"],["Kharif",kh,"#2563eb"],["Rabi",rb,"#d97706"],["Zaid",zd,"#16a34a"],["Gross cropped",gca,"#7c3aed"]];
+  rows.forEach(function(r,i){
+    s.appendChild(el("rect",{x:10,y:8+i*35,width:Math.max(r[1]*sc,1),height:24,fill:r[2]}));
+    s.appendChild(el("text",{x:14,y:25+i*35,"font-size":13,fill:"#fff","font-weight":700},r[0]+" "+r[1]+" ha"));
+  });
+  s.appendChild(el("line",{x1:10+nsa*sc,y1:2,x2:10+nsa*sc,y2:185,stroke:"var(--ink)","stroke-dasharray":"4 3"}));
+  tm();
+}
+function tm(){}
+$("t160").onclick=function(){
+  var nsa=+$("nsa").value, ci=(+$("kh").value+ +$("rb").value+ +$("zd").value)/nsa*100;
+  $("tmsg").className=Math.abs(ci-160)<1?"fb ok":"fb no";
+  $("tmsg").textContent=Math.abs(ci-160)<1?"Yes: cropping intensity is 160 per cent. Gross cropped area is 1.6 times the net sown area.":"Now it is "+ci.toFixed(0)+" per cent. Change the sown areas until gross cropped area is 1.6 times the net sown area.";
+};
+$("reset").onclick=function(){$("nsa").value=400;$("kh").max=400;$("rb").max=400;$("zd").max=400;$("kh").value=400;$("rb").value=300;$("zd").value=20;$("tmsg").textContent="";upd();};
+["nsa","kh","rb","zd"].forEach(function(id){$(id).addEventListener("input",upd);});
+sel.addEventListener("change",cal);
+upd(); cal();
+
+quiz([
+ {q:"A village has 250 ha net sown area and 400 ha gross cropped area. What is the cropping intensity?", opts:["62.5 per cent","150 per cent","160 per cent","250 per cent"], ans:2, why:"400 / 250 x 100 = 160 per cent."},
+ {q:"Which change raises cropping intensity without adding any new farmland?", opts:["Sowing a second crop (for example rabi) on the same fields","Making each kharif field larger than the village","Leaving fields fallow","Cutting the net sown area"], ans:0, why:"A second crop adds to gross cropped area while net sown area stays the same; irrigation and quick-maturing seeds make this possible."},
+ {q:"Which pair of crops is correctly placed in its season?", opts:["Wheat and gram: kharif","Paddy and cotton: rabi","Wheat and mustard: rabi","Watermelon and jute: zaid"], ans:2, why:"Wheat, barley, peas, gram and mustard are rabi crops; paddy, cotton and jute are kharif; watermelon is zaid."}
+]);
+</script>
+</body>
+</html>

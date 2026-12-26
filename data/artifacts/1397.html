@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forest status map of India</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .tile{cursor:pointer}
+  .tile rect{fill:var(--card);stroke:var(--line);stroke-width:2}
+  .tile text{fill:var(--ink);font-family:inherit;text-anchor:middle}
+  .tile .ab{font-size:20px;font-weight:700}
+  .tile .ty{font-size:17px;font-weight:700}
+  .tile.R rect{fill:var(--okbg);stroke:var(--ok)}
+  .tile.P rect{fill:var(--badbg);stroke:var(--warn)}
+  .tile.U rect{fill:var(--bg);stroke:var(--accent);stroke-dasharray:5 3}
+  .tile.M rect{fill:var(--okbg);stroke:var(--ok);stroke-width:4}
+  .tile.dim{opacity:.35}
+  .tile.pick rect{stroke:var(--accent);stroke-width:5}
+  .tile:focus-visible rect{stroke:var(--accent);stroke-width:5}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  #info{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem;min-height:70px}
+  .bar{position:relative;height:30px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin:6px 0 2px}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:7px 0 0 7px}
+  .bar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--bad)}
+  .sl{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Forest status map of India</h1>
+  <p class="goal" id="goal">Explore a tile map to see where reserved, protected and unclassed forests dominate, then test forest area against forest cover.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Mode">
+      <button id="mExp" aria-pressed="true">Explore</button><button id="mCh" aria-pressed="false">Challenge</button>
+    </div>
+    <div class="seg" role="group" aria-label="Forest type layer" id="layers"></div>
+    <svg id="map" class="stage" viewBox="0 0 640 460" role="group" aria-label="Tile map of Indian states. Press a tile to read about its forests.">
+      <g id="tiles"></g>
+    </svg>
+    <p class="goal" style="margin:4px 0 0">Schematic tile map, not to scale. Tiles stand roughly where states are; shapes and sizes are not real. R = reserved, P = protected, U = unclassed, M = largest permanent forest estate.</p>
+    <div id="info" aria-live="polite">Pick a tile.</div>
+    <h2 style="margin-top:16px">Forest area is not forest cover</h2>
+    <p class="goal" style="margin-bottom:4px">Illustrative figures for an imaginary state. Forest area is land recorded as forest; forest cover is land with a real tree canopy.</p>
+    <div class="sl"><label for="sa">Recorded forest area: <span class="readout" id="sav">25</span>% of the state</label><input type="range" id="sa" min="5" max="45" value="25"></div>
+    <div class="sl"><label for="ss">Part of that recorded area really covered by trees: <span class="readout" id="ssv">80</span>%</label><input type="range" id="ss" min="30" max="100" value="80"></div>
+    <div class="sl"><label for="so">Tree cover outside recorded forests: <span class="readout" id="sov">2</span>% of the state</label><input type="range" id="so" min="0" max="8" value="2"></div>
+    <div>Forest cover = <span class="readout" id="fc">22</span>% of the state (illustrative). Red line: the one-third (33%) target of the forest policy.</div>
+    <div class="bar" role="img" aria-label="Forest cover compared with the one-third target"><i id="fcb" style="width:22%"></i><b style="left:33.3%"></b></div>
+    <div id="fcm" class="fb" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Explore a layer: tiles of that type stand out, and the others fade. Note the letter on each tile, not only the shade.</li>
+      <li>Reserved and protected forests together are the permanent forest estates; unclassed forest is the north-eastern speciality, managed by communities.</li>
+      <li>In Challenge mode the letters disappear: use what you learned to click the right state.</li>
+      <li>Move the area slider up while the canopy slider is low: recorded forest area can be large while forest cover stays small.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var T=[["J&K","Jammu and Kashmir",3,0,"R"],["PB","Punjab",2,1,"P"],["HP","Himachal Pradesh",3,1,"P"],["UK","Uttarakhand",4,1,"R"],["HR","Haryana",2,2,"P"],["RJ","Rajasthan",1,2,"P"],["UP","Uttar Pradesh",3,2,"-"],["BR","Bihar",5,2,"P"],
+["GJ","Gujarat",0,3,"U"],["MP","Madhya Pradesh",2,3,"M"],["CG","Chhattisgarh",3,3,"-"],["JH","Jharkhand",4,3,"-"],["WB","West Bengal",5,3,"R"],["MH","Maharashtra",1,4,"-"],["AP","Andhra Pradesh",3,4,"R"],["OD","Odisha",4,4,"P"],["KA","Karnataka",2,5,"-"],["KL","Kerala",2,6,"R"],["TN","Tamil Nadu",3,6,"R"],
+["AR","Arunachal Pradesh",7,1,"U"],["AS","Assam",6,2,"U"],["ML","Meghalaya",6,3,"U"],["NM","Nagaland and Manipur",7,3,"U"],["MT","Mizoram and Tripura",7,4,"U"]];
+var NAME={R:"Reserved forest",P:"Protected forest",U:"Unclassed forest",M:"Permanent forest estate (reserved plus protected)"};
+var RULE={R:"More than half of all forest land is reserved. Grazing, felling and collecting produce are banned unless the government permits.",
+P:"Almost one-third of forest land is protected. The Forest Department guards it from further depletion, but local people may be allowed limited use under rules.",
+U:"Other forests and wasteland of government, individuals and communities. All the north-eastern states and parts of Gujarat have a high share of it, often managed by local communities.",
+M:"Madhya Pradesh has the largest area under permanent forests (reserved plus protected), which are kept for timber, forest produce and protective purposes.","-":"Not named in this chapter's examples, so no claim is made here."};
+var mode="exp",layer="all",chal=0,sc=0,asked=0,picked=-1;
+var Q=[[function(t){return t[4]==="P";},"Click a state where a large part of the forest is protected forest."],[function(t){return t[4]==="U"&&t[2]>=6;},"Click a north-eastern state: its forest is mostly unclassed and managed by local communities."],[function(t){return t[4]==="R";},"Click a state where a large part of the forest is reserved forest."],[function(t){return t[4]==="M";},"Click the state with the largest area under permanent forests."],[function(t){return t[0]==="GJ";},"Click the state outside the north-east where parts have a high percentage of unclassed forest."]];
+var NS="http://www.w3.org/2000/svg",tg=$("tiles");
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var TG=[];
+T.forEach(function(s,i){var x=s[2]*80+6,y=s[3]*62+6;var g=mk("g",{tabindex:"0",role:"button","aria-label":s[1]},tg);
+ mk("rect",{x:x,y:y,width:74,height:56,rx:8},g);mk("text",{x:x+37,y:y+27,class:"ab"},g).textContent=s[0];mk("text",{x:x+37,y:y+49,class:"ty"},g);
+ function go(){tileClick(i);} g.addEventListener("click",go);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});TG.push(g);});
+function paint(){
+ T.forEach(function(s,i){var g=TG[i],t=s[4],cl="tile",show=false;
+  if(mode==="exp"){ if(t==="-"){cl+=" dim";} else if(layer==="all"||layer===t||(layer==="PR"&&(t==="R"||t==="P"||t==="M"))){cl+=" "+t;show=true;} else cl+=" dim"; }
+  if(i===picked)cl+=" pick";
+  g.setAttribute("class",cl);g.querySelector(".ty").textContent=show?(t==="M"?"M":t):"";});}
+function tileClick(i){var s=T[i];picked=i;
+ if(mode==="exp"){ $("info").innerHTML="";var b=document.createElement("b");b.textContent=s[1]+": ";$("info").appendChild(b);
+  $("info").appendChild(document.createTextNode(s[4]==="-"?RULE["-"]:NAME[s[4]]+". "+RULE[s[4]]+(s[4]==="M"?" Reserved and protected forests make up the permanent forest estates.":"")));}
+ else{ var q=Q[chal%Q.length],ok=q[0](s);
+  asked++;var inf=$("info");inf.innerHTML="";
+  if(ok){sc++;inf.textContent="Correct, "+s[1]+". "+RULE[s[4]];chal++;} else{inf.textContent=s[1]+" is not the best answer. "+(s[4]==="-"?RULE["-"]:"It is mainly "+NAME[s[4]].toLowerCase()+". "+RULE[s[4]])+" Try again.";}
+  if(chal>=Q.length){inf.textContent+=" Challenge finished: "+sc+" correct out of "+asked+" clicks.";chal=0;sc=0;asked=0;}
+  else if(ok){inf.textContent+=" Next: "+Q[chal][1];} }
+ paint();}
+function setMode(m){mode=m;picked=-1;$("mExp").setAttribute("aria-pressed",m==="exp");$("mCh").setAttribute("aria-pressed",m==="ch");
+ $("layers").style.display=m==="exp"?"flex":"none";chal=0;sc=0;asked=0;
+ $("info").textContent=m==="exp"?"Pick a tile.":Q[0][1];paint();}
+$("mExp").onclick=function(){setMode("exp");};$("mCh").onclick=function(){setMode("ch");};
+[["all","Show all"],["R","Reserved"],["P","Protected"],["U","Unclassed"],["PR","Permanent estate (R+P+M)"]].forEach(function(l){var b=document.createElement("button");b.textContent=l[1];b.setAttribute("aria-pressed",l[0]==="all");b.dataset.k=l[0];
+ b.onclick=function(){layer=l[0];Array.prototype.forEach.call($("layers").children,function(x){x.setAttribute("aria-pressed",x.dataset.k===layer);});paint();};$("layers").appendChild(b);});
+function fc(){var a=+$("sa").value,s=+$("ss").value,o=+$("so").value;$("sav").textContent=a;$("ssv").textContent=s;$("sov").textContent=o;
+ var c=Math.round((a*s/100+o)*10)/10;$("fc").textContent=c;$("fcb").style.width=Math.min(100,c)+"%";
+ $("fcm").textContent=(c>=33.3?"Above":"Below")+" the one-third target. Recorded forest area is "+a+"% but only "+Math.round(a*s/100*10)/10+"% of the state is canopy inside it"+(o?", plus "+o+"% outside recorded forests":"")+".";}
+["sa","ss","so"].forEach(function(i){$(i).addEventListener("input",fc);});
+setMode("exp");fc();
+quiz([
+ {q:"Which forest type allows no grazing, felling or collecting of produce unless the government gives permission?", opts:["Reserved forest","Protected forest","Unclassed forest","Village common"], ans:0, why:"Reserved forests are the most valuable for conservation, so these activities are banned unless permitted."},
+ {q:"The north-eastern states have a high share of which type, managed by local communities?", opts:["Reserved forest","Protected forest","Unclassed forest","Biosphere reserve"], ans:2, why:"Unclassed forests and wasteland belong to government, individuals and communities; many north-eastern forests are of this type."},
+ {q:"A satellite shows that only a small part of a state's recorded forest land has tree canopy. What is lower than forest area?", opts:["Forest cover","The forest policy","The reserved forest","The forest department"], ans:0, why:"Forest area is what is recorded as forest; forest cover is what really has a canopy, so cover can be lower than area."}
+]);
+</script>
+</body>
+</html>

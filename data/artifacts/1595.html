@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunt the right triangles</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Pythagorean triple hunt</h1>
+<p class="goal" id="goal">Set three side lengths. Collect 3 different right triangles, 1 acute and 1 obtuse triangle to win.</p>
+<div class="card">
+<h2>Try it</h2>
+<div class="row"><label>a <input id="a" type="number" min="1" max="40" value="3" style="width:66px;min-height:40px" aria-label="side a"></label><label>b <input id="b" type="number" min="1" max="40" value="4" style="width:66px;min-height:40px" aria-label="side b"></label><label>c <input id="c" type="number" min="1" max="40" value="5" style="width:66px;min-height:40px" aria-label="side c"></label><button class="primary" id="go">Check &amp; collect</button><button id="rs">Reset game</button></div>
+<svg id="sv" class="stage" viewBox="0 0 400 200" role="img" aria-label="The triangle with your sides"></svg>
+<div class="readout" id="rd"></div><p class="fb" id="fb" aria-live="polite"></p><div id="goals" class="readout" style="font-size:.9rem"></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The readout compares (shorter sides)² added with (longest side)²: equal means right, bigger means acute, smaller means obtuse.</li><li>The triangle is drawn from your three lengths with the cosine rule, so you can see the angle open past 90 degrees.</li><li>Multiples such as 6, 8, 10 are different triples and each counts once.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var found={right:{},acute:null,obtuse:null};
+function info(){var s=[+$("a").value,+$("b").value,+$("c").value].sort(function(x,y){return x-y;});var ok=s.every(function(x){return x>0&&x%1===0;})&&s[0]+s[1]>s[2];
+ return {s:s,ok:ok,sum:s[0]*s[0]+s[1]*s[1],h:s[2]*s[2]};}
+function draw(i){if(!i.ok){$("sv").innerHTML="";return;}var a=i.s[0],b=i.s[1],c=i.s[2],cx=(a*a+c*c-b*b)/(2*a*c),x=a*cx,y=Math.sqrt(Math.max(a*a-x*x,0)),sc=Math.min(340/c,170/Math.max(y,1));
+ var P=[[30,185],[30+c*sc,185],[30+x*sc,185-y*sc]];$("sv").innerHTML='<polygon points="'+P.join(" ")+'" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-width="2.5"/><text x="'+(P[1][0]-110)+'" y="198" font-size="14" fill="currentColor">longest side '+c+'</text>';}
+function goals(){var n=Object.keys(found.right).length;$("goals").textContent="Goals: right triangles "+n+"/3 "+(n>=3?"\u2713":"")+" | acute "+(found.acute?"\u2713":"0/1")+" | obtuse "+(found.obtuse?"\u2713":"0/1")+((n>=3&&found.acute&&found.obtuse)?"  -  YOU WIN!":"");}
+function chk(collect){var i=info();draw(i);var f=$("fb");
+ if(!i.ok){$("rd").textContent="";f.className="fb no";f.textContent="Not a triangle: use whole numbers where the two shorter sides add to more than the longest.";return;}
+ var rel=i.sum===i.h?"=":(i.sum>i.h?">":"<");$("rd").textContent=i.s[0]+"\u00b2 + "+i.s[1]+"\u00b2 = "+i.sum+"   "+rel+"   "+i.s[2]+"\u00b2 = "+i.h;
+ var kind=i.sum===i.h?"right":(i.sum>i.h?"acute":"obtuse");f.className="fb ok";f.textContent="This is a "+kind+" triangle"+(kind==="right"?" (converse of Pythagoras: the angle opposite the longest side is 90 degrees).":kind==="acute"?" (sum of squares of shorter sides is greater).":" (sum of squares of shorter sides is smaller).");
+ if(collect){var key=i.s.join("-");if(kind==="right"){if(found.right[key])f.textContent+=" Already collected.";else found.right[key]=1;}else found[kind]=found[kind]||key;goals();}}
+$("go").onclick=function(){chk(true);};["a","b","c"].forEach(function(x){$(x).oninput=function(){chk(false);};});
+$("rs").onclick=function(){found={right:{},acute:null,obtuse:null};goals();chk(false);};
+goals();chk(false);
+quiz([{"q": "Sides 5, 12, 13. Which is true?", "opts": ["5\u00b2 + 12\u00b2 = 13\u00b2, so it is right-angled", "5 + 12 = 13, so it is right-angled", "It is acute", "It is not a triangle"], "ans": 0, "why": "25 + 144 = 169 = 13\u00b2, so by the converse the angle opposite 13 is 90 degrees."}, {"q": "Sides 4, 5, 7. 16 + 25 = 41 and 7\u00b2 = 49. The triangle is", "opts": ["right", "acute", "obtuse", "impossible"], "ans": 2, "why": "Shorter squares sum to less than the longest side squared, so the largest angle exceeds 90 degrees."}, {"q": "Which is a Pythagorean triple?", "opts": ["6, 8, 12", "7, 24, 25", "5, 6, 9", "8, 9, 10"], "ans": 1, "why": "49 + 576 = 625 = 25\u00b2."}]);
+</script>
+</body>
+</html>

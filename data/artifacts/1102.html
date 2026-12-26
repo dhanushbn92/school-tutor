@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metals and non-metals: reaction bench</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .eq{font-weight:700;font-size:1rem;margin:6px 0 2px;word-break:break-word}
+  .obs{font-size:.88rem;margin:4px 0;min-height:3em}
+  .atoms{font-size:.8rem;color:var(--muted);margin:2px 0 8px}
+  .sub{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .res{font-size:.88rem;min-height:2.6em;margin:6px 0}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .tag{font-size:.78rem;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+  .tag.on{border-color:var(--ok);background:var(--okbg)}
+  .verdict{font-weight:700;margin-top:6px}
+  @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-110px);opacity:0}}
+  .bub{animation:rise 2.2s linear infinite}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Metals and non-metals: reaction bench</h1>
+  <p class="goal" id="goal">Heat a substance in oxygen or add water, steam and acids, then test the oxide it forms to see how metals and non-metals behave differently.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="sub">Substance:</label>
+      <select id="sub" aria-label="Choose the substance"></select>
+      <label for="rea">Treat with:</label>
+      <select id="rea" aria-label="Choose the reagent"></select>
+      <button id="run" class="primary" type="button">Run the experiment</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <svg id="scene" class="stage" viewBox="0 0 600 230" role="img" aria-label="Bench scene showing the chosen substance and reagent" style="margin:10px 0"></svg>
+    <div class="grid2">
+      <div>
+        <p class="eq" id="eq" aria-live="polite">Equation appears after you run.</p>
+        <p class="atoms" id="atoms"></p>
+        <p class="obs" id="obs" aria-live="polite">Choose a substance and a reagent, then run it.</p>
+        <div class="row">
+          <button id="splint" type="button" disabled>Burning splint at the gas</button>
+          <button id="litmus" type="button" disabled>Dip red litmus in the liquid</button>
+        </div>
+        <p class="res" id="res" aria-live="polite"></p>
+      </div>
+      <div>
+        <p style="margin:0 0 4px;font-size:.85rem;color:var(--muted)">Reactions you have run (tap to review)</p>
+        <div class="tags" id="log"></div>
+      </div>
+    </div>
+    <div class="sub">
+      <h2>Test an oxide: is it basic, acidic, amphoteric or neutral?</h2>
+      <div class="row">
+        <label for="oxs">Oxide:</label>
+        <select id="oxs" aria-label="Choose an oxide"></select>
+        <button class="oxt" data-t="W" type="button">Add water + litmus</button>
+        <button class="oxt" data-t="A" type="button">Add dilute HCl</button>
+        <button class="oxt" data-t="B" type="button">Add NaOH solution</button>
+      </div>
+      <p class="eq" id="oeq" aria-live="polite"></p>
+      <p class="res" id="ores" aria-live="polite">Run the acid test and the base test, then read the conclusion.</p>
+      <p class="verdict" id="over" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Move down the reactivity order: sodium, calcium, magnesium, aluminium, zinc, iron, copper, gold. The bubbling slows and the conditions needed get harsher (cold water, hot water, steam, then nothing).</li>
+      <li>Metals above hydrogen give hydrogen with dilute HCl; copper and gold give none. Nitric acid gives no hydrogen except with magnesium.</li>
+      <li>Carbon and sulphur burn in oxygen but do nothing with water or dilute acid, because non-metals cannot give electrons to H+ ions.</li>
+      <li>The oxide test is the rule: reacts with acid only is basic, with both is amphoteric, with base only is acidic, with neither is neutral.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var SUBS=[
+ {id:"Na",n:"Sodium (Na)",col:"#c9ced6"},{id:"Ca",n:"Calcium (Ca)",col:"#cfd3d8"},{id:"Mg",n:"Magnesium (Mg)",col:"#d8dce2"},
+ {id:"Al",n:"Aluminium (Al)",col:"#bcc3cd"},{id:"Zn",n:"Zinc (Zn)",col:"#a9b4c0"},{id:"Fe",n:"Iron (Fe)",col:"#8d96a3"},
+ {id:"Cu",n:"Copper (Cu)",col:"#c8743a"},{id:"Au",n:"Gold (Au)",col:"#d8b032"},
+ {id:"C",n:"Carbon (C, non-metal)",col:"#2b2b2b"},{id:"S",n:"Sulphur (S, non-metal)",col:"#e8d34a"}
+];
+var REAG=[
+ {id:"O2",n:"Oxygen (heated)"},{id:"CW",n:"Cold water"},{id:"HW",n:"Hot water"},{id:"ST",n:"Steam"},
+ {id:"HCl",n:"Dilute hydrochloric acid"},{id:"HNO3",n:"Dilute nitric acid"}
+];
+function none(t){return {r:0,obs:t||"No reaction is seen.",eq:"",gas:"",alk:false};}
+var NOH="Brown fumes of nitrogen oxides form; hydrogen is NOT given off, because nitric acid is a strong oxidising agent that oxidises the hydrogen to water.";
+var W="Non-metals do not react with water or dilute acids to give hydrogen; they cannot give electrons to H+ ions.";
+var DB={
+ "Na|O2":{r:3,obs:"Burns vigorously with a yellow flame. Sodium catches fire even in the open, so it is kept under kerosene.",eq:"4Na + O2 -> 2Na2O",gas:"",alk:false,flame:"#ffb02e",oxide:"Na2O"},
+ "Na|CW":{r:5,obs:"Violent reaction. The heat is enough to set the hydrogen on fire.",eq:"2Na + 2H2O -> 2NaOH + H2 + heat",gas:"H2",alk:true,flame:"#ffb02e"},
+ "Na|HW":{r:5,obs:"Violent reaction, even more heat; hydrogen catches fire.",eq:"2Na + 2H2O -> 2NaOH + H2 + heat",gas:"H2",alk:true,flame:"#ffb02e"},
+ "Na|ST":{r:5,obs:"Violent reaction; hydrogen catches fire.",eq:"2Na + 2H2O -> 2NaOH + H2 + heat",gas:"H2",alk:true,flame:"#ffb02e"},
+ "Na|HCl":{r:5,obs:"Even more violent than with water (unsafe in a real laboratory).",eq:"2Na + 2HCl -> 2NaCl + H2",gas:"H2",alk:false},
+ "Na|HNO3":{r:3,obs:NOH,eq:"",gas:"NOx",alk:false},
+ "Ca|O2":{r:2,obs:"Burns when heated, forming a white solid.",eq:"2Ca + O2 -> 2CaO",gas:"",alk:false,flame:"#ff8a3d"},
+ "Ca|CW":{r:2,obs:"Less violent than sodium. Hydrogen bubbles stick to the calcium, which floats about.",eq:"Ca + 2H2O -> Ca(OH)2 + H2",gas:"H2",alk:true},
+ "Ca|HW":{r:3,obs:"Reacts faster than in cold water; bubbles of hydrogen lift the metal.",eq:"Ca + 2H2O -> Ca(OH)2 + H2",gas:"H2",alk:true},
+ "Ca|ST":{r:3,obs:"Reacts readily and gives hydrogen.",eq:"Ca + 2H2O -> Ca(OH)2 + H2",gas:"H2",alk:true},
+ "Ca|HCl":{r:5,obs:"Rapid bubbling of hydrogen.",eq:"Ca + 2HCl -> CaCl2 + H2",gas:"H2",alk:false},
+ "Ca|HNO3":{r:3,obs:NOH,eq:"",gas:"NOx",alk:false},
+ "Mg|O2":{r:4,obs:"Burns with a dazzling white flame, leaving white magnesium oxide. It burns only when heated.",eq:"2Mg + O2 -> 2MgO",gas:"",alk:false,flame:"#ffffff",oxide:"MgO"},
+ "Mg|CW":none("No visible reaction in cold water. Magnesium reacts only with hot water."),
+ "Mg|HW":{r:2,obs:"Slow bubbling; hydrogen bubbles stick to the magnesium, which floats.",eq:"Mg + 2H2O -> Mg(OH)2 + H2",gas:"H2",alk:true},
+ "Mg|ST":{r:3,obs:"Magnesium reacts with steam and gives hydrogen, leaving the oxide.",eq:"Mg + H2O -> MgO + H2",gas:"H2",alk:false},
+ "Mg|HCl":{r:4,obs:"The fastest bubbling of the common metals; the test tube warms.",eq:"Mg + 2HCl -> MgCl2 + H2",gas:"H2",alk:false},
+ "Mg|HNO3":{r:2,obs:"Only magnesium (and manganese) gives hydrogen with very dilute nitric acid.",eq:"Mg + 2HNO3 -> Mg(NO3)2 + H2",gas:"H2",alk:false},
+ "Al|O2":{r:1,obs:"A thin, tough layer of aluminium oxide forms. It stops further reaction, so aluminium vessels do not corrode quickly.",eq:"4Al + 3O2 -> 2Al2O3",gas:"",alk:false,oxide:"Al2O3"},
+ "Al|CW":none("Aluminium does not react with cold or hot water."),
+ "Al|HW":none("Aluminium does not react with cold or hot water."),
+ "Al|ST":{r:1,obs:"Aluminium reacts with steam to give its oxide and hydrogen.",eq:"2Al + 3H2O -> Al2O3 + 3H2",gas:"H2",alk:false},
+ "Al|HCl":{r:3,obs:"Steady bubbling of hydrogen, slower than magnesium.",eq:"2Al + 6HCl -> 2AlCl3 + 3H2",gas:"H2",alk:false},
+ "Al|HNO3":{r:1,obs:NOH,eq:"",gas:"NOx",alk:false},
+ "Zn|O2":{r:1,obs:"Zinc burns on strong heating, forming zinc oxide.",eq:"2Zn + O2 -> 2ZnO",gas:"",alk:false,flame:"#b9e0ff",oxide:"ZnO"},
+ "Zn|CW":none("Zinc does not react with cold or hot water."),
+ "Zn|HW":none("Zinc does not react with cold or hot water."),
+ "Zn|ST":{r:1,obs:"Zinc reacts with steam to form zinc oxide and hydrogen.",eq:"Zn + H2O -> ZnO + H2",gas:"H2",alk:false},
+ "Zn|HCl":{r:2,obs:"Moderate bubbling of hydrogen; slower than aluminium.",eq:"Zn + 2HCl -> ZnCl2 + H2",gas:"H2",alk:false},
+ "Zn|HNO3":{r:1,obs:NOH,eq:"",gas:"NOx",alk:false},
+ "Fe|O2":{r:1,obs:"Iron reacts slowly with oxygen on heating and forms an oxide layer.",eq:"3Fe + 2O2 -> Fe3O4",gas:"",alk:false},
+ "Fe|CW":none("Iron does not react with cold or hot water."),
+ "Fe|HW":none("Iron does not react with cold or hot water."),
+ "Fe|ST":{r:1,obs:"Iron reacts with steam to form iron oxide and hydrogen.",eq:"3Fe + 4H2O -> Fe3O4 + 4H2",gas:"H2",alk:false},
+ "Fe|HCl":{r:1,obs:"Slow bubbling; the liquid turns pale green because iron(II) chloride forms (not iron(III) chloride).",eq:"Fe + 2HCl -> FeCl2 + H2",gas:"H2",alk:false,liq:"#cfe8c6"},
+ "Fe|HNO3":{r:1,obs:NOH,eq:"",gas:"NOx",alk:false},
+ "Cu|O2":{r:1,obs:"The copper turns black because copper(II) oxide forms. Passing hydrogen over it brings back reddish-brown copper: CuO + H2 -> Cu + H2O.",eq:"2Cu + O2 -> 2CuO",gas:"",alk:false,after:"#222",oxide:"CuO"},
+ "Cu|CW":none("Copper does not react with water at all."),
+ "Cu|HW":none("Copper does not react with water at all."),
+ "Cu|ST":none("Copper does not react with water or steam at all."),
+ "Cu|HCl":none("No bubbles: copper is below hydrogen in the reactivity series, so it cannot displace hydrogen from dilute acid."),
+ "Cu|HNO3":{r:1,obs:"Copper is attacked by nitric acid as an oxidising agent, giving nitrogen oxides. Hydrogen is still not liberated.",eq:"",gas:"NOx",alk:false,liq:"#a9d6e8"},
+ "Au|O2":none("Gold does not react with oxygen even at high temperature, so it keeps its lustre."),
+ "Au|CW":none("Gold does not react with water at all."),"Au|HW":none("Gold does not react with water at all."),"Au|ST":none("Gold does not react with water or steam."),
+ "Au|HCl":none("Gold is not attacked by dilute hydrochloric acid."),
+ "Au|HNO3":none("Gold is not attacked by nitric acid alone. Only aqua regia (3 parts conc. HCl to 1 part conc. HNO3) dissolves gold and platinum."),
+ "C|O2":{r:2,obs:"Carbon burns to give carbon dioxide, an acidic oxide.",eq:"C + O2 -> CO2",gas:"",alk:false,flame:"#ff8a3d",oxide:"CO2"},
+ "S|O2":{r:2,obs:"Sulphur burns with a blue flame to give sulphur dioxide, a choking gas and an acidic oxide.",eq:"S + O2 -> SO2",gas:"",alk:false,flame:"#5b8cff",oxide:"SO2"}
+};
+["CW","HW","ST","HCl","HNO3"].forEach(function(r){DB["C|"+r]=none(W); DB["S|"+r]=none(W);});
+var OX={
+ Na2O:{n:"Na2O (sodium oxide)",W:["It dissolves and forms an alkali. Red litmus turns blue.","Na2O + H2O -> 2NaOH"],A:["It reacts with the acid.","Na2O + 2HCl -> 2NaCl + H2O"],B:["No reaction with NaOH.",""]},
+ MgO:{n:"MgO (magnesium oxide)",W:["Hardly dissolves; litmus shows little change.",""],A:["It reacts with the acid and dissolves.","MgO + 2HCl -> MgCl2 + H2O"],B:["No reaction with NaOH.",""]},
+ CuO:{n:"CuO (copper(II) oxide)",W:["Insoluble in water; no change in litmus.",""],A:["The black solid dissolves and the solution turns blue-green.","CuO + 2HCl -> CuCl2 + H2O"],B:["No reaction with NaOH.",""]},
+ Al2O3:{n:"Al2O3 (aluminium oxide)",W:["Insoluble in water; no change in litmus.",""],A:["It reacts with the acid and dissolves.","Al2O3 + 6HCl -> 2AlCl3 + 3H2O"],B:["It also reacts with NaOH and dissolves (sodium aluminate forms).","Al2O3 + 2NaOH -> 2NaAlO2 + H2O"]},
+ ZnO:{n:"ZnO (zinc oxide)",W:["Insoluble in water; no change in litmus.",""],A:["It reacts with the acid and dissolves.","ZnO + 2HCl -> ZnCl2 + H2O"],B:["It also reacts with NaOH and dissolves.","ZnO + 2NaOH -> Na2ZnO2 + H2O"]},
+ CO2:{n:"CO2 (carbon dioxide)",W:["It dissolves to form an acid. Blue litmus turns red.","CO2 + H2O -> H2CO3"],A:["No reaction with the acid.",""],B:["It reacts with the base to give a salt and water.","CO2 + 2NaOH -> Na2CO3 + H2O"]},
+ SO2:{n:"SO2 (sulphur dioxide)",W:["It dissolves to form an acid. Blue litmus turns red.","SO2 + H2O -> H2SO3"],A:["No reaction with the acid.",""],B:["It reacts with the base to give a salt and water.","SO2 + 2NaOH -> Na2SO3 + H2O"]},
+ CO:{n:"CO (carbon monoxide)",W:["Does not react with water; litmus does not change.",""],A:["No reaction with the acid.",""],B:["No reaction with NaOH.",""]}
+};
+var SUP="₀₁₂₃₄₅₆₇₈₉";
+function pretty(s){
+  return s.replace(/->/g,"→").replace(/([A-Za-z\)])(\d+)/g,function(m,a,d){return a+d.split("").map(function(x){return SUP[+x];}).join("");});
+}
+function parseF(f){
+  var st=[{}], i=0, m;
+  while(i<f.length){
+    var ch=f[i];
+    if(ch==="("){st.push({}); i++;}
+    else if(ch===")"){var top=st.pop(); i++; var n=1; m=/^\d+/.exec(f.slice(i)); if(m){n=+m[0]; i+=m[0].length;}
+      for(var k in top) st[st.length-1][k]=(st[st.length-1][k]||0)+top[k]*n;}
+    else { m=/^[A-Z][a-z]?/.exec(f.slice(i)); if(!m){i++; continue;} i+=m[0].length; var c=1, m2=/^\d+/.exec(f.slice(i)); if(m2){c=+m2[0]; i+=m2[0].length;}
+      st[st.length-1][m[0]]=(st[st.length-1][m[0]]||0)+c; }
+  }
+  return st[0];
+}
+function side(s){
+  var tot={};
+  s.split(" + ").forEach(function(t){
+    t=t.trim(); if(!t||t==="heat") return;
+    var m=/^(\d+)?(.*)$/.exec(t), k=m[1]?+m[1]:1, a=parseF(m[2]);
+    for(var e in a) tot[e]=(tot[e]||0)+a[e]*k;
+  });
+  return tot;
+}
+function atomLine(eq){
+  var p=eq.split(" -> "), L=side(p[0]), R=side(p[1]), keys=Object.keys(L), out=[], ok=true;
+  Object.keys(R).forEach(function(k){if(keys.indexOf(k)<0) keys.push(k);});
+  keys.forEach(function(k){var a=L[k]||0,b=R[k]||0; if(a!==b) ok=false; out.push(k+" "+a+"="+b);});
+  return "Atom count (left = right): "+out.join(", ")+(ok?"  Balanced.":"  Not balanced!");
+}
+var $s=$("sub"), $r=$("rea"), cur=null, logged={};
+SUBS.forEach(function(s){var o=document.createElement("option"); o.value=s.id; o.textContent=s.n; $s.appendChild(o);});
+REAG.forEach(function(s){var o=document.createElement("option"); o.value=s.id; o.textContent=s.n; $r.appendChild(o);});
+Object.keys(OX).forEach(function(k){var o=document.createElement("option"); o.value=k; o.textContent=OX[k].n; $("oxs").appendChild(o);});
+function subOf(id){return SUBS.filter(function(s){return s.id===id;})[0];}
+function scene(state){
+  var s=subOf($s.value), r=$r.value, d=cur, svg="", col=s.col, liq="#cfe6fb";
+  var x=300;
+  if(r==="HCl") liq="#e9f3d8"; if(r==="HNO3") liq="#f7ecc4";
+  if(d && d.liq) liq=d.liq;
+  if(d && d.after) col=d.after;
+  if(r==="O2"){
+    svg+='<rect x="150" y="196" width="300" height="12" rx="4" fill="#666"/><path d="M210 196 L390 196 L370 168 L230 168 Z" fill="#9aa4ae" stroke="#555"/>';
+    svg+='<rect x="262" y="146" width="76" height="22" rx="6" fill="'+col+'" stroke="#444"/>';
+    svg+='<text x="300" y="224" text-anchor="middle" font-size="16" fill="currentColor">heated in air or oxygen</text>';
+    if(state&&d&&d.flame){svg+='<path d="M300 40 C340 90 350 110 330 146 L270 146 C250 110 262 80 300 40 Z" fill="'+d.flame+'" stroke="#a66" stroke-width="1.5" opacity=".92"/>';
+      if(d.flame==="#ffffff") svg+='<circle cx="300" cy="100" r="62" fill="#fff" opacity=".35" stroke="#ccc"/>';}
+    else if(state&&d&&d.r>0){svg+='<text x="300" y="120" text-anchor="middle" font-size="16" fill="currentColor">slow reaction on the surface</text>';}
+    svg+='<path d="M270 205 C290 228 310 228 330 205" fill="none"/>';
+  } else {
+    svg+='<path d="M200 40 L200 190 Q200 208 218 208 L382 208 Q400 208 400 190 L400 40" fill="none" stroke="currentColor" stroke-width="3"/>';
+    svg+='<rect x="203" y="80" width="194" height="126" fill="'+liq+'" opacity=".85"/>';
+    if(r==="ST") svg+='<text x="300" y="68" text-anchor="middle" font-size="16" fill="currentColor">steam passed over hot metal</text>';
+    var py=190; svg+='<ellipse cx="300" cy="'+(d&&d.gas==="H2"&&(r==="CW"||r==="HW")&&d.r<4?120:py)+'" rx="26" ry="9" fill="'+col+'" stroke="#444"/>';
+    if(state&&d&&d.r>0){var n=Math.min(30,d.r*6), c=d.gas==="NOx"?"#c9642a":"#ffffff";
+      for(var i=0;i<n;i++){var bx=222+((i*37)%156), dl=((i*0.31)%2.2).toFixed(2);
+        svg+='<circle class="bub" cx="'+bx+'" cy="190" r="'+(3+(i%3))+'" fill="'+c+'" stroke="#667" stroke-width="1" style="animation-delay:-'+dl+'s"/>';}}
+    if(state&&d&&d.flame) svg+='<path d="M296 54 C318 70 322 84 310 96 L286 96 C276 80 282 68 296 54 Z" fill="'+d.flame+'" stroke="#a66"/>';
+  }
+  $("scene").innerHTML=svg;
+}
+function show(){
+  var key=$s.value+"|"+$r.value, d=DB[key];
+  cur=d;
+  scene(true);
+  $("eq").textContent=d.eq?pretty(d.eq):(d.r?"(oxides of nitrogen formed, no hydrogen)":"No reaction: no equation.");
+  $("atoms").textContent=d.eq?atomLine(d.eq):"";
+  var extra=d.r>0&&d.r<=5&&$r.value==="HCl"?" Bubbling speed (0 to 5, relative): "+d.r+".":"";
+  $("obs").textContent=d.obs+extra;
+  $("splint").disabled=!(d.gas==="H2"); $("litmus").disabled=!(d.r>0&&($r.value==="CW"||$r.value==="HW"||$r.value==="ST"));
+  $("res").textContent="";
+  logged[key]=true; renderLog();
+}
+function renderLog(){
+  var h=$("log"); h.innerHTML="";
+  Object.keys(logged).forEach(function(k){
+    var p=k.split("|"), d=DB[k], b=document.createElement("button"); b.type="button"; b.className="tag"+(d.r>0?" on":"");
+    b.textContent=p[0]+" + "+p[1]+": "+(d.r>0?"reacts":"no reaction");
+    b.onclick=function(){$s.value=p[0]; $r.value=p[1]; show();}; h.appendChild(b);
+  });
+}
+$("run").onclick=show;
+$s.onchange=$r.onchange=function(){cur=null; scene(false); $("eq").textContent="Equation appears after you run."; $("atoms").textContent=""; $("obs").textContent="Press Run to see what happens."; $("splint").disabled=true; $("litmus").disabled=true; $("res").textContent="";};
+$("splint").onclick=function(){$("res").textContent="Pop! Hydrogen burns with a pop near a flame.";};
+$("litmus").onclick=function(){
+  var d=cur; if(!d) return;
+  $("res").textContent=d.alk?"Red litmus turns blue: an alkali (a metal hydroxide) has formed.":"No change in red litmus: the solid left is an insoluble oxide, not an alkali.";
+};
+$("reset").onclick=function(){logged={}; cur=null; renderLog(); $s.value="Na"; $r.value="O2"; $s.onchange();};
+var oxDone={A:null,B:null};
+function oxReset(){oxDone={A:null,B:null}; $("oeq").textContent=""; $("ores").textContent="Run the acid test and the base test, then read the conclusion."; $("over").textContent="";}
+document.querySelectorAll(".oxt").forEach(function(b){
+  b.onclick=function(){
+    var o=OX[$("oxs").value], t=b.getAttribute("data-t"), r=o[t];
+    $("ores").textContent=r[0]; $("oeq").textContent=r[1]?pretty(r[1]):"";
+    if(t!=="W") oxDone[t]=!!r[1];
+    if(oxDone.A!==null&&oxDone.B!==null){
+      var v=oxDone.A&&oxDone.B?"AMPHOTERIC (reacts with both acid and base)":oxDone.A?"BASIC (reacts with acid only)":oxDone.B?"ACIDIC (reacts with base only)":"NEUTRAL (reacts with neither)";
+      $("over").textContent="Conclusion for "+o.n+": "+v+".";
+    } else $("over").textContent="Now run the other test (acid and base) to classify it.";
+  };
+});
+$("oxs").onchange=oxReset;
+scene(false);
+quiz([
+ {q:"A metal gives no bubbles with cold water or hot water but reacts with steam to form its oxide and hydrogen. Which is it likely to be?", opts:["Sodium","Magnesium","Iron","Copper"], ans:2, why:"Aluminium, zinc and iron react only with steam; sodium reacts with cold water, magnesium with hot water, and copper not at all."},
+ {q:"An oxide dissolves in both dilute HCl and NaOH solution, giving a salt and water each time. It is:", opts:["Basic","Acidic","Neutral","Amphoteric"], ans:3, why:"Reacting with both an acid and a base is the test for an amphoteric oxide, such as Al2O3 or ZnO."},
+ {q:"Why does a piece of carbon give no hydrogen when put in dilute hydrochloric acid, while magnesium does?", opts:["Carbon is a metal below hydrogen","Non-metals cannot give electrons to H+ ions","Carbon is a gas","Acids only react with oxides"], ans:1, why:"Metals above hydrogen give electrons to H+ and release H2; non-metals tend to gain or share electrons instead."}
+]);
+</script>
+</body>
+</html>

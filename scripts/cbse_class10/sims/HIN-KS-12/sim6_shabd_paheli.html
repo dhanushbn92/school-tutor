@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द-पहेली: भाषा और व्याकरण</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;margin:4px 6px 4px 0;text-align:left}
+  .chip.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+  .bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bin h3{font-size:.9rem;margin:0 0 6px}
+  .msg{font-size:.9rem;min-height:2.6em;margin:8px 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .bar{height:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+  .bar>div{height:100%;background:var(--accent);transition:width .4s}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.slot{display:flex;flex-wrap:wrap;gap:4px;min-height:48px;border:2px dashed var(--line);border-radius:10px;padding:6px;font-size:1.1rem;font-weight:700;align-items:center}
+.tiles button.used{opacity:.4}</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">शब्द-पहेली: भाषा और व्याकरण</h1>
+  <p class="goal" id="goal">उपसर्ग-प्रत्यय से शब्द बनाइए और समास, मुहावरे व वाक्य-भेद की चुनौतियाँ पार करके अंक जुटाइए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <div class="row"><span class="readout">स्तर: <span id="lv">1</span> / 8</span><span class="readout">अंक: <span id="sc">0</span></span><span class="readout">चालें: <span id="mvs">0</span></span></div>
+    <p class="msg" id="q" style="font-weight:700"></p>
+    <div id="build">
+      <div class="slot" id="slot" aria-label="बनाया जा रहा शब्द"></div>
+      <div class="tiles" id="tiles" role="group" aria-label="टुकड़े"></div>
+      <div class="row"><button id="und">⌫ पीछे</button><button id="ok" class="primary">जाँचिए</button></div>
+    </div>
+    <div class="opts" id="pick" style="display:grid;gap:6px"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="row"><button id="nx" class="primary" disabled>अगला स्तर</button><button id="rs">फिर से खेलिए</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice"><li>सही टुकड़े जुड़ने पर शब्द बनता है, अंक +10 होते हैं; गलत पर −2 अंक कटते हैं।</li><li>हर स्तर पर चालें गिनी जाती हैं, ‘पीछे’ बटन से सुधार करें।</li><li>हर उत्तर के बाद कारण लिखा आता है, जिससे नियम याद होता है।</li><li>आठ स्तर पूरे होने पर कुल अंक दिखते हैं।</li></ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+/* type b: टुकड़े जोड़कर शब्द बनाओ; type p: सही उत्तर चुनो */
+var G=[
+ {k:"b",q:"‘अनुशासनहीनता’ बनाइए: अनुशासन + हीन + ता (नियम न मानने की प्रवृत्ति)",parts:["अनुशासन","हीन","ता"],extra:["शील","त्व"],w:"अनुशासन + हीन + ता: ‘ता’ प्रत्यय लगने से भाववाचक शब्द बना।"},
+ {k:"b",q:"‘व्यक्तित्व’ बनाइए: व्यक्ति + त्व",parts:["व्यक्ति","त्व"],extra:["ता","हीन"],w:"‘त्व’ प्रत्यय से व्यक्ति से व्यक्तित्व बना।"},
+ {k:"b",q:"‘निष्पक्ष’ बनाइए: निः + पक्ष (बिना भेदभाव का)",parts:["निः","पक्ष"],extra:["शील","सहन"],w:"‘निः’ उपसर्ग पक्ष से पहले लगा।"},
+ {k:"b",q:"‘सहनशील’ बनाइए: सहन + शील (कठिनाई को शांति से सहने वाला)",parts:["सहन","शील"],extra:["त्व","हीन"],w:"सहन + शील = सहनशील।"},
+ {k:"p",q:"‘माता-पिता’ में कौन-सा समास है?",o:["द्वंद्व समास","तत्पुरुष समास","बहुव्रीहि समास"],a:0,w:"दोनों पद बराबर महत्त्व के हैं और ‘और’ से जुड़ते हैं, इसलिए द्वंद्व।"},
+ {k:"p",q:"‘स्वतंत्रता-आंदोलन’ (स्वतंत्रता के लिए आंदोलन) में कौन-सा समास है?",o:["द्वंद्व समास","तत्पुरुष समास","अव्ययीभाव समास"],a:1,w:"‘के लिए’ जैसा कारक-चिह्न छिपा है, इसलिए तत्पुरुष।"},
+ {k:"p",q:"‘फूले न समाना’ मुहावरे का अर्थ क्या है?",o:["बहुत क्रोधित होना","बहुत प्रसन्न होना","सच्चाई का ज्ञान होना"],a:1,w:"पिता बेटी की प्रशंसा जानकर बहुत प्रसन्न हुए; ‘आग-बबूला होना’ क्रोधित होना है।"},
+ {k:"p",q:"‘कितना साहस था उसमें!’ कौन-सा वाक्य-भेद है?",o:["प्रश्नवाचक","विधानवाचक","विस्मयादिबोधक"],a:2,w:"आश्चर्य या भाव प्रकट करने वाला वाक्य विस्मयादिबोधक है।"}];
+var i=0, sc=0, mvs=0, chosen=[], used=[], done=false, tiles=[];
+function load(){
+ var g=G[i]; done=false; chosen=[]; used=[]; $("lv").textContent=i+1; $("q").textContent=g.q;
+ $("msg").textContent="";$("msg").className="msg";$("nx").disabled=true;$("nx").textContent=i<G.length-1?"अगला स्तर":"परिणाम";
+ $("build").style.display=g.k==="b"?"block":"none"; var pk=$("pick"); pk.innerHTML="";
+ if(g.k==="b"){ tiles=g.parts.concat(g.extra); tiles=tiles.map(function(t,x){return {t:t,x:x};});
+   tiles.sort(function(a,b){return ((a.x*5+i)%7)-((b.x*5+i)%7);}); drawB(); }
+ else { g.o.forEach(function(t,k){var b=document.createElement("button");b.className="opt";b.textContent=t;
+   b.onclick=function(){ if(done)return; mvs++; $("mvs").textContent=mvs;
+     if(k===g.a){ done=true; sc+=10; fin(true,"सही! "+g.w);} else { $("msg").className="msg no"; $("msg").textContent="अभी नहीं, फिर कोशिश कीजिए। संकेत: "+g.w; sc=Math.max(0,sc-2);} $("sc").textContent=sc; };
+   pk.appendChild(b);}); }
+}
+function drawB(){
+ var s=$("slot"); s.textContent=chosen.length?chosen.map(function(c){return tiles[c].t;}).join(" + "):"टुकड़े चुनिए…";
+ var T=$("tiles"); T.innerHTML="";
+ tiles.forEach(function(t,k){var b=document.createElement("button");b.textContent=t.t;b.className=used.indexOf(k)>=0?"used":"";b.disabled=done||used.indexOf(k)>=0;
+  b.onclick=function(){chosen.push(k);used.push(k);mvs++;$("mvs").textContent=mvs;drawB();};T.appendChild(b);});
+}
+$("und").onclick=function(){ if(done||!chosen.length)return; used.pop(); chosen.pop(); drawB(); };
+$("ok").onclick=function(){
+ var g=G[i]; if(done||g.k!=="b")return; var w=chosen.map(function(c){return tiles[c].t;});
+ if(w.length===g.parts.length && w.every(function(t,k){return t===g.parts[k];})){ done=true; sc+=10; $("sc").textContent=sc; fin(true,"शब्द बन गया: "+g.parts.join("")+"। "+g.w); drawB(); }
+ else { sc=Math.max(0,sc-2); $("sc").textContent=sc; $("msg").className="msg no"; $("msg").textContent="यह क्रम या टुकड़े ठीक नहीं। पीछे बटन से सुधारिए। संकेत: "+g.w; }
+};
+function fin(ok,t){ $("msg").className="msg "+(ok?"ok":"no"); $("msg").textContent=t; $("nx").disabled=false; Array.prototype.forEach.call($("pick").children,function(b){b.disabled=true;}); }
+$("nx").onclick=function(){
+ if(i<G.length-1){i++;load();}
+ else{ $("q").textContent="खेल पूरा!"; $("build").style.display="none"; $("pick").innerHTML=""; $("nx").disabled=true;
+  $("msg").className="msg ok"; $("msg").textContent="कुल अंक: "+sc+" (अधिकतम "+(G.length*10)+"), चालें: "+mvs+". उपसर्ग-प्रत्यय, समास, मुहावरे और वाक्य-भेद पर आपने पाठ की भाषा-शैली परखी।"; }
+};
+$("rs").onclick=function(){i=0;sc=0;mvs=0;$("sc").textContent=0;$("mvs").textContent=0;load();};
+load();
+
+quiz([
+ {q:"‘अनुशासनहीनता’ में कौन-सा प्रत्यय अंत में लगा है?",opts:["हीन","ता","अनुशासन","निः"],ans:1,why:"अनुशासन + हीन + ता: अंत में ‘ता’ प्रत्यय है।"},
+ {q:"‘आग-बबूला होना’ का अर्थ क्या है?",opts:["बहुत क्रोधित होना","बहुत प्रसन्न होना","आदर देना","सच जानना"],ans:0,why:"पत्र पाकर पिता का गुस्सा ‘आग-बबूला होना’ से ही व्यक्त होता है।"},
+ {q:"आत्मकथा की भाषा-शैली की कौन-सी विशेषता पाठ में मानी गई है?",opts:["कठिन आडंबरपूर्ण भाषा","ईमानदारी, निष्पक्षता और सहज बोलचाल की भाषा","केवल अंग्रेज़ी शब्द","तीसरे व्यक्ति में वर्णन"],ans:1,why:"पाठ उत्तम पुरुष में, सरल, ईमानदार और निष्पक्ष शैली में लिखा है।"}]);
+</script>
+</body>
+</html>

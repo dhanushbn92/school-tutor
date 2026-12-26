@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a segment's area</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.slot{min-width:150px;min-height:44px;border:2px dashed var(--muted);border-radius:10px;background:var(--bg);font-weight:700}
+.slot.full{border-style:solid;border-color:var(--accent)}
+.tile{border-color:var(--accent)}
+.tile.used{opacity:.4}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build a segment's area</h1>
+  <p class="goal" id="goal">Assemble the rule "segment = sector minus triangle" from tiles, then watch the numbers for 60, 90 and 120 degrees come out.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Which segment">
+      <span>Build the area of the</span><button id="m1" aria-pressed="true">minor segment</button><button id="m2" aria-pressed="false">major segment</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label for="th">Central angle</label>
+      <select id="th" class="inp"><option value="60">60 degrees</option><option value="90" selected>90 degrees</option><option value="120">120 degrees</option></select>
+      <label for="rr">Radius</label>
+      <select id="rr" class="inp"><option value="6">6 cm</option><option value="10" selected>10 cm</option><option value="12">12 cm</option></select>
+    </div>
+    <svg id="pad" class="stage" viewBox="0 0 320 250" role="img" aria-label="Circle with centre O, chord AB and the region you are asked about" style="max-width:380px;margin:6px auto"></svg>
+    <div class="row" style="margin-top:4px"><span id="goalTxt" style="font-weight:700"></span></div>
+    <div class="row" style="margin-top:6px">
+      <button class="slot" id="s1" aria-label="First part of the rule, click to clear">first part</button>
+      <span style="font-size:1.4rem;font-weight:700" aria-label="minus">&minus;</span>
+      <button class="slot" id="s2" aria-label="Second part of the rule, click to clear">second part</button>
+    </div>
+    <p class="goal" style="margin:8px 0 4px">Pick tiles to fill the empty boxes in order (a tile also lights up its region in the picture).</p>
+    <div class="row" id="tiles"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="chk">Check my rule</button><button id="reset">Reset</button></div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <div class="calc" id="calc" aria-live="polite" hidden></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Click a tile and its region is shaded in the picture before you place it: the sector (with its triangle inside) is not the same region as the segment.</li><li>When the rule is right the numbers appear: with 90 and r = 10 the sector is 78.5, the triangle 50, the segment 28.5 cm squared.</li><li>At 60 and 120 degrees the triangle is the same formula (sqrt(3)/4) r squared, but the sector is a different fraction (1/6 against 1/3).</li><li>The major segment is the whole circle minus the minor segment, so it is always more than half the circle.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=3.14,S3=1.73,mode=1,slots=[null,null],pv=null;
+var TL=[["sec","Area of sector OAB"],["tri","Area of triangle OAB"],["cir","Area of the circle"],["min","Area of minor segment"]];
+function f(x){return (Math.round(x*100)/100).toString();}
+function name(k){for(var i=0;i<TL.length;i++)if(TL[i][0]===k)return TL[i][1];return "";}
+function geom(){var th=+$("th").value,r=+$("rr").value,sec=th/360*PI*r*r,tri=(th===90)?0.5*r*r:S3/4*r*r;return {th:th,r:r,sec:sec,tri:tri,cir:PI*r*r,min:sec-tri,maj:PI*r*r-(sec-tri)};}
+function draw(){
+  var g=geom(),svg=$("pad");clear(svg);var cx=160,cy=135,R=105,acc=cv("--accent"),warn=cv("--warn"),ink=cv("--ink"),line=cv("--line"),ok=cv("--ok");
+  function P(a){var t=a*Math.PI/180;return [cx+R*Math.cos(t),cy-R*Math.sin(t)];}
+  var A=P(90+g.th/2),B=P(90-g.th/2);
+  el("circle",{cx:cx,cy:cy,r:R,fill:"none",stroke:line,"stroke-width":2},svg);
+  var show=pv||(mode===1?"min":"maj");
+  if(show==="cir")el("circle",{cx:cx,cy:cy,r:R,fill:acc,"fill-opacity":.25},svg);
+  if(show==="sec")el("path",{d:"M"+cx+","+cy+" L"+A[0]+","+A[1]+" A"+R+","+R+" 0 0 1 "+B[0]+","+B[1]+" Z",fill:acc,"fill-opacity":.3},svg);
+  if(show==="tri")el("polygon",{points:cx+","+cy+" "+A[0]+","+A[1]+" "+B[0]+","+B[1],fill:warn,"fill-opacity":.4},svg);
+  if(show==="min")el("path",{d:"M"+A[0]+","+A[1]+" A"+R+","+R+" 0 0 1 "+B[0]+","+B[1]+" Z",fill:ok,"fill-opacity":.45},svg);
+  if(show==="maj")el("path",{d:"M"+B[0]+","+B[1]+" A"+R+","+R+" 0 1 1 "+A[0]+","+A[1]+" Z",fill:ok,"fill-opacity":.35},svg);
+  el("polyline",{points:cx+","+cy+" "+A[0]+","+A[1]+" "+B[0]+","+B[1]+" "+cx+","+cy,fill:"none",stroke:ink,"stroke-width":2.2},svg);
+  el("circle",{cx:cx,cy:cy,r:4,fill:ink},svg);
+  var t=el("text",{x:cx+8,y:cy+18,"font-size":14,fill:ink,"font-weight":700},svg);t.textContent="O, r = "+g.r+" cm";
+  t=el("text",{x:A[0]-8,y:A[1]-4,"text-anchor":"end","font-size":14,fill:ink,"font-weight":700},svg);t.textContent="A";
+  t=el("text",{x:B[0]+8,y:B[1]-4,"font-size":14,fill:ink,"font-weight":700},svg);t.textContent="B";
+  t=el("text",{x:cx,y:cy-18,"text-anchor":"middle","font-size":14,fill:ink,"font-weight":700},svg);t.textContent=g.th+"°";
+  t=el("text",{x:160,y:243,"text-anchor":"middle","font-size":13,fill:cv("--muted")},svg);
+  t.textContent=pv?("Previewing: "+name(pv)):("Shaded: the "+(mode===1?"minor":"major")+" segment");
+}
+function tiles(){
+  var h=$("tiles");clear(h);
+  TL.forEach(function(x){var b=document.createElement("button");b.className="tile";b.textContent=x[1];
+    if(slots.indexOf(x[0])>=0)b.classList.add("used");
+    b.onmouseenter=b.onfocus=function(){pv=x[0];draw();};b.onmouseleave=b.onblur=function(){pv=null;draw();};
+    b.onclick=function(){pv=x[0];var i=slots[0]===null?0:(slots[1]===null?1:-1);if(i>=0&&slots.indexOf(x[0])<0)slots[i]=x[0];upd();draw();};
+    h.appendChild(b);});
+}
+function upd(){
+  $("s1").textContent=slots[0]?name(slots[0]):"first part";$("s2").textContent=slots[1]?name(slots[1]):"second part";
+  $("s1").className="slot"+(slots[0]?" full":"");$("s2").className="slot"+(slots[1]?" full":"");
+  $("goalTxt").textContent="Area of the "+(mode===1?"minor":"major")+" segment =";
+  tiles();
+}
+$("s1").onclick=function(){slots[0]=null;$("out").className="out";$("out").textContent="";$("calc").hidden=true;upd();};
+$("s2").onclick=function(){slots[1]=null;$("out").className="out";$("out").textContent="";$("calc").hidden=true;upd();};
+function setMode(m){mode=m;slots=[null,null];$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);$("out").className="out";$("out").textContent="";$("calc").hidden=true;pv=null;upd();draw();}
+$("m1").onclick=function(){setMode(1);};$("m2").onclick=function(){setMode(2);};
+$("th").addEventListener("change",function(){$("calc").hidden=true;draw();});$("rr").addEventListener("change",function(){$("calc").hidden=true;draw();});
+$("reset").onclick=function(){setMode(1);$("th").value=90;$("rr").value=10;draw();};
+$("chk").onclick=function(){
+  var o=$("out"),a=slots[0],b=slots[1];
+  if(!a||!b){o.className="out no";o.textContent="Fill both boxes first.";return;}
+  var wa=mode===1?"sec":"cir",wb=mode===1?"tri":"min";
+  if(a===wa&&b===wb){
+    o.className="out ok";var g=geom();
+    o.textContent=mode===1?"Right: cut the triangle OAB out of the sector OAB and what is left is the minor segment.":"Right: take the minor segment away from the whole circle (or add the triangle to the major sector).";
+    var c=$("calc");c.hidden=false;
+    var trs=g.th===90?"(1/2) r&sup2;":"(sqrt3/4) r&sup2;";
+    c.innerHTML="pi = 3.14, sqrt3 = 1.73, r = "+g.r+" cm, angle "+g.th+"&deg;<br>Sector = ("+g.th+"/360) x pi r&sup2; = "+f(g.sec)+" cm&sup2;<br>Triangle OAB = "+trs+" = "+f(g.tri)+" cm&sup2;<br><b>Minor segment = "+f(g.sec)+" &minus; "+f(g.tri)+" = "+f(g.min)+" cm&sup2;</b><br>Circle = "+f(g.cir)+" cm&sup2;; <b>major segment = "+f(g.cir)+" &minus; "+f(g.min)+" = "+f(g.maj)+" cm&sup2;</b>";
+  }else if(b===wa&&a===wb){o.className="out no";o.textContent="The order is turned round: the bigger area comes first, and the smaller one is taken away.";}
+  else if(mode===1&&a==="sec"&&b==="cir"||mode===1&&a==="cir"){o.className="out no";o.textContent="The whole circle is far too big for a minor segment. A minor segment is cut off by a chord from only one sector.";}
+  else if(mode===1&&b==="min"){o.className="out no";o.textContent="The minor segment is what we want to find, so it cannot be used in its own rule.";}
+  else{o.className="out no";o.textContent=mode===1?"Not yet. The minor segment lies between the chord and the arc: start from the sector OAB and remove the triangle that the two radii and the chord form.":"Not yet. The major segment is everything in the circle except the minor segment: start with the whole circle.";}
+};
+setMode(1);
+quiz([
+ {q:"Why do we subtract the triangle OAB from the sector OAB to get the minor segment?",opts:["The triangle is not part of the circle","The sector includes the triangle, which lies outside the segment","The triangle is always bigger","pi is not used in a triangle"],ans:1,why:"The sector is bounded by the two radii and the arc; the triangle between the radii and the chord lies inside it but is not part of the segment."},
+ {q:"For a chord subtending 90 degrees at the centre of a circle of radius 10 cm (pi = 3.14), the minor segment area is",opts:["28.5 cm2","78.5 cm2","50 cm2","128.5 cm2"],ans:0,why:"Sector 78.5 minus triangle (1/2) x 10 x 10 = 50 gives 28.5 cm2."},
+ {q:"How is the major segment found once the minor segment is known?",opts:["Add the triangle to the minor segment","Circle area minus minor segment area","Sector area minus triangle area","Double the minor segment"],ans:1,why:"Together the two segments make the whole circle, so major = circle - minor."}
+]);
+
+</script>
+</body>
+</html>

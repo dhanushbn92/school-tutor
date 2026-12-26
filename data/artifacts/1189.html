@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bacteria, variation and a heat wave</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:8px 0}
+  .cap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;min-height:3.2em}
+  .key{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+  .hot{background:#b42318;color:#fff;border-color:#b42318}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Bacteria, variation and a heat wave</h1>
+  <p class="goal" id="goal">Watch copying errors build up generation by generation, then see why a varied population survives a heat wave and a clone population does not.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="p">Chance of a copying error per division (illustrative): <span class="readout" id="pv">15</span>%</label>
+    </div>
+    <input id="p" type="range" min="0" max="30" step="1" value="15" aria-label="Chance of a copying error per division in percent">
+    <div class="row" style="margin:8px 0">
+      <button class="primary" id="step">Step: one generation</button>
+      <button id="play">Play</button>
+      <button class="hot" id="heat">Heat wave!</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="stats"><span>Generation: <b class="readout" id="sg">0</b></span><span>Bacteria: <b class="readout" id="sn">4</b></span><span>Different variants: <b class="readout" id="sv">1</b></span><span>Heat-tolerant: <b class="readout" id="st">0</b></span></div>
+    <svg id="stage" class="stage" viewBox="0 0 900 290" role="img" aria-label="A grid of bacteria. Numbers inside show how many copying changes each has; a thick dashed ring marks heat-tolerant bacteria."></svg>
+    <p class="key">Number inside = copying changes inherited so far. Thick dashed ring and H = heat-tolerant variant. Space is limited to 40 bacteria, so some are removed at random when it fills up. Probabilities are illustrative.</p>
+    <div class="cap" id="cap" aria-live="polite">Four identical bacteria. Press Step to let each one divide.</div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>With the error chance at 0%, every bacterium stays identical, so a heat wave wipes out the whole population.</li><li>With a few percent chance, small changes appear and are copied into later generations: the numbers inside the cells grow, which is accumulation of variation.</li><li>The heat-tolerant bacteria were already there before the heat wave. The heat did not create them, it only favoured them.</li><li>Variation does not help every individual (the others die) but it gives the species a chance to survive.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var cells, gen, timer=null, nextId=1, SPACE=40, TOLP=0.2;
+function init(){cells=[];for(var i=0;i<4;i++)cells.push({sig:"",m:0,tol:false});gen=0;stop();
+  $("cap").textContent="Four identical bacteria. Press Step to let each one divide.";draw();}
+function hue(sig){if(!sig)return 210;var h=0;for(var i=0;i<sig.length;i++)h=(h*31+sig.charCodeAt(i))%360;return h;}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function stepGen(){
+  if(!cells.length){$("cap").textContent="No bacteria are left. Press Reset to start again.";return;}
+  var p=+$("p").value/100, out=[], errs=0, tolNew=0;
+  cells.forEach(function(c){
+    out.push({sig:c.sig,m:c.m,tol:c.tol});
+    var d={sig:c.sig,m:c.m,tol:c.tol};
+    if(Math.random()<p){errs++;d.sig=c.sig+"."+(nextId++);d.m=c.m+1;if(!d.tol&&Math.random()<TOLP){d.tol=true;tolNew++;}}
+    out.push(d);
+  });
+  var trimmed=false;
+  if(out.length>SPACE){out=shuffle(out).slice(0,SPACE);trimmed=true;}
+  cells=out;gen++;
+  $("cap").textContent="Generation "+gen+": every bacterium divided. "+errs+" copying error"+(errs===1?"":"s")+" happened"+(tolNew?", and "+tolNew+" of them happened to give heat tolerance":"")+". Each daughter copies the changes of its parent."+(trimmed?" Space ran out, so some were removed at random.":"");
+  draw();
+}
+function heat(){
+  stop();
+  if(!cells.length){return;}
+  var before=cells.length;
+  cells=cells.filter(function(c){return c.tol;});
+  if(!cells.length){$("cap").textContent="Heat wave: all "+before+" bacteria were heat-sensitive and died. With no tolerant variant in the population, the whole population is gone.";}
+  else{$("cap").textContent="Heat wave: "+(before-cells.length)+" heat-sensitive bacteria died. The "+cells.length+" tolerant variants survive and will multiply. The variation was already there before the heat came.";}
+  draw();
+}
+function draw(){
+  var svg=$("stage"),h="",seen={};
+  cells.forEach(function(c,i){
+    var col=i%10,row=Math.floor(i/10),x=48+col*86,y=42+row*66;seen[c.sig]=1;
+    var fill="hsl("+hue(c.sig)+",65%,"+(c.sig?"62%":"72%")+")";
+    h+='<g><circle cx="'+x+'" cy="'+y+'" r="25" fill="'+fill+'" stroke="'+(c.tol?"#b45309":"#5b6b7d")+'" stroke-width="'+(c.tol?5:1.5)+'"'+(c.tol?' stroke-dasharray="6 4"':'')+'/>'
+     +'<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="18" font-weight="700" fill="#14202e">'+c.m+'</text>'
+     +(c.tol?'<text x="'+(x+22)+'" y="'+(y-18)+'" font-size="16" font-weight="700" fill="#b45309">H</text>':'')+'</g>';
+  });
+  if(!cells.length)h='<text x="450" y="150" text-anchor="middle" font-size="26" fill="#b42318">No bacteria left</text>';
+  svg.innerHTML=h;
+  $("sg").textContent=gen;$("sn").textContent=cells.length;$("sv").textContent=Object.keys(seen).length;
+  $("st").textContent=cells.filter(function(c){return c.tol;}).length;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+$("step").onclick=stepGen;
+$("heat").onclick=heat;
+$("reset").onclick=init;
+$("p").addEventListener("input",function(){$("pv").textContent=$("p").value;});
+$("play").onclick=function(){if(timer){stop();return;}$("play").textContent="Pause";timer=setInterval(stepGen,1100);};
+init();
+quiz([
+ {q:"Bacteria divide by binary fission. What is the only source of variation in the offspring?", opts:["Mixing of DNA from two parents","Small errors made while copying the DNA","The heat of the environment","The bacteria choosing what to inherit"], ans:1, why:"In asexual reproduction one parent copies its DNA, and tiny inaccuracies in copying are the only source of variation."},
+ {q:"A heat wave kills most bacteria but a few survive. Why did those few survive?", opts:["The heat changed their DNA so they could cope","They had a heat-tolerant variation before the heat wave","They were the biggest bacteria","They divided faster during the heat wave"], ans:1, why:"The variation was already present by chance; the changed environment simply favoured the bacteria that had it."},
+ {q:"Why would a population of identical clones be at risk when the environment changes?", opts:["Clones cannot divide","Clones have no variation, so one change can affect every individual","Clones always have heat-sensitive DNA","Clones use more food"], ans:1, why:"With no variation, no individual may be able to survive the change, and the whole population can be wiped out."}
+]);
+</script>
+</body>
+</html>

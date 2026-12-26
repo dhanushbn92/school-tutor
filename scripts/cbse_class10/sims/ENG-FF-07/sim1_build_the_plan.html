@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Valli's plan in order</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tray{display:grid;gap:8px;margin-top:6px}.tray button{text-align:left;font-weight:500}.tray button:disabled{opacity:.45}
+.line li{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;margin:6px 0}.line li b{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build Valli's plan in order</h1>
+<p class="goal" id="goal">Put the steps of Valli's plan in order and see which quality each step shows.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Tap the cards in the order Valli's wish became a plan. Each correct card shows a quality it reveals.</p>
+<div class="row"><strong>Cards</strong></div><div id="tray" class="tray"></div>
+<div class="row" style="margin-top:10px"><strong>Valli's plan, in order</strong></div>
+<ol id="line" class="line" aria-live="polite"></ol>
+<p class="fb" id="msg" aria-live="polite"></p>
+<div class="row"><button id="undo">Undo last card</button><button id="reset">Reset</button><span>Placed: <span class="readout" id="cnt">0</span> of 6</span></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Cards only fit in one order; a wrong tap tells you what must happen first.</li><li>Every placed card names a quality: curiosity, determination, discipline, independence.</li><li>The plan has a gather-facts stage, a timetable and a saving stage before she leaves.</li><li>Use Undo or Reset to try the order again.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+var steps=[
+{t:"Valli stands in the doorway and watches the bus come and go",tr:"Curiosity",wait:"Everything starts here: before she can wonder or plan, she has to watch the bus."},
+{t:"She overhears passengers and learns the bus goes to a town she has never seen",tr:"Wish to explore",wait:"She can only want the town after she has seen the bus and heard people talk."},
+{t:"She finds out the distance (about six miles), the fare (thirty paise each way) and the timings",tr:"Determination",wait:"She gathers facts only once the town has caught her imagination."},
+{t:"She works out a timetable to get there and back before anyone at home notices",tr:"Organised planning",wait:"A timetable needs the facts first: distance, fare, and when the bus leaves and returns."},
+{t:"She saves every coin and says no to sweets, peppermints, toys and the fair",tr:"Self-discipline",wait:"She saves for a fare she already knows. Knowing the cost comes before saving for it."},
+{t:"On the chosen day she slips out unseen, walks to the stop and boards the bus",tr:"Independence",wait:"The journey itself is the last step, after the plan and the savings are ready."}];
+var order=[3,5,1,4,0,2], placed=[];
+function render(){
+  var tray=$("tray"); tray.innerHTML="";
+  order.forEach(function(i){var b=h("button","",steps[i].t); b.disabled=placed.indexOf(i)>-1; b.onclick=function(){pick(i);}; tray.appendChild(b);});
+  var ol=$("line"); ol.innerHTML="";
+  placed.forEach(function(i,k){var li=h("li"); li.appendChild(h("b","",(k+1)+". "+steps[i].tr+": ")); li.appendChild(document.createTextNode(steps[i].t)); ol.appendChild(li);});
+  $("cnt").textContent=placed.length;
+}
+function pick(i){
+  var m=$("msg");
+  if(i===placed.length){placed.push(i); m.className="fb ok"; m.textContent=placed.length===6?"The plan is complete. Each step shows a different quality: curiosity, determination, discipline and independence.":"Right. "+steps[i].tr+" shows here. What comes next?";}
+  else{m.className="fb no"; m.textContent="Not yet. "+steps[i].wait;}
+  render();
+}
+$("undo").onclick=function(){placed.pop(); $("msg").textContent=""; render();};
+$("reset").onclick=function(){placed=[]; $("msg").textContent=""; render();};
+render();
+quiz([{"q": "Why can Valli make her timetable only after she gathers facts?", "opts": ["She needs the distance, fare and bus timings to plan a trip that gets her back in time", "The bus driver gives her a printed timetable", "She wants to show the plan to her parents", "Timetables are always made last"], "ans": 0, "why": "A timetable is built from the facts she collected: about six miles, thirty paise each way, and the times the bus leaves and returns."}, {"q": "Which action best shows Valli's self-discipline?", "opts": ["Standing in the doorway to watch the bus", "Saving coins and refusing sweets, toys and the fair", "Boarding the bus on the chosen day", "Overhearing the passengers"], "ans": 1, "why": "Giving up small pleasures for a bigger goal is self-control; the others show curiosity or courage."}, {"q": "Why does the chapter say Valli does not run away from home in a temper?", "opts": ["She takes all her toys", "She goes on an expedition and means to be back in time", "She tells everyone first", "She is not allowed out"], "ans": 1, "why": "Her timetable shows she planned to return before anyone noticed, so it is an expedition, not running away."}]);
+</script>
+</body>
+</html>

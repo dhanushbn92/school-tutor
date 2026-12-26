@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the movement timeline</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.tl{list-style:none;padding:0;margin:8px 0}
+.tl li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;background:var(--card)}
+.tl li .txt{flex:1}
+.tl li.good{background:var(--okbg);border-color:var(--ok)}
+.tl li.bad{background:var(--badbg);border-color:var(--bad)}
+.tl button{min-width:44px;padding:6px 8px}
+.pos{font-weight:700;width:1.6em}
+.mt{display:grid;grid-template-columns:1fr;gap:6px}
+.mt select{font:inherit;min-height:40px;max-width:100%}
+.note{font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the movement timeline</h1>
+  <p class="goal" id="goal">Put the milestones of India's consumer movement in order and match the key days and bodies.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p><b>Part A - Build the timeline.</b> Put the events in order, earliest at the top, using the up and down buttons. Then press Check.</p>
+    <ol class="tl" id="tl"></ol>
+    <div class="row"><button id="chk" class="primary">Check order</button><button id="rs">Shuffle again</button></div>
+    <p class="fb" id="tlfb" aria-live="polite"></p>
+    <p><b>Part B - Match the day or body.</b></p>
+    <div class="mt" id="mt"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>An item turns green with a tick when it is in the right place, and red with a cross when it is not; the reason comes below.</li>
+      <li>The movement began from hardship in the 1960s and only later won legal backing: the Act of 1986 is the outcome of years of pressure.</li>
+      <li>The 1986 Act (COPRA) was replaced by the 2019 Act, which came into force in 2020.</li>
+      <li>The date of the 1986 Act's enactment, 24 December, is why National Consumer Day falls on that day.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var EV=[
+ {t:"1960s: food shortages, hoarding, black marketing and adulteration give rise to an organised consumer movement.",why:"The movement arose in the 1960s out of these hardships."},
+ {t:"Until the 1970s: consumer organisations mostly write articles and hold exhibitions.",why:"Before gaining legal backing, groups were mostly engaged in articles and exhibitions."},
+ {t:"24 December 1986: the Consumer Protection Act (COPRA) is enacted, creating consumer courts.",why:"COPRA was the major outcome of the movement; its enactment date is National Consumer Day."},
+ {t:"October 2005: the Right to Information Act comes into force.",why:"The RTI Act, 2005 gives citizens the right to ask about the working of government departments."},
+ {t:"2019: a new Consumer Protection Act replaces the 1986 Act.",why:"The 2019 Act has stronger provisions such as the CCPA and product liability."},
+ {t:"2020: the 2019 Act comes into force.",why:"The new Act came into force in 2020."}
+];
+var order=[5,2,0,4,1,3], checked=false;
+function render(){
+  var h=$("tl"); h.innerHTML="";
+  order.forEach(function(e,i){
+    var li=document.createElement("li");
+    var good=checked&&e===i;
+    if(checked) li.className=(e===i)?"good":"bad";
+    li.innerHTML="<span class='pos'>"+(i+1)+".</span><span class='txt'>"+EV[e].t+(checked?(e===i?" (correct place)":" (wrong place)"):"")+"</span>";
+    var up=document.createElement("button"); up.textContent="Up"; up.setAttribute("aria-label","Move up: "+EV[e].t); up.disabled=(i===0);
+    up.onclick=function(){var t=order[i-1];order[i-1]=order[i];order[i]=t;checked=false;$("tlfb").textContent="";render();};
+    var dn=document.createElement("button"); dn.textContent="Down"; dn.setAttribute("aria-label","Move down: "+EV[e].t); dn.disabled=(i===order.length-1);
+    dn.onclick=function(){var t=order[i+1];order[i+1]=order[i];order[i]=t;checked=false;$("tlfb").textContent="";render();};
+    li.appendChild(up); li.appendChild(dn); h.appendChild(li);
+  });
+}
+$("chk").onclick=function(){
+  checked=true; render();
+  var ok=0; order.forEach(function(e,i){if(e===i) ok++;});
+  var fb=$("tlfb");
+  if(ok===EV.length){fb.className="fb ok"; fb.textContent="All six in the right order. "+EV.map(function(x){return x.why;}).join(" ");}
+  else{fb.className="fb no"; fb.textContent=ok+" of "+EV.length+" in the right place. Hint: start with the hardship that began the movement and end with the newest Act.";}
+};
+$("rs").onclick=function(){order=[5,2,0,4,1,3];checked=false;$("tlfb").textContent="";render();};
+var MT=[
+ {q:"24 December",opts:["National Consumer Day in India","World Consumer Rights Day","Day the RTI Act began"],a:0,why:"COPRA was enacted on 24 December 1986, so that day is National Consumer Day."},
+ {q:"15 March",opts:["National Consumer Day in India","World Consumer Rights Day","Day the 2019 Act began"],a:1,why:"15 March is observed as World Consumer Rights Day."},
+ {q:"Consumers International",opts:["A government ministry","A global federation of consumer organisations","A consumer court"],a:1,why:"It lays out guidelines on consumer rights and supports consumer groups across the world."}
+];
+function buildMT(){
+  var h=$("mt"); h.innerHTML="";
+  MT.forEach(function(m,i){
+    var d=document.createElement("div"), id="mt"+i;
+    d.innerHTML="<label for='"+id+"'><b>"+m.q+"</b> is:</label> ";
+    var sel=document.createElement("select"); sel.id=id;
+    var o0=document.createElement("option"); o0.value="-1"; o0.textContent="Choose..."; sel.appendChild(o0);
+    m.opts.forEach(function(t,k){var o=document.createElement("option"); o.value=k; o.textContent=t; sel.appendChild(o);});
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    sel.onchange=function(){var x=+sel.value; if(x<0){fb.textContent="";fb.className="fb";return;} fb.className="fb "+(x===m.a?"ok":"no"); fb.textContent=(x===m.a?"Correct. ":"Not quite. ")+m.why;};
+    d.appendChild(sel); d.appendChild(fb); h.appendChild(d);
+  });
+}
+buildMT(); render();
+
+quiz([
+ {q:"What gave rise to the organised consumer movement in India in the 1960s?", opts:["Food shortages, hoarding, black marketing and adulteration","Online shopping","The 2019 Act","Falling prices"], ans:0, why:"These hardships hurt ordinary people badly and pushed them to organise."},
+ {q:"Which was the major outcome of the movement, passed on 24 December?", opts:["RTI Act 2005","COPRA, the Consumer Protection Act of 1986","The 2019 Act","Consumers International"], ans:1, why:"COPRA set up consumer courts; its enactment date is National Consumer Day."},
+ {q:"Which is observed as World Consumer Rights Day?", opts:["24 December","15 March","2 October","1 January"], ans:1, why:"15 March is World Consumer Rights Day; 24 December is India's National Consumer Day."}
+]);
+</script>
+</body>
+</html>

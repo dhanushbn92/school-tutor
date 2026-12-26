@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find places on the town map</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .mode button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .inp{font:inherit;width:84px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+  .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .info div{border:1px solid var(--line);border-radius:9px;padding:8px;font-size:.88rem}
+  .msg{margin-top:8px;font-size:.9rem;min-height:2.6em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Find places on the town map</h1>
+  <p class="goal" id="goal">Read and place points as ordered pairs (x, y), name the quadrant, and see how far each point is from the two axes.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row mode" role="group" aria-label="Mode">
+      <button id="mExp" class="on" aria-pressed="true">Explore</button>
+      <button id="mFind" aria-pressed="false">Find the place</button>
+    </div>
+    <p id="task" class="goal" style="margin:8px 0" aria-live="polite">Click any crossing on the map, or type x and y and press Place marker.</p>
+    <svg id="map" class="stage" viewBox="0 0 440 440" role="img" aria-label="Town map on a coordinate grid from minus 5 to 5 on both axes" style="max-width:520px;margin:0 auto;touch-action:manipulation"></svg>
+    <div class="row" style="margin-top:8px">
+      <label for="ix">x</label><input id="ix" class="inp" type="number" min="-5" max="5" step="1" value="3">
+      <label for="iy">y</label><input id="iy" class="inp" type="number" min="-5" max="5" step="1" value="4">
+      <button id="place" class="primary">Place marker</button>
+      <button id="next">New task</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Abscissa x tells you how far left or right of the y-axis; ordinate y tells you how far up or down from the x-axis.</li>
+      <li>The quadrant name changes only when a sign changes. A point on an axis is in no quadrant.</li>
+      <li>The distance from the y-axis is |x| and from the x-axis is |y|, so they never go negative.</li>
+      <li>(2, 5) and (5, 2) are different places: in Find mode the map tells you when you swapped them.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", U=40, O=220, mode="explore";
+var places=[["School",3,4],["Temple",-4,2],["Market",-2,-3],["Lake",4,-2],["Well",-3,0],["Station",0,3],["Park",-5,-4],["Fort",5,5]];
+var sel=null, target=null, score=0, asked=0;
+function px(x){return O+x*U;} function py(y){return O-y*U;}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var svg=$("map");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function quad(x,y){
+  if(x===0&&y===0)return "the origin (on both axes)";
+  if(y===0)return "on the x-axis, so in no quadrant";
+  if(x===0)return "on the y-axis, so in no quadrant";
+  if(x>0&&y>0)return "Quadrant I (x > 0, y > 0)";
+  if(x<0&&y>0)return "Quadrant II (x < 0, y > 0)";
+  if(x<0&&y<0)return "Quadrant III (x < 0, y < 0)";
+  return "Quadrant IV (x > 0, y < 0)";
+}
+function draw(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var line=css("--line"),ink=css("--ink"),mut=css("--muted"),acc=css("--accent");
+  el("rect",{x:0,y:0,width:440,height:440,fill:css("--card")},svg);
+  var qn=[["II",90,50],["I",350,50],["III",90,400],["IV",350,400]];
+  qn.forEach(function(q){var t=el("text",{x:q[1],y:q[2],"text-anchor":"middle","font-size":22,fill:mut,opacity:.5},svg);t.textContent="Q "+q[0];});
+  for(var i=-5;i<=5;i++){
+    el("line",{x1:px(i),y1:py(-5.4),x2:px(i),y2:py(5.4),stroke:line,"stroke-width":1},svg);
+    el("line",{x1:px(-5.4),y1:py(i),x2:px(5.4),y2:py(i),stroke:line,"stroke-width":1},svg);
+  }
+  el("line",{x1:px(-5.5),y1:O,x2:px(5.5),y2:O,stroke:ink,"stroke-width":2.5},svg);
+  el("line",{x1:O,y1:py(-5.5),x2:O,y2:py(5.5),stroke:ink,"stroke-width":2.5},svg);
+  for(i=-5;i<=5;i++){ if(i===0)continue;
+    var t=el("text",{x:px(i),y:O+16,"text-anchor":"middle","font-size":13,fill:mut},svg);t.textContent=i;
+    t=el("text",{x:O-6,y:py(i)+4,"text-anchor":"end","font-size":13,fill:mut},svg);t.textContent=i;}
+  var tx=el("text",{x:432,y:O-8,"text-anchor":"end","font-size":15,fill:ink,"font-weight":700},svg);tx.textContent="x";
+  var ty=el("text",{x:O+8,y:14,"font-size":15,fill:ink,"font-weight":700},svg);ty.textContent="y";
+  var o=el("text",{x:O-6,y:O+16,"text-anchor":"end","font-size":13,fill:mut},svg);o.textContent="O";
+  if(mode==="explore"){
+    places.forEach(function(p){
+      el("rect",{x:px(p[1])-6,y:py(p[2])-6,width:12,height:12,fill:css("--warn"),stroke:ink,"stroke-width":1.5,rx:2},svg);
+      var lt=el("text",{x:px(p[1])+9,y:py(p[2])-8,"font-size":13,fill:ink,"font-weight":600},svg);lt.textContent=p[0];
+    });
+  }
+  if(sel){
+    el("line",{x1:px(sel[0]),y1:py(sel[1]),x2:px(sel[0]),y2:O,stroke:acc,"stroke-width":2.5,"stroke-dasharray":"6 4"},svg);
+    el("line",{x1:px(sel[0]),y1:py(sel[1]),x2:O,y2:py(sel[1]),stroke:acc,"stroke-width":2.5,"stroke-dasharray":"2 4"},svg);
+    el("circle",{cx:px(sel[0]),cy:py(sel[1]),r:9,fill:acc,stroke:css("--card"),"stroke-width":2},svg);
+    var l=el("text",{x:px(sel[0])+12,y:py(sel[1])+22,"font-size":15,fill:acc,"font-weight":700},svg);l.textContent="("+sel[0]+", "+sel[1]+")";
+  }
+  for(var a=-5;a<=5;a++)for(var b=-5;b<=5;b++){
+    (function(a,b){var h=el("rect",{x:px(a)-U/2,y:py(b)-U/2,width:U,height:U,fill:"transparent",style:"cursor:pointer"},svg);
+      h.addEventListener("click",function(){pick(a,b);});})(a,b);
+  }
+}
+function info(){
+  var h=$("info");
+  if(!sel){h.innerHTML="";return;}
+  var x=sel[0],y=sel[1];
+  var pl=places.filter(function(p){return mode==="explore"&&p[1]===x&&p[2]===y;});
+  h.innerHTML="<div><b>Point</b><br>P("+x+", "+y+")"+(pl.length?"<br>"+pl[0][0]:"")+"</div>"+
+   "<div><b>Abscissa</b> (x)<br>"+x+"</div><div><b>Ordinate</b> (y)<br>"+y+"</div>"+
+   "<div><b>Quadrant</b><br>"+quad(x,y)+"</div>"+
+   "<div><b>Distance from y-axis</b><br>|x| = "+Math.abs(x)+" units</div>"+
+   "<div><b>Distance from x-axis</b><br>|y| = "+Math.abs(y)+" units</div>";
+}
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"");}
+function newTask(){
+  if(mode!=="find"){return;}
+  var x,y;
+  do{x=Math.floor(Math.random()*11)-5;y=Math.floor(Math.random()*11)-5;}while(x===y||(x===0&&y===0));
+  target=[x,y]; sel=null;
+  var kind=Math.floor(Math.random()*3);
+  if(kind===0)$("task").textContent="Task: find the point ("+x+", "+y+"). Remember: x first, then y.";
+  else if(kind===1){
+    var s1=x===0?"on the y-axis":Math.abs(x)+" unit"+(Math.abs(x)===1?"":"s")+" "+(x>0?"to the right of":"to the left of")+" the y-axis";
+    var s2=y===0?"on the x-axis":Math.abs(y)+" unit"+(Math.abs(y)===1?"":"s")+" "+(y>0?"above":"below")+" the x-axis";
+    $("task").textContent="Task: find the point that is "+s1+" and "+s2+".";
+  }
+  else $("task").textContent="Task: find the point with abscissa "+x+" and ordinate "+y+".";
+  say("");
+  draw(); info();
+}
+function pick(x,y){
+  sel=[x,y]; $("ix").value=x; $("iy").value=y;
+  if(mode==="find"&&target){
+    asked++;
+    if(x===target[0]&&y===target[1]){score++;say("Correct. You went "+Math.abs(x)+" along x then "+Math.abs(y)+" along y. Score "+score+" of "+asked+" tries. Press New task for another.","ok");}
+    else if(x===target[1]&&y===target[0]){say("You swapped the numbers. You plotted ("+x+", "+y+") but the target is ("+target[0]+", "+target[1]+"): the abscissa x comes first. Try again.","no");}
+    else {var hint=[];if(x!==target[0])hint.push("x should be "+(x<target[0]?"more to the right":"more to the left"));if(y!==target[1])hint.push("y should be "+(y<target[1]?"higher up":"lower down"));say("Not yet: "+hint.join(" and ")+". Try again.","no");}
+  }
+  draw(); info();
+}
+function setMode(m){
+  mode=m; sel=null; target=null;
+  $("mExp").className=m==="explore"?"on":""; $("mFind").className=m==="find"?"on":"";
+  $("mExp").setAttribute("aria-pressed",m==="explore"); $("mFind").setAttribute("aria-pressed",m==="find");
+  say("");
+  if(m==="explore"){$("task").textContent="Click any crossing on the map, or type x and y and press Place marker. The orange squares are landmarks.";draw();info();}
+  else{score=0;asked=0;newTask();}
+}
+$("mExp").onclick=function(){setMode("explore");};
+$("mFind").onclick=function(){setMode("find");};
+$("next").onclick=function(){if(mode==="find")newTask();else{sel=null;draw();info();}};
+$("reset").onclick=function(){setMode("explore");};
+$("place").onclick=function(){
+  var x=Math.round(+$("ix").value),y=Math.round(+$("iy").value);
+  if(isNaN(x)||isNaN(y)){say("Type whole numbers for x and y.","no");return;}
+  x=Math.max(-5,Math.min(5,x));y=Math.max(-5,Math.min(5,y));pick(x,y);
+};
+draw(); info();
+quiz([
+ {q:"The point P(-4, 7) is how far from the y-axis and from the x-axis?",opts:["4 from the y-axis, 7 from the x-axis","7 from the y-axis, 4 from the x-axis","-4 from the y-axis, 7 from the x-axis","4 from both axes"],ans:0,why:"Distance from the y-axis is |x| = 4 and from the x-axis is |y| = 7; distances are never negative."},
+ {q:"In which quadrant does a point with x < 0 and y < 0 lie?",opts:["Quadrant I","Quadrant II","Quadrant III","Quadrant IV"],ans:2,why:"Quadrants run anticlockwise from the top right: both negative is the bottom left, Quadrant III."},
+ {q:"Which statement about (0, -2) is correct?",opts:["It is in Quadrant III","It is in Quadrant IV","It lies on the y-axis, so it is in no quadrant","It lies on the x-axis"],ans:2,why:"The abscissa is 0, so the point is on the y-axis, and points on an axis belong to no quadrant."}
+]);
+</script>
+</body>
+</html>

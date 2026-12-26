@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build and compare two loans</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
+  .ln{border:1px solid var(--line);border-radius:10px;padding:10px}
+  .ln h3{margin:0 0 6px;font-size:.92rem}
+  .f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.85rem}
+  input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:90px}
+  select{width:auto}
+  .chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:.88rem;color:var(--ink)}
+  .chk input{width:20px;height:20px}
+  .res{font-size:.88rem;margin-top:6px}
+  .res b{font-variant-numeric:tabular-nums}
+  .blocked{background:var(--badbg);color:var(--bad);border-radius:8px;padding:6px 8px;font-weight:600;font-size:.85rem}
+  .sl{margin:8px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build and compare two loans</h1>
+  <p class="goal" id="goal">Set the rate, unit, period and collateral for a bank loan and a moneylender's loan, and see the real cost.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.88rem">Build two offers for the same loan and compare them. Interest is simple interest, repaid at the end. Figures are illustrative.</p>
+    <div class="sl"><label for="pr">Amount borrowed: Rs <span class="readout" id="prv"></span></label><input id="pr" type="range" min="10000" max="100000" step="5000" value="50000"></div>
+    <div class="sl"><label for="mths">Period: <span class="readout" id="mov"></span> months</label><input id="mths" type="range" min="3" max="24" step="1" value="12"></div>
+    <label class="chk"><input type="checkbox" id="land"> The borrower owns land and has the papers (collateral and documents)</label>
+    <div class="grid2">
+      <div class="ln"><h3>Bank</h3>
+        <div class="f"><label for="br">Interest rate</label><input id="br" type="number" min="0" max="100" step="0.5" value="8">%
+        <label for="bu">charged</label><select id="bu"><option value="year" selected>per year</option><option value="month">per month</option></select></div>
+        <p class="res" style="margin:2px 0;color:var(--muted)">Terms: needs collateral (a land document) and documents; repay as agreed.</p>
+        <div class="blocked" id="bb" hidden></div>
+        <div class="res" id="bo"></div></div>
+      <div class="ln"><h3>Moneylender</h3>
+        <div class="f"><label for="mr">Interest rate</label><input id="mr" type="number" min="0" max="100" step="0.5" value="3">%
+        <label for="mu">charged</label><select id="mu"><option value="year">per year</option><option value="month" selected>per month</option></select></div>
+        <p class="res" style="margin:2px 0;color:var(--muted)">Terms: very little paperwork and no collateral; the lender fixes the rate.</p>
+        <div class="blocked" id="mb" hidden></div>
+        <div class="res" id="mo"></div></div>
+    </div>
+    <p class="fb" id="cmp" aria-live="polite" style="color:var(--ink)"></p>
+    <div class="row"><button id="reset">Reset</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With the defaults (Rs 50,000 for 12 months), the bank costs Rs 4,000 and the moneylender Rs 18,000.</li>
+      <li>Switching a rate from per year to per month multiplies its yearly cost by 12.</li>
+      <li>Untick the land box: the bank offer is blocked, so the cheap loan is out of reach.</li>
+      <li>Monthly instalment and the 'same as % a year' lines let you compare loans on equal terms.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function inr(x){return "Rs "+Math.round(x).toLocaleString("en-IN");}
+function calc(p){
+  var P=+$("pr").value,mo=+$("mths").value,rate=Math.max(0,+$(p+"r").value||0),unit=$(p+"u").value;
+  var interest=unit==="year"?P*rate/100*(mo/12):P*rate/100*mo;
+  return {P:P,mo:mo,interest:interest,total:P+interest,annual:unit==="year"?rate:rate*12};
+}
+function draw(){
+  $("prv").textContent=(+$("pr").value).toLocaleString("en-IN");$("mov").textContent=$("mths").value;
+  var land=$("land").checked,b=calc("b"),m=calc("m");
+  [["b",b],["m",m]].forEach(function(x){
+    var p=x[0],c=x[1];
+    $(p+"o").innerHTML="Interest: <b>"+inr(c.interest)+"</b><br>Total to repay: <b>"+inr(c.total)+"</b><br>Monthly instalment: <b>"+inr(c.total/c.mo)+"</b><br>Same as <b>"+(Math.round(c.annual*10)/10)+"% a year</b>";
+  });
+  var bb=$("bb");
+  if(!land){bb.hidden=false;bb.textContent="Not available to this borrower: no collateral or land papers to show the bank.";}
+  else bb.hidden=true;
+  var diff=m.interest-b.interest,t;
+  if(land) t=(diff>0?"The bank is cheaper by "+inr(diff)+" over the period.":(diff<0?"Here the moneylender's terms cost "+inr(-diff)+" less - check the rates and units.":"Both cost the same."));
+  else t="Without land papers the borrower must go to the moneylender and pays "+inr(Math.max(0,diff))+" more than the bank would have charged, as the bank is out of reach.";
+  $("cmp").textContent=t+" Read the units: 3% per month is "+inr(0)+(" ")+"36% a year.";
+  $("cmp").textContent=t+" Always read the unit: a rate per month is 12 times as large per year.";
+}
+["pr","mths","land","br","mr","bu","mu"].forEach(function(id){$(id).addEventListener("input",draw);$(id).addEventListener("change",draw);});
+$("reset").onclick=function(){$("pr").value=50000;$("mths").value=12;$("land").checked=false;$("br").value=8;$("bu").value="year";$("mr").value=3;$("mu").value="month";draw();};
+draw();
+
+quiz([
+ {
+  "q": "Rs 20,000 is borrowed at 10% per year for one year (simple interest). What is the total to repay?",
+  "opts": [
+   "Rs 22,000",
+   "Rs 20,200",
+   "Rs 32,000",
+   "Rs 12,000"
+  ],
+  "ans": 0,
+  "why": "Interest = 20,000 x 10/100 x 1 = Rs 2,000, so total = Rs 22,000."
+ },
+ {
+  "q": "A moneylender charges 5% per month on Rs 20,000 for 12 months. What is the annual rate and the interest?",
+  "opts": [
+   "5% a year, Rs 1,000",
+   "60% a year, Rs 12,000",
+   "12% a year, Rs 2,400",
+   "50% a year, Rs 10,000"
+  ],
+  "ans": 1,
+  "why": "5% x 12 = 60% a year; 20,000 x 5/100 x 12 = Rs 12,000."
+ },
+ {
+  "q": "Which is a collateral for a loan?",
+  "opts": [
+   "A pledged asset such as land or a house kept as security",
+   "The interest rate",
+   "The monthly instalment",
+   "The identity proof"
+  ],
+  "ans": 0,
+  "why": "Collateral is something valuable pledged to the lender as security until the loan is repaid; the lender may sell it if the borrower defaults."
+ }
+]);
+</script>
+</body>
+</html>

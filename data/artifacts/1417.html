@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide through Anne's life</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Slide through Anne's life</h1>
+<p class="goal" id="goal">Move a date slider from 1929 to 1945 and see Anne's age, place and the events of her times.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Slide through time from Anne's birth. Age is computed from her birth on 12 June 1929; the place and events change with the date.</p>
+<label for="t">Date: <span class="readout" id="dv"></span></label>
+<input id="t" type="range" min="0" max="189" step="1" value="0" aria-label="Months since June 1929">
+<div class="grid" style="margin-top:8px"><div class="pill" id="age"></div><div class="pill" id="place"></div></div>
+<svg class="stage" viewBox="0 0 400 70" role="img" aria-label="Timeline from 1929 to 1945 with Anne's position"><rect x="10" y="30" width="380" height="8" fill="#d9e1ea"/><g id="ticks"></g><circle id="dot" cx="10" cy="34" r="9" fill="#2563eb"/></svg>
+<ul id="ev" style="margin:8px 0;padding-left:20px"></ul>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Her age changes on each 12 June; at date June 1942 it reads 13.</li><li>The place label moves from Frankfurt to Amsterdam to the Annexe.</li><li>Events pile up in the list as time passes; hiding lasts about two years.</li><li>The diary was published in 1947 by Otto Frank, after the dates on this slider.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var EV=[[0,"12 June 1929: Anne is born in Frankfurt, Germany, to a Jewish family (father Otto, mother Edith, sister Margot, three years older)."],
+[43,"1933: the Nazi party under Hitler comes to power and Jewish families are increasingly persecuted; the Franks leave Germany and settle in Amsterdam."],
+[131,"May 1940: German forces invade the Netherlands; harsher and harsher rules against Jews follow."],
+[156,"12 June 1942: Anne is given a diary on her thirteenth birthday and calls it Kitty."],
+[157,"July 1942: Margot gets a call-up notice; the family goes into hiding in the Secret Annexe with the van Pels family and Fritz Pfeffer (eight people)."],
+[182,"August 1944: the hiding place is discovered; all eight are arrested and sent to camps."],
+[187,"Early 1945: Anne and Margot die at Bergen-Belsen, weeks before the camp is freed. Anne is fifteen."]];
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var tk=$("ticks");[0,48,96,144,189].forEach(function(m){var x=10+380*m/189;var l=document.createElementNS("http://www.w3.org/2000/svg","text");l.setAttribute("x",x-12);l.setAttribute("y",60);l.setAttribute("font-size","11");l.setAttribute("fill","currentColor");l.textContent=1929+Math.floor((m+5)/12);tk.appendChild(l);});
+function draw(){
+ var m=+$("t").value,yr=1929+Math.floor((m+5)/12),mo=(m+5)%12;
+ $("dv").textContent=MON[mo]+" "+yr;
+ var age=Math.floor(m/12);$("age").textContent="Anne's age: "+age;
+ var pl=m<43?"Place: Frankfurt, Germany":m<157?"Place: Amsterdam, Netherlands":m<182?"Place: the Secret Annexe, in hiding":m<187?"Place: arrested, in a concentration camp":"Place: Bergen-Belsen camp";
+ $("place").textContent=pl;$("dot").setAttribute("cx",10+380*m/189);
+ var u=$("ev");u.textContent="";var n=0;
+ EV.forEach(function(e){if(e[0]<=m){var li=document.createElement("li");li.textContent=e[1];u.appendChild(li);n++;}});
+ if(!n)u.textContent="";
+}
+$("t").addEventListener("input",draw);draw();
+quiz([{"q": "How old was Anne when she received her diary on 12 June 1942?", "opts": ["Twelve", "Thirteen", "Fourteen", "Fifteen"], "ans": 1, "why": "Born on 12 June 1929, she turned thirteen on 12 June 1942."}, {"q": "Which event came first?", "opts": ["The family goes into hiding in the Secret Annexe", "German forces invade the Netherlands", "Anne is arrested", "Anne dies at Bergen-Belsen"], "ans": 1, "why": "The invasion was in May 1940; hiding began in July 1942."}, {"q": "Who of the eight in the Annexe survived the war?", "opts": ["Anne", "Margot", "Otto Frank, Anne's father", "Fritz Pfeffer"], "ans": 2, "why": "Only Otto Frank survived, and he arranged the diary's publication in 1947."}]);
+</script>
+</body>
+</html>

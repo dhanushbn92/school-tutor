@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count the final goods</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sl{margin:8px 0}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:6px;text-align:right}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .verdict{font-weight:700;padding:8px;border-radius:8px;margin-top:8px}
+  .verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.no{background:var(--badbg);color:var(--bad)}
+  .chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:.88rem;color:var(--ink)}
+  .chk input{width:20px;height:20px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Count the final goods</h1>
+  <p class="goal" id="goal">Build GDP from a wheat-flour-biscuit chain and see why only final goods are counted.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 8px;font-size:.88rem">A farmer sells wheat to a mill, the mill sells flour to a biscuit maker, and the biscuit maker sells biscuits to consumers. Set each sale value (illustrative, in Rs) and decide which sales you add up to get GDP.</p>
+    <div class="sl"><label for="v1">Stage 1 - wheat sold to the mill: Rs <span class="readout" id="v1v">50</span></label><input id="v1" type="range" min="10" max="100" step="5" value="50"></div>
+    <div class="sl"><label for="v2">Stage 2 - flour sold to the biscuit maker: Rs <span class="readout" id="v2v">65</span></label><input id="v2" type="range" min="50" max="150" step="5" value="65"></div>
+    <div class="sl"><label for="v3">Stage 3 - biscuits sold to consumers: Rs <span class="readout" id="v3v">90</span></label><input id="v3" type="range" min="65" max="200" step="5" value="90"></div>
+    <p style="margin:10px 0 2px;font-size:.88rem"><b>Which sales do you count?</b></p>
+    <label class="chk"><input type="checkbox" id="c1"> Wheat (intermediate good)</label>
+    <label class="chk"><input type="checkbox" id="c2"> Flour (intermediate good)</label>
+    <label class="chk"><input type="checkbox" id="c3"> Biscuits (final good)</label>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <table class="tbl" id="tbl"></table>
+    <svg id="bars" class="stage" viewBox="0 0 600 190" role="img" aria-label="Bars for the sale value at each stage and the value added by each stage"></svg>
+    <div class="row"><button id="reset">Reset</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Tick all three sales: the total is far above the biscuit value, and the verdict says double counting.</li>
+      <li>Tick only biscuits: the total equals the sum of value added in the green bars.</li>
+      <li>Move a slider: value added changes at the stage you move, but the final sale value is what GDP counts.</li>
+      <li>Each sale value is illustrative, but the arithmetic is exactly the chapter's method.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var v=[50,65,90];
+function r(id){return +$(id).value;}
+function sync(){
+  var a=r("v1");
+  $("v2").min=a; if(r("v2")<a) $("v2").value=a;
+  var b=r("v2");
+  $("v3").min=b; if(r("v3")<b) $("v3").value=b;
+  v=[a,b,r("v3")];
+  $("v1v").textContent=v[0];$("v2v").textContent=v[1];$("v3v").textContent=v[2];
+  draw();
+}
+function draw(){
+  var va=[v[0],v[1]-v[0],v[2]-v[1]];
+  var counted=0,c=[$("c1").checked,$("c2").checked,$("c3").checked],i;
+  for(i=0;i<3;i++) if(c[i]) counted+=v[i];
+  var vd=$("verdict");
+  if(!c[0]&&!c[1]&&!c[2]){vd.className="verdict";vd.textContent="Nothing counted yet. Tick the sales you want in GDP.";}
+  else if(!c[0]&&!c[1]&&c[2]){vd.className="verdict ok";vd.textContent="Counted Rs "+counted+". Correct: only the final good is counted, and it equals the value added at all three stages ("+va[0]+" + "+va[1]+" + "+va[2]+" = "+(va[0]+va[1]+va[2])+").";}
+  else if(c[2]){vd.className="verdict no";vd.textContent="Counted Rs "+counted+", which is Rs "+(counted-v[2])+" too much. The wheat and flour values are already inside the price of the biscuits - that is double counting.";}
+  else {vd.className="verdict no";vd.textContent="Counted Rs "+counted+". The final good (biscuits, Rs "+v[2]+") is missing, so this is not the value of what reached consumers.";}
+  var t='<tr><th>Stage</th><th>Sale value</th><th>Value added</th></tr>';
+  var nm=["Wheat","Flour","Biscuits"];
+  for(i=0;i<3;i++) t+='<tr><td>'+nm[i]+(i==2?' (final)':' (intermediate)')+'</td><td>Rs '+v[i]+'</td><td>Rs '+va[i]+'</td></tr>';
+  t+='<tr><td><b>Total</b></td><td>Rs '+(v[0]+v[1]+v[2])+' (if all added)</td><td><b>Rs '+(va[0]+va[1]+va[2])+'</b></td></tr>';
+  $("tbl").innerHTML=t;
+  var max=Math.max(v[2],10),W=0.97*400/max,s="";
+  for(i=0;i<3;i++){
+    var y=10+i*58;
+    s+='<text x="4" y="'+(y+13)+'" font-size="13" fill="currentColor">'+nm[i]+'</text>';
+    s+='<rect x="80" y="'+y+'" width="'+(v[i]*W)+'" height="18" fill="#2563eb" opacity=".25" stroke="#2563eb"/>';
+    s+='<text x="'+(86+v[i]*W)+'" y="'+(y+13)+'" font-size="12" fill="currentColor">sale '+v[i]+'</text>';
+    var start=i==0?0:v[i-1];
+    s+='<rect x="'+(80+start*W)+'" y="'+(y+22)+'" width="'+(va[i]*W)+'" height="18" fill="#16803c" stroke="#16803c"/>';
+    s+='<text x="'+(86+v[i]*W)+'" y="'+(y+36)+'" font-size="12" fill="currentColor">value added '+va[i]+'</text>';
+  }
+  $("bars").innerHTML=s;
+}
+["v1","v2","v3"].forEach(function(id){$(id).addEventListener("input",sync);});
+["c1","c2","c3"].forEach(function(id){$(id).addEventListener("change",draw);});
+$("reset").onclick=function(){$("v1").value=50;$("v2").min=50;$("v2").value=65;$("v3").min=65;$("v3").value=90;["c1","c2","c3"].forEach(function(id){$(id).checked=false;});sync();};
+sync();
+
+quiz([
+ {
+  "q": "Wheat Rs 50 goes to a mill, flour Rs 65 goes to a biscuit maker, biscuits Rs 90 go to consumers. What is the contribution to GDP?",
+  "opts": [
+   "Rs 90",
+   "Rs 205",
+   "Rs 155",
+   "Rs 65"
+  ],
+  "ans": 0,
+  "why": "Only the final good is counted. Rs 90 equals the value added at each stage: 50 + 15 + 25."
+ },
+ {
+  "q": "What is the 'value added' by the flour mill in that chain?",
+  "opts": [
+   "Rs 65",
+   "Rs 50",
+   "Rs 15",
+   "Rs 25"
+  ],
+  "ans": 2,
+  "why": "Value added is the sale value minus what was bought in: 65 - 50 = Rs 15."
+ },
+ {
+  "q": "Why is it wrong to add the values of wheat, flour and biscuits to get GDP?",
+  "opts": [
+   "Wheat is not valuable",
+   "The wheat and flour values are already included in the biscuits, so they would be counted again",
+   "Biscuits are a service",
+   "GDP counts only goods made by the government"
+  ],
+  "ans": 1,
+  "why": "Intermediate goods are used up in making other goods; their value is already in the final good. Adding them again is double counting."
+ }
+]);
+</script>
+</body>
+</html>

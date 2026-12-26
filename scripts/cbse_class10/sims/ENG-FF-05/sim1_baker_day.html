@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Put the Goan baker's day in order</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.step{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;background:var(--card)}
+.step .tx{flex:1;font-size:.9rem}
+.chip{font-size:.72rem;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+.step.ok{border-color:var(--ok);background:var(--okbg)}
+.step.no{border-color:var(--bad);background:var(--badbg)}
+.mv{min-width:40px;padding:6px}
+.num{font-weight:800;width:1.6em;text-align:center}
+.why{font-size:.8rem;color:var(--muted);margin-top:2px}
+.strip{display:flex;gap:4px;margin:8px 0}
+.strip span{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.strip span.on{background:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Put the Goan baker's day in order</h1>
+<p class="goal" id="goal">Order the pader's day, from the Portuguese legacy to the monthly account, and see why each step follows the last.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 6px;font-size:.9rem">The village baker's story is jumbled. Use the up and down buttons to put one baker's day, and the tradition behind it, in order. Then press Check.</p>
+<div id="list"></div>
+<div class="strip" id="strip" aria-hidden="true"></div>
+<div class="row"><button class="primary" id="chk">Check order</button><button id="shuf">Shuffle again</button><button id="rst">Reset</button></div>
+<p class="fb" id="msg" aria-live="polite"></p>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Steps turn green when they are in the right place, red when they are not, and each one explains why.</li><li>The strip under the list fills up as you place steps correctly.</li><li>Notice that the baker comes twice a day but is paid only once a month: trust is part of the story.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var items=[
+{t:"The Portuguese leave behind a love of bread, and the habit outlives their rule.",c:"Background",w:"This is the root of the whole tradition: bread came with the Portuguese and stayed."},
+{t:"Helpers mix and knead the dough, mould the loaves by hand and bake them in the village furnace.",c:"Baking",w:"The bread has to be made before it can be carried round."},
+{t:"In the early morning the baker sets out with a basket of loaves on his head.",c:"Morning",w:"The first round of the day starts with the loaded basket."},
+{t:"His bamboo staff jingles on the ground, and children and housewives rush out.",c:"Morning",w:"The sound announces him; the households respond to it."},
+{t:"He sells the bread, and the children get bread-bangles as a treat.",c:"Morning",w:"The sale happens once people have come out to him."},
+{t:"In the evening he walks the lanes again with the same jingle.",c:"Evening",w:"He came twice a day, morning and evening."},
+{t:"At the end of the month he collects what each family owes from his account.",c:"Month end",w:"He kept accounts instead of daily payment, so settling up comes last."}
+];
+var order=[], checked=false;
+function shuffle(){
+  do{ order=items.map(function(_,i){return i;});
+    for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}
+  }while(order.every(function(v,i){return v===i;}));
+  checked=false; $("msg").textContent=""; render();
+}
+function move(pos,d){
+  var n=pos+d; if(n<0||n>=order.length) return;
+  var t=order[pos]; order[pos]=order[n]; order[n]=t; checked=false; $("msg").textContent=""; render();
+  var b=document.querySelector('[data-p="'+n+'"][data-d="'+d+'"]'); if(b) b.focus();
+}
+function render(){
+  var host=$("list"); host.innerHTML="";
+  order.forEach(function(idx,pos){
+    var it=items[idx], row=document.createElement("div"); row.className="step";
+    if(checked){row.classList.add(idx===pos?"ok":"no");}
+    var n=document.createElement("div"); n.className="num"; n.textContent=(pos+1);
+    var tx=document.createElement("div"); tx.className="tx";
+    tx.textContent=it.t+" ";
+    var ch=document.createElement("span"); ch.className="chip"; ch.textContent=it.c; tx.appendChild(ch);
+    if(checked){var w=document.createElement("div"); w.className="why";
+      w.textContent=idx===pos?"In the right place. "+it.w:"Not here yet. "+it.w; tx.appendChild(w);}
+    var u=document.createElement("button"); u.className="mv"; u.textContent="Up"; u.setAttribute("aria-label","Move step "+(pos+1)+" up"); u.dataset.p=pos; u.dataset.d=-1; u.onclick=function(){move(pos,-1);};
+    var d=document.createElement("button"); d.className="mv"; d.textContent="Down"; d.setAttribute("aria-label","Move step "+(pos+1)+" down"); d.dataset.p=pos; d.dataset.d=1; d.onclick=function(){move(pos,1);};
+    row.appendChild(n); row.appendChild(tx); row.appendChild(u); row.appendChild(d); host.appendChild(row);
+  });
+  var s=$("strip"); s.innerHTML="";
+  order.forEach(function(idx,pos){var sp=document.createElement("span"); if(checked&&idx===pos) sp.className="on"; s.appendChild(sp);});
+}
+$("chk").onclick=function(){
+  checked=true; render();
+  var ok=order.filter(function(v,i){return v===i;}).length;
+  $("msg").className="fb "+(ok===items.length?"ok":"no");
+  $("msg").textContent=ok===items.length?"Perfect. Tradition, baking, two rounds a day, then the monthly account: that is the pader's rhythm.":ok+" of "+items.length+" steps are in the right place. Read the notes on the red steps and adjust.";
+};
+$("shuf").onclick=shuffle; $("rst").onclick=shuffle;
+shuffle();
+
+quiz([{"q": "Why could the baker be paid at the end of the month instead of every day?", "opts": ["Households did not need bread every day", "He kept an account and the village trusted him", "The Portuguese ruler paid him", "Bread was given free to children"], "ans": 1, "why": "Monthly accounts show the trust between the baker and the village."}, {"q": "What does the baker's round, well-fed look suggest, as the writer presents it?", "opts": ["His trade was prosperous and he lived comfortably", "He ate all his own bread", "He was a Portuguese official", "He was ill"], "ans": 0, "why": "The plump look shows prosperity, and it adds gentle humour to the picture."}, {"q": "Which statement about the bread tradition matches the chapter?", "opts": ["The British introduced bread to Goa", "Bread died out when Portuguese rule ended", "The Portuguese left a love of bread that survived their rule", "Goans learned bread only from tourists"], "ans": 2, "why": "The piece links bread with the Portuguese and shows it continuing as a Goan tradition: cultural blending."}]);
+</script>
+</body>
+</html>

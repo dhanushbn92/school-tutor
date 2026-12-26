@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dial up a solid</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Dial up a solid</h1>
+  <p class="goal" id="goal">Choose a cuboid, cylinder or cone, change its dimensions and read every surface area and the volume computed from the real formulas.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Choose a solid">
+      <button id="k1" aria-pressed="true">Cuboid</button><button id="k2" aria-pressed="false">Cylinder</button><button id="k3" aria-pressed="false">Cone</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="two" style="margin-top:8px">
+      <div>
+        <div id="sl"></div>
+        <label id="openW" style="display:none"><input type="checkbox" id="open"> Open at the top (a vessel with no lid)</label>
+      </div>
+      <svg id="pad" class="stage" viewBox="0 0 300 260" role="img" aria-label="Drawing of the chosen solid with its dimensions" style="max-width:340px"></svg>
+    </div>
+    <div class="calc" id="calc" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>For the cone, the slant height l is the longest side of the right triangle with r and h: change h and watch l change by Pythagoras.</li><li>The cone line "mistake with h" shows how wrong the curved area becomes if the height is used in place of l.</li><li>Tick "open at the top" for the cylinder: the lid disappears from the total surface area but the volume does not change.</li><li>Cone volume is always one third of the cylinder with the same r and h, whatever values you choose.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,kind=1;
+var DIMS={1:[["l","Length l",1,20,4],["b","Breadth b",1,20,3],["h","Height h",1,20,12]],2:[["r","Radius r",1,14,7],["h","Height h",1,30,10]],3:[["r","Radius r",1,14,7],["h","Height h",1,30,24]]};
+function f(x){return (Math.round(x*100)/100).toString();}
+function build(){
+  var h=$("sl");clear(h);
+  DIMS[kind].forEach(function(d){
+    var lab=document.createElement("label");lab.setAttribute("for","d_"+d[0]);lab.innerHTML=d[1]+" = <span class=\"readout\" id=\"v_"+d[0]+"\">"+d[4]+"</span> cm";
+    var inp=document.createElement("input");inp.type="range";inp.id="d_"+d[0];inp.min=d[2];inp.max=d[3];inp.step=1;inp.value=d[4];inp.setAttribute("aria-label",d[1]+" in centimetres");
+    inp.addEventListener("input",draw);h.appendChild(lab);h.appendChild(inp);
+  });
+  $("openW").style.display=kind===2?"block":"none";
+  draw();
+}
+function g(k){return +$("d_"+k).value;}
+function draw(){
+  var svg=$("pad");clear(svg);var acc=cv("--accent"),ink=cv("--ink"),warn=cv("--warn"),card=cv("--card"),H="";
+  DIMS[kind].forEach(function(d){var e=$("v_"+d[0]);if(e)e.textContent=g(d[0]);});
+  var t;
+  if(kind===1){
+    var l=g("l"),b=g("b"),h=g("h"),s=110/Math.max(l,b,h),W=l*s,Hh=h*s,D=b*s*0.5,x0=40,y0=240;
+    el("polygon",{points:x0+","+y0+" "+(x0+W)+","+y0+" "+(x0+W)+","+(y0-Hh)+" "+x0+","+(y0-Hh),fill:acc,"fill-opacity":.25,stroke:ink,"stroke-width":2},svg);
+    el("polygon",{points:x0+","+(y0-Hh)+" "+(x0+D)+","+(y0-Hh-D)+" "+(x0+W+D)+","+(y0-Hh-D)+" "+(x0+W)+","+(y0-Hh),fill:acc,"fill-opacity":.4,stroke:ink,"stroke-width":2},svg);
+    el("polygon",{points:(x0+W)+","+y0+" "+(x0+W+D)+","+(y0-D)+" "+(x0+W+D)+","+(y0-Hh-D)+" "+(x0+W)+","+(y0-Hh),fill:acc,"fill-opacity":.15,stroke:ink,"stroke-width":2},svg);
+    t=el("text",{x:x0+W/2,y:y0+14,"text-anchor":"middle","font-size":13,fill:ink},svg);t.textContent="l = "+l;
+    t=el("text",{x:x0-4,y:y0-Hh/2,"text-anchor":"end","font-size":13,fill:ink},svg);t.textContent="h = "+h;
+    t=el("text",{x:x0+W+D+4,y:y0-Hh-D/2,"font-size":13,fill:ink},svg);t.textContent="b = "+b;
+    var lat=2*h*(l+b),tot=2*(l*b+b*h+h*l),V=l*b*h,dg=Math.sqrt(l*l+b*b+h*h);
+    H="Lateral surface area (4 walls) = 2h(l + b) = <b>"+f(lat)+" cm&sup2;</b><br>Total surface area = 2(lb + bh + hl) = <b>"+f(tot)+" cm&sup2;</b><br>Volume = lbh = <b>"+f(V)+" cm&sup3;</b><br>Diagonal = &radic;(l&sup2; + b&sup2; + h&sup2;) = "+f(dg)+" cm"+(l===b&&b===h?"<br>It is a cube of edge "+l+": TSA = 6a&sup2; = "+f(6*l*l)+", V = a&sup3; = "+f(l*l*l):"");
+  }else{
+    var r=g("r"),hh=g("h"),sc=110/Math.max(r*1.4,hh*0.8*(kind===3?1:1)),rx=r*sc,hy=hh*sc,cx=150,yb=212,ry=rx*0.3;
+    if(hy>160){sc=sc*160/hy;rx=r*sc;hy=hh*sc;ry=rx*0.3;}
+    if(kind===2){
+      var openT=$("open").checked;
+      el("rect",{x:cx-rx,y:yb-hy,width:2*rx,height:hy,fill:acc,"fill-opacity":.25,stroke:"none"},svg);
+      el("line",{x1:cx-rx,y1:yb,x2:cx-rx,y2:yb-hy,stroke:ink,"stroke-width":2},svg);el("line",{x1:cx+rx,y1:yb,x2:cx+rx,y2:yb-hy,stroke:ink,"stroke-width":2},svg);
+      el("ellipse",{cx:cx,cy:yb,rx:rx,ry:ry,fill:acc,"fill-opacity":.35,stroke:ink,"stroke-width":2},svg);
+      el("ellipse",{cx:cx,cy:yb-hy,rx:rx,ry:ry,fill:openT?card:acc,"fill-opacity":openT?1:.4,stroke:ink,"stroke-width":2,"stroke-dasharray":openT?"6 4":"0"},svg);
+      el("line",{x1:cx,y1:yb-hy,x2:cx+rx,y2:yb-hy,stroke:warn,"stroke-width":3},svg);
+      t=el("text",{x:cx+rx/2,y:yb-hy-ry-6,"text-anchor":"middle","font-size":13,fill:warn,"font-weight":700},svg);t.textContent="r = "+r;
+      t=el("text",{x:cx+rx+8,y:yb-hy/2,"font-size":13,fill:ink},svg);t.textContent="h = "+hh;
+      var csa=2*PI*r*hh,ends=PI*r*r*(openT?1:2),V2=PI*r*r*hh;
+      H="Curved surface area = 2 pi r h = <b>"+f(csa)+" cm&sup2;</b><br>"+(openT?"One circular base = pi r&sup2; = "+f(PI*r*r)+" cm&sup2; (no lid)":"Two circular ends = 2 pi r&sup2; = "+f(ends)+" cm&sup2;")+"<br>"+(openT?"Surface of the open vessel":"Total surface area = 2 pi r (r + h)")+" = <b>"+f(csa+ends)+" cm&sup2;</b><br>Volume = pi r&sup2; h = <b>"+f(V2)+" cm&sup3;</b> = "+f(V2/1000)+" litres";
+    }else{
+      var apx=yb-hy;
+      el("polygon",{points:(cx-rx)+","+yb+" "+(cx+rx)+","+yb+" "+cx+","+apx,fill:acc,"fill-opacity":.25,stroke:ink,"stroke-width":2},svg);
+      el("ellipse",{cx:cx,cy:yb,rx:rx,ry:ry,fill:acc,"fill-opacity":.35,stroke:ink,"stroke-width":2},svg);
+      el("line",{x1:cx,y1:apx,x2:cx,y2:yb,stroke:ink,"stroke-dasharray":"5 4","stroke-width":2},svg);
+      el("line",{x1:cx,y1:yb,x2:cx+rx,y2:yb,stroke:warn,"stroke-width":3},svg);
+      t=el("text",{x:cx+rx/2,y:yb+ry+14,"text-anchor":"middle","font-size":13,fill:warn,"font-weight":700},svg);t.textContent="r = "+r;
+      t=el("text",{x:cx-4,y:(apx+yb)/2,"text-anchor":"end","font-size":13,fill:ink},svg);t.textContent="h = "+hh;
+      t=el("text",{x:cx+rx/2+14,y:(apx+yb)/2-4,"font-size":13,fill:acc,"font-weight":700},svg);t.textContent="l";
+      var sl=Math.sqrt(r*r+hh*hh),cs=PI*r*sl,ts=PI*r*(sl+r),V3=PI*r*r*hh/3;
+      H="Slant height l = &radic;(r&sup2; + h&sup2;) = &radic;("+(r*r)+" + "+(hh*hh)+") = <b>"+f(sl)+" cm</b><br>Curved surface area = pi r l = <b>"+f(cs)+" cm&sup2;</b><br>Total surface area = pi r (l + r) = <b>"+f(ts)+" cm&sup2;</b><br>Volume = (1/3) pi r&sup2; h = <b>"+f(V3)+" cm&sup3;</b><br>Cylinder with the same r and h: "+f(3*V3)+" cm&sup3;, which is 3 times the cone.<br><span style=\"color:var(--bad)\">Mistake with h: pi r h = "+f(PI*r*hh)+" cm&sup2; (too small, because h &lt; l).</span>";
+    }
+  }
+  $("calc").innerHTML=H+"<br><span style=\"color:var(--muted)\">pi = 22/7</span>";
+}
+function pick(k){kind=k;[1,2,3].forEach(function(i){$("k"+i).setAttribute("aria-pressed",i===k);});build();}
+$("k1").onclick=function(){pick(1);};$("k2").onclick=function(){pick(2);};$("k3").onclick=function(){pick(3);};
+$("open").addEventListener("change",draw);
+$("reset").onclick=function(){$("open").checked=false;pick(1);};
+build();
+quiz([
+ {q:"A cone has radius 7 cm and height 24 cm. What is its slant height?",opts:["17 cm","25 cm","31 cm","24.5 cm"],ans:1,why:"l = sqrt(49 + 576) = sqrt(625) = 25 cm; the slant height is longer than the height."},
+ {q:"A closed cylinder (r = 7 cm, h = 10 cm, pi = 22/7) is changed to an open vessel with no lid. What happens to the total outer surface?",opts:["It stays 748 cm2","It falls to 594 cm2","It falls to 440 cm2","It rises to 902 cm2"],ans:1,why:"Closed: 440 + 308 = 748. Without the lid, 154 cm2 less is left: 440 + 154 = 594 cm2."},
+ {q:"A cone and a cylinder have the same radius and height. The cone's volume is",opts:["the same","one half of the cylinder","one third of the cylinder","one fourth of the cylinder"],ans:2,why:"V(cone) = (1/3) pi r squared h, exactly one third of pi r squared h."}
+]);
+
+</script>
+</body>
+</html>

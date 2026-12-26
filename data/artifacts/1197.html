@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve a mirror numerical step by step</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:2.6em;margin:6px 0}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+  .step.locked{opacity:.45;pointer-events:none}
+  .step.done{border-color:var(--ok);background:var(--okbg)}
+  .step h3{margin:0 0 6px;font-size:.92rem}
+  input[type=number]{font:inherit;min-height:40px;width:110px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  select{font:inherit;min-height:40px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .prob{font-size:1rem;font-weight:600;margin:6px 0}
+  .fm{font-family:Consolas,monospace;background:var(--bg);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Solve a mirror numerical step by step</h1>
+  <p class="goal" id="goal">Build a mirror-formula solution in the right order: signs by the New Cartesian convention, then v, then m, then the nature and size of the image.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="prob" id="prob"></div>
+    <p style="margin:0 0 4px;font-size:.85rem;color:var(--muted)">Sign convention: the object is on the left of the mirror. Distances to the right of the pole are positive, distances to the left are negative. Formulas: <span class="fm">1/v + 1/u = 1/f</span> and <span class="fm">m = h'/h = -v/u</span>.</p>
+    <div class="step locked" id="s1"><h3>Step 1. Sign of the focal length f</h3><div class="row"><button id="f1"></button><button id="f2"></button></div></div>
+    <div class="step locked" id="s2"><h3>Step 2. Sign of the object distance u</h3><div class="row"><button id="u1"></button><button id="u2"></button></div></div>
+    <div class="step locked" id="s3"><h3>Step 3. Find the image distance v (cm, with sign)</h3><div class="row"><label for="vin">v =</label><input id="vin" type="number" step="0.1" inputmode="decimal" aria-label="Image distance v in centimetres"><button id="vgo" class="primary">Check v</button><button id="vh">Hint</button></div></div>
+    <div class="step locked" id="s4"><h3>Step 4. Magnification m = -v/u</h3><div class="row"><label for="min">m =</label><input id="min" type="number" step="0.01" inputmode="decimal" aria-label="Magnification m"><button id="mgo" class="primary">Check m</button></div></div>
+    <div class="step locked" id="s5"><h3>Step 5. Nature and size of the image</h3><div class="row">
+      <select id="n1" aria-label="Real or virtual"><option value="">real or virtual?</option><option value="real">real</option><option value="virtual">virtual</option></select>
+      <select id="n2" aria-label="Erect or inverted"><option value="">erect or inverted?</option><option value="erect">erect</option><option value="inverted">inverted</option></select>
+      <select id="n3" aria-label="Enlarged or diminished"><option value="">size?</option><option value="enlarged">enlarged</option><option value="diminished">diminished</option><option value="same">same size</option></select>
+      <button id="ngo" class="primary">Check nature</button></div></div>
+    <div class="step locked" id="s6"><h3>Step 6. Image height h' = m x h (cm, with sign)</h3><div class="row"><label for="hin">h' =</label><input id="hin" type="number" step="0.1" inputmode="decimal" aria-label="Image height in centimetres"><button id="hgo" class="primary">Check h'</button></div></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row"><button id="newp">New problem</button><span>Solved: <b class="readout" id="solved">0</b></span></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Concave mirror: f is negative. Convex mirror: f is positive. The object is always on the left, so u is always negative. Getting these two signs right decides everything else.</li><li>A negative v means a real image in front of the mirror; a positive v means a virtual image behind it.</li><li>A negative m means real and inverted; a positive m means virtual and erect. The size of m, more or less than 1, tells enlarged or diminished.</li><li>Compare your answer with the ray-diagram rules: a concave mirror with the object between P and F must give a virtual, erect, enlarged image.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var pr, stage=0, solved=0, hint=false;
+var TYPES=["concave","convex"];
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function newProb(){
+  var t=rnd(TYPES),F=rnd([10,12,15,20,25,30]),U,h=rnd([2,3,4,5]);
+  do{U=rnd([6,8,10,12,15,18,20,25,30,40,45,50,60]);}while(Math.abs(U-F)<1);
+  var f=(t==="concave"?-F:F),u=-U,v=1/(1/f-1/u),m=-v/u;
+  pr={t:t,F:F,f:f,u:u,U:U,h:h,v:v,m:m,hp:m*h};
+  stage=0;hint=false;
+  $("prob").textContent="A "+h+" cm tall object is placed "+U+" cm in front of a "+t+" mirror of focal length "+F+" cm"+(t==="concave"?"":"")+". Find the image.";
+  $("f1").textContent="f = +"+F+" cm";$("f2").textContent="f = -"+F+" cm";$("u1").textContent="u = +"+U+" cm";$("u2").textContent="u = -"+U+" cm";
+  ["vin","min","hin"].forEach(function(i){$(i).value="";});["n1","n2","n3"].forEach(function(i){$(i).value="";});
+  $("msg").textContent="Start with the sign of f.";lock();
+}
+function lock(){for(var i=1;i<=6;i++){var s=$("s"+i);s.classList.toggle("locked",i>stage+1);s.classList.toggle("done",i<=stage);}}
+function adv(m){stage++;lock();$("msg").textContent=m;if(stage===6){solved++;$("solved").textContent=solved;$("msg").textContent+=" Solved! Press New problem for another.";}}
+function wrong(m){$("msg").textContent=m;}
+function fsign(pos){
+  var need=pr.t==="convex";
+  if(pos===need)adv("Correct. A "+pr.t+" mirror has a "+(need?"positive":"negative")+" focal length, so f = "+pr.f+" cm.");
+  else wrong("Not quite. For a "+pr.t+" mirror the focal length is "+(need?"positive (principal focus behind the mirror, to the right of P)":"negative (principal focus in front of the mirror, to the left of P)")+".");
+}
+function usign(pos){
+  if(!pos)adv("Correct. The object is always to the left of the mirror, so u = "+pr.u+" cm is negative.");
+  else wrong("Not quite. The object is placed to the left of the pole and distances to the left are negative, so u is negative.");
+}
+$("f1").onclick=function(){fsign(true);};$("f2").onclick=function(){fsign(false);};
+$("u1").onclick=function(){usign(true);};$("u2").onclick=function(){usign(false);};
+$("vh").onclick=function(){$("msg").textContent="Hint: 1/v = 1/f - 1/u = 1/("+pr.f+") - 1/("+pr.u+") = "+(1/pr.f-1/pr.u).toFixed(4)+" per cm. Now take the reciprocal.";};
+$("vgo").onclick=function(){
+  var x=$("vin").value;if(x===""){wrong("Type a value for v, with its sign.");return;}x=+x;
+  if(Math.abs(x-pr.v)<=Math.max(0.15,0.02*Math.abs(pr.v)))adv("Correct. 1/v = 1/f - 1/u = "+(1/pr.f-1/pr.u).toFixed(4)+", so v = "+pr.v.toFixed(1)+" cm"+(pr.v<0?" (negative: in front of the mirror, a real image).":" (positive: behind the mirror, a virtual image)."));
+  else if(Math.abs(x+pr.v)<=Math.max(0.15,0.02*Math.abs(pr.v)))wrong("The size is right but the sign is wrong. Check the signs of f and u, and remember 1/v = 1/f - 1/u.");
+  else wrong("Not yet. Use 1/v + 1/u = 1/f, so 1/v = 1/f - 1/u with f = "+pr.f+" and u = "+pr.u+". Press Hint if you are stuck.");
+};
+$("mgo").onclick=function(){
+  var x=$("min").value;if(x===""){wrong("Type a value for m.");return;}x=+x;
+  if(Math.abs(x-pr.m)<=Math.max(0.03,0.03*Math.abs(pr.m)))adv("Correct. m = -v/u = -("+pr.v.toFixed(1)+")/("+pr.u+") = "+pr.m.toFixed(2)+".");
+  else if(Math.abs(x+pr.m)<=Math.max(0.03,0.03*Math.abs(pr.m)))wrong("Check the minus sign in m = -v/u. v and u are used with their own signs.");
+  else wrong("Not yet. m = -v/u with v = "+pr.v.toFixed(1)+" cm and u = "+pr.u+" cm.");
+};
+$("ngo").onclick=function(){
+  var a=$("n1").value,b=$("n2").value,c=$("n3").value;if(!a||!b||!c){wrong("Choose all three.");return;}
+  var am=Math.abs(pr.m),ra=pr.v<0?"real":"virtual",rb=pr.m<0?"inverted":"erect",rc=am>1.02?"enlarged":am<0.98?"diminished":"same";
+  if(a===ra&&b===rb&&c===rc)adv("Correct: "+ra+", "+rb+", "+(rc==="same"?"same size":rc)+". v is "+(pr.v<0?"negative":"positive")+" so the image is "+ra+"; m is "+(pr.m<0?"negative":"positive")+" so it is "+rb+"; |m| = "+am.toFixed(2)+(am>1?" is more than 1":" is less than 1")+".");
+  else{var bad=[];if(a!==ra)bad.push("real/virtual follows the sign of v (negative = real)");if(b!==rb)bad.push("erect/inverted follows the sign of m (negative = inverted)");if(c!==rc)bad.push("size follows |m| (more than 1 = enlarged)");wrong("Not quite: "+bad.join("; ")+".");}
+};
+$("hgo").onclick=function(){
+  var x=$("hin").value;if(x===""){wrong("Type h' with its sign.");return;}x=+x;
+  if(Math.abs(x-pr.hp)<=Math.max(0.1,0.03*Math.abs(pr.hp)))adv("Correct. h' = m x h = "+pr.m.toFixed(2)+" x "+pr.h+" = "+pr.hp.toFixed(1)+" cm"+(pr.hp<0?" (negative: below the axis, inverted).":" (positive: above the axis, erect)."));
+  else wrong("Not yet. h' = m x h = "+pr.m.toFixed(2)+" x "+pr.h+".");
+};
+$("newp").onclick=newProb;
+newProb();
+quiz([
+ {q:"A concave mirror forms a real image. What are the signs of f, u and v?", opts:["f negative, u negative, v negative","f positive, u negative, v positive","f negative, u positive, v negative","f positive, u positive, v negative"], ans:0, why:"Concave: f negative. The object is on the left: u negative. A real image is in front of the mirror: v negative."},
+ {q:"f = +20 cm and u = -30 cm (convex mirror). What is v?", opts:["-12 cm","+12 cm","+60 cm","-60 cm"], ans:1, why:"1/v = 1/20 + 1/30 = 5/60, so v = +12 cm: a virtual image behind the mirror (m = +0.4)."},
+ {q:"For a mirror, m = +3. What does this tell you about the image?", opts:["Real, inverted, three times larger","Virtual, erect, three times larger","Virtual, erect, one-third size","Real, erect, three times larger"], ans:1, why:"Positive m means virtual and erect; |m| = 3 > 1 means enlarged (like a shaving mirror)."}
+]);
+</script>
+</body>
+</html>

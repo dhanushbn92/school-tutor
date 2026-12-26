@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match industries to their facts</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .mt{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:8px}
+  @media (max-width:520px){.mt{gap:30px}}
+  .col{display:grid;gap:8px;align-content:start}
+  .col button{text-align:left;font-weight:500;font-size:.82rem;min-height:52px;position:relative;z-index:2}
+  .col button.sel{outline:3px solid var(--accent);background:var(--card)}
+  .col button.done{background:var(--okbg);border-color:var(--ok)}
+  .col button .tick{font-weight:700;color:var(--ok)}
+  svg.lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .ln{stroke:var(--ok);stroke-width:3}.ln.bad{stroke:var(--bad);stroke-dasharray:6 4}
+  #msg{margin-top:10px;font-size:.88rem;min-height:3em;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+  #msg .good{color:var(--ok);font-weight:700}#msg .bad{color:var(--bad);font-weight:700}
+  .hd{font-size:.8rem;font-weight:700;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Match industries to their facts</h1>
+  <p class="goal" id="goal">Link the chemical, fertiliser, cement, automobile and IT industries to their raw materials, uses and centres.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin-top:0">Click an industry on the left, then the fact it goes with on the right. A line joins them: green if right, a red dashed line if not (it disappears so you can try again).</p>
+    <div class="mt" id="mt">
+      <svg class="lines" id="lines" aria-hidden="true"></svg>
+      <div class="col" id="L" role="group" aria-label="Industries"><div class="hd">Industry</div></div>
+      <div class="col" id="R" role="group" aria-label="Facts"><div class="hd">Raw material, use or centre</div></div>
+    </div>
+    <div id="msg" aria-live="polite">Pick an industry to begin.</div>
+    <div class="row" style="margin-top:8px"><span id="stat" class="readout"></span><button id="reset">Start again</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Green lines stay; a wrong link shows as a red dashed line and then disappears so you can think again.</li>
+      <li>Several industries feed each other: cement reuses slag and fly ash, fertiliser plants use natural gas, plastics and fibres come from petrochemicals.</li>
+      <li>Read the full fact after each right link - it names the raw material, a use or a main centre.</li>
+      <li>Potash is the odd one out: it is imported.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var PAIRS=[
+ {l:"Fertiliser industry (urea)",r:"Natural gas is the feedstock; plants are also set up along gas pipeline routes"},
+ {l:"Cement industry",r:"Needs bulky limestone, silica, alumina and gypsum, plus coal, power and rail; reuses slag and fly ash"},
+ {l:"Organic chemicals and petrochemicals",r:"Plants stand near oil refineries or petrochemical plants; used for synthetic fibres, plastics and drugs"},
+ {l:"Inorganic chemicals",r:"Sulphuric acid for fertilisers, paints and dyes; soda ash for glass, soap and paper"},
+ {l:"Automobile industry",r:"Centres include Delhi-Gurugram, Mumbai-Pune, Chennai, Kolkata and Jamshedpur"},
+ {l:"IT and electronics",r:"Bengaluru is the electronic capital; Software Technology Parks give single-window service"},
+ {l:"Potash for complex fertilisers",r:"Imported, because India has hardly any potash reserves"}
+];
+var ORDER=[3,0,5,2,6,1,4]; /* shuffled order of facts on the right */
+var selL=-1, linked={}, attempts=0, wrong=0, wrongLine=null;
+function build(){
+  var L=$("L"),R=$("R");
+  while(L.children.length>1) L.removeChild(L.lastChild); while(R.children.length>1) R.removeChild(R.lastChild);
+  PAIRS.forEach(function(p,i){
+    var b=document.createElement("button"); b.id="l"+i; b.textContent=p.l; b.onclick=function(){pickL(i);}; L.appendChild(b);
+  });
+  ORDER.forEach(function(pi){
+    var b=document.createElement("button"); b.id="r"+pi; b.textContent=PAIRS[pi].r; b.onclick=function(){pickR(pi);}; R.appendChild(b);
+  });
+  linked={}; selL=-1; attempts=0; wrong=0; wrongLine=null; $("lines").innerHTML=""; stat(); $("msg").textContent="Pick an industry to begin.";
+}
+function stat(){var n=Object.keys(linked).length; $("stat").textContent="Matched "+n+" of "+PAIRS.length+" - wrong tries: "+wrong;}
+function pickL(i){
+  if(linked[i]!==undefined) return;
+  selL=i; PAIRS.forEach(function(p,k){$("l"+k).classList.toggle("sel",k===i);});
+  $("msg").textContent="Now click the fact that goes with: "+PAIRS[i].l;
+}
+function pickR(pi){
+  if(selL<0){$("msg").textContent="First click an industry on the left.";return;}
+  if(Object.values(linked).indexOf(pi)>=0) return;
+  attempts++; var i=selL;
+  if(pi===i){
+    linked[i]=pi; $("l"+i).classList.add("done"); $("r"+pi).classList.add("done"); $("l"+i).classList.remove("sel");
+    $("l"+i).innerHTML=""; $("l"+i).textContent=PAIRS[i].l+"  ✓"; $("r"+pi).textContent=PAIRS[pi].r+"  ✓";
+    selL=-1; draw(); $("msg").innerHTML="<span class='good'>Correct.</span> "+esc(PAIRS[i].l)+": "+esc(PAIRS[i].r)+".";
+    if(Object.keys(linked).length===PAIRS.length) $("msg").innerHTML+="<br><b>All matched with "+wrong+" wrong tries.</b>";
+  } else {
+    wrong++; draw(i,pi);
+    $("msg").innerHTML="<span class='bad'>Not a match.</span> That fact belongs to a different industry. For "+esc(PAIRS[i].l)+", look for: "+esc(PAIRS[i].r.split(";")[0])+".";
+    setTimeout(function(){draw();},1500);
+  }
+  stat();
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function line(svg,a,b,cls){
+  var h=$("mt").getBoundingClientRect(), ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
+  var l=document.createElementNS("http://www.w3.org/2000/svg","line");
+  l.setAttribute("x1",ra.right-h.left); l.setAttribute("y1",ra.top+ra.height/2-h.top);
+  l.setAttribute("x2",rb.left-h.left); l.setAttribute("y2",rb.top+rb.height/2-h.top); l.setAttribute("class","ln "+(cls||"")); svg.appendChild(l);
+}
+function draw(wl,wr){
+  var svg=$("lines"); svg.innerHTML="";
+  Object.keys(linked).forEach(function(i){line(svg,$("l"+i),$("r"+linked[i]));});
+  if(wl!==undefined) line(svg,$("l"+wl),$("r"+wr),"bad");
+}
+window.addEventListener("resize",function(){draw();});
+$("reset").onclick=function(){build();
+  PAIRS.forEach(function(p,i){$("l"+i).classList.remove("done","sel");});};
+build();
+
+quiz([
+ {
+  "q": "Why are urea plants often set up along gas pipeline routes?",
+  "opts": [
+   "Natural gas is an important feedstock for urea",
+   "Urea is a gas",
+   "Pipelines carry workers",
+   "Gas is needed to make cement"
+  ],
+  "ans": 0,
+  "why": "Natural gas is the feedstock for urea, so plants are placed where gas is easy to get."
+ },
+ {
+  "q": "Why can the cement industry cut down waste?",
+  "opts": [
+   "It uses blast furnace slag and fly ash from other industries",
+   "It uses no raw material",
+   "It makes only small amounts",
+   "It is located at ports"
+  ],
+  "ans": 0,
+  "why": "Slag from steel plants and fly ash from thermal power plants are used as raw material, reducing waste."
+ },
+ {
+  "q": "Which pair is correct?",
+  "opts": [
+   "Organic chemicals - near oil refineries or petrochemical plants",
+   "Automobiles - only in Bengaluru",
+   "IT - near gas pipelines",
+   "Potash fertiliser - made from India's large potash reserves"
+  ],
+  "ans": 0,
+  "why": "Petrochemicals feed organic chemical plants. Bengaluru is the electronic capital, and potash has to be imported."
+ }
+]);
+</script>
+</body>
+</html>

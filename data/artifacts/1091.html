@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort figures by their distances</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .bin{text-align:left;min-height:56px;font-weight:600}
+  .bin small{display:block;font-weight:400;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+  .msg{margin-top:8px;font-size:.9rem;min-height:2.8em;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  h3{font-size:.85rem;margin:12px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort figures by their distances</h1>
+  <p class="goal" id="goal">Measure the sides and diagonals of each figure with the distance formula, then drop it into the right bin: collinear, a type of triangle or a type of quadrilateral.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><b id="prog" aria-live="polite">Figure 1 of 10</b>
+      <button id="meas" class="primary" aria-pressed="false">Show measurements</button>
+      <button id="reset">Reset</button></div>
+    <svg id="fig" class="stage" viewBox="0 0 420 320" role="img" aria-label="The current figure drawn on a coordinate grid with labelled vertices" style="max-width:520px;margin:8px auto 0"></svg>
+    <div id="pts" style="font-size:.9rem;margin-top:6px"></div>
+    <div id="tbl"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <h3>Triangles and collinear points</h3>
+    <div class="bins" id="binsA"></div>
+    <h3>Quadrilaterals</h3>
+    <div class="bins" id="binsB"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Measure first: the table shows squared lengths, so you can compare them without decimals.</li>
+      <li>Collinear points give a "triangle" whose longest side equals the sum of the other two.</li>
+      <li>A parallelogram needs equal opposite sides; add equal diagonals and you get a rectangle; four equal sides give a rhombus; four equal sides and equal diagonals give a square.</li>
+      <li>Equal sides alone never prove a square: a rhombus also has four equal sides.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg",S3=Math.sqrt(3);
+var BINS=[["col","Collinear (no triangle)","A"],["equi","Equilateral triangle","A"],["iso","Isosceles triangle","A"],["right","Right-angled triangle","A"],["scal","Scalene triangle","A"],
+ ["para","Parallelogram","B"],["rhomb","Rhombus","B"],["rect","Rectangle","B"],["sq","Square","B"],["none","None of these","B"]];
+var NAMES={};BINS.forEach(function(b){NAMES[b[0]]=b[1];});
+var DECK=[
+ {p:[[0,0],[2,1],[6,3]]},
+ {p:[[0,0],[4,0],[2,2*S3]],lab:["(0, 0)","(4, 0)","(2, 2√3)"]},
+ {p:[[0,0],[4,0],[2,5]]},
+ {p:[[0,0],[4,0],[4,3]]},
+ {p:[[0,0],[5,1],[2,4]]},
+ {p:[[4,5],[7,6],[4,3],[1,2]]},
+ {p:[[0,2],[3,0],[6,2],[3,4]]},
+ {p:[[2,0],[6,2],[5,4],[1,2]]},
+ {p:[[2,0],[5,1],[4,4],[1,3]]},
+ {p:[[0,0],[5,0],[4,3],[1,4]]}
+];
+var order,idx,wrong,firstTry,score,placed,showM;
+function sq(a,b){var dx=a[0]-b[0],dy=a[1]-b[1];return Math.round((dx*dx+dy*dy)*1e6)/1e6;}
+function eq(a,b){return Math.abs(a-b)<1e-6;}
+function f2(v){return (Math.round(v*100)/100).toFixed(2);}
+function classify(p){
+  var n=p.length, i, r={};
+  if(n===3){
+    var s=[sq(p[0],p[1]),sq(p[1],p[2]),sq(p[2],p[0])], d=s.map(Math.sqrt), nm=["AB","BC","CA"];
+    r.rows=[["AB",s[0]],["BC",s[1]],["CA",s[2]]];
+    var big=0;for(i=1;i<3;i++)if(s[i]>s[big])big=i;
+    var o=[0,1,2].filter(function(k){return k!==big;});
+    if(eq(d[o[0]]+d[o[1]],d[big])){r.k="col";r.why=nm[o[0]]+" + "+nm[o[1]]+" = "+f2(d[o[0]])+" + "+f2(d[o[1]])+" = "+f2(d[big])+" = "+nm[big]+", so the points lie on one line.";return r;}
+    if(eq(s[0],s[1])&&eq(s[1],s[2])){r.k="equi";r.why="All three squared sides equal "+s[0]+", so it is equilateral.";return r;}
+    if(eq(s[o[0]]+s[o[1]],s[big])){r.k="right";r.why=nm[o[0]]+"² + "+nm[o[1]]+"² = "+s[o[0]]+" + "+s[o[1]]+" = "+s[big]+" = "+nm[big]+"², so by the converse of Pythagoras the angle opposite "+nm[big]+" is a right angle.";return r;}
+    if(eq(s[0],s[1])||eq(s[1],s[2])||eq(s[0],s[2])){r.k="iso";r.why="Exactly two squared sides are equal ("+s.join(", ")+") and the Pythagoras test fails, so it is isosceles.";return r;}
+    r.k="scal";r.why="The squared sides "+s.join(", ")+" are all different and no two add up to the third, so it is scalene.";return r;
+  }
+  var q=[sq(p[0],p[1]),sq(p[1],p[2]),sq(p[2],p[3]),sq(p[3],p[0])], ac=sq(p[0],p[2]), bd=sq(p[1],p[3]);
+  r.rows=[["AB",q[0]],["BC",q[1]],["CD",q[2]],["DA",q[3]],["AC (diagonal)",ac],["BD (diagonal)",bd]];
+  var para=eq(q[0],q[2])&&eq(q[1],q[3]), rh=para&&eq(q[0],q[1]), dg=eq(ac,bd);
+  var st="Sides² AB, BC, CD, DA = "+q.join(", ")+"; diagonals² AC, BD = "+ac+", "+bd+". ";
+  if(rh&&dg){r.k="sq";r.why=st+"Four equal sides and equal diagonals: a square.";}
+  else if(rh){r.k="rhomb";r.why=st+"Four equal sides but unequal diagonals: a rhombus, not a square.";}
+  else if(para&&dg){r.k="rect";r.why=st+"Opposite sides equal and diagonals equal, but adjacent sides differ: a rectangle.";}
+  else if(para){r.k="para";r.why=st+"Opposite sides equal but diagonals unequal: a parallelogram, not a rectangle or rhombus.";}
+  else{r.k="none";r.why=st+"Opposite sides are not equal, so it is not a parallelogram and none of the named types.";}
+  return r;
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+var svg=$("fig"),U=44,OX=40,OY=290;
+function px(x){return OX+x*U;}function py(y){return OY-y*U;}
+function drawFig(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var acc=css("--accent"),ink=css("--ink"),line=css("--line"),mut=css("--muted");
+  el("rect",{x:0,y:0,width:420,height:320,fill:css("--card")},svg);
+  for(var i=0;i<=8;i++)el("line",{x1:px(i),y1:py(0),x2:px(i),y2:py(6.4),stroke:line},svg);
+  for(i=0;i<=6;i++)el("line",{x1:px(0),y1:py(i),x2:px(8.3),y2:py(i),stroke:line},svg);
+  el("line",{x1:px(0),y1:py(0),x2:px(8.3),y2:py(0),stroke:ink,"stroke-width":2},svg);
+  el("line",{x1:px(0),y1:py(0),x2:px(0),y2:py(6.4),stroke:ink,"stroke-width":2},svg);
+  var d=DECK[order[idx]],p=d.p,pts=p.map(function(a){return px(a[0])+","+py(a[1]);}).join(" ");
+  el("polygon",{points:pts,fill:acc,"fill-opacity":.15,stroke:acc,"stroke-width":3,"stroke-linejoin":"round"},svg);
+  if(p.length===4){el("line",{x1:px(p[0][0]),y1:py(p[0][1]),x2:px(p[2][0]),y2:py(p[2][1]),stroke:css("--warn"),"stroke-width":2,"stroke-dasharray":"6 4"},svg);
+    el("line",{x1:px(p[1][0]),y1:py(p[1][1]),x2:px(p[3][0]),y2:py(p[3][1]),stroke:css("--warn"),"stroke-width":2,"stroke-dasharray":"6 4"},svg);}
+  p.forEach(function(a,k){
+    el("circle",{cx:px(a[0]),cy:py(a[1]),r:6,fill:ink},svg);
+    var t=el("text",{x:px(a[0])+9,y:py(a[1])-9,"font-size":16,fill:ink,"font-weight":700},svg);t.textContent="ABCD"[k];
+  });
+  var ps=p.map(function(a,k){return "ABCD"[k]+(d.lab?d.lab[k]:"("+a[0]+", "+a[1]+")");}).join("   ");
+  $("pts").textContent=ps;
+}
+function table(){
+  if(!showM){$("tbl").innerHTML="";return;}
+  var c=classify(DECK[order[idx]].p), h="<table class='tbl'><tr><th>Segment</th><th>Length²</th><th>Length</th></tr>";
+  c.rows.forEach(function(r){h+="<tr><td>"+r[0]+"</td><td>"+r[1]+"</td><td>"+f2(Math.sqrt(r[1]))+"</td></tr>";});
+  $("tbl").innerHTML=h+"</table>";
+}
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"");}
+function bins(){
+  ["A","B"].forEach(function(g){
+    var h=$("bins"+g);h.innerHTML="";
+    BINS.filter(function(b){return b[2]===g;}).forEach(function(b){
+      var e=document.createElement("button");e.className="bin";
+      var list=placed[b[0]].length?"Figures: "+placed[b[0]].join(", "):"empty";
+      e.innerHTML=b[1]+"<small>"+list+"</small>";
+      e.onclick=function(){choose(b[0]);};
+      e.setAttribute("aria-label","Put the figure in: "+b[1]+". "+list);
+      h.appendChild(e);
+    });
+  });
+}
+function choose(k){
+  if(idx>=order.length)return;
+  var fig=DECK[order[idx]],c=classify(fig.p);
+  if(k===c.k){
+    if(wrong===0)score++;
+    placed[k].push(idx+1);
+    say("Correct: "+NAMES[k]+". "+c.why,"ok");
+    idx++;wrong=0;
+    if(idx>=order.length){$("prog").textContent="All sorted. First-try score: "+score+" of "+order.length;bins();return;}
+    $("prog").textContent="Figure "+(idx+1)+" of "+order.length;
+    $("msg").innerHTML="";var m=$("msg");m.className="msg ok";m.textContent="Correct: "+NAMES[k]+". "+c.why+" Next figure is ready.";
+    showM=false;$("meas").setAttribute("aria-pressed","false");$("meas").textContent="Show measurements";
+    drawFig();table();bins();
+  }else{
+    wrong++;
+    if(wrong<2)say("Not "+NAMES[k]+". Press Show measurements and compare the squared lengths, then try another bin.","no");
+    else say("Not "+NAMES[k]+". "+c.why.split(" so ")[0]+" ... so look again at the other bins.","no");
+  }
+}
+function start(){
+  order=shuffle(DECK.map(function(_,i){return i;}));idx=0;wrong=0;score=0;showM=false;
+  placed={};BINS.forEach(function(b){placed[b[0]]=[];});
+  $("meas").setAttribute("aria-pressed","false");$("meas").textContent="Show measurements";
+  $("prog").textContent="Figure 1 of "+order.length;say("");
+  drawFig();table();bins();
+}
+$("meas").onclick=function(){showM=!showM;this.setAttribute("aria-pressed",showM);this.textContent=showM?"Hide measurements":"Show measurements";table();};
+$("reset").onclick=start;
+start();
+quiz([
+ {q:"A(1, 5), B(2, 3), C(-2, -11): AB = √5 (2.24), BC = √212 (14.56), AC = √265 (16.28). Are they collinear?",opts:["Yes, because they are three distinct points","Yes, because AB + BC is about 16.8","No, because 2.24 + 14.56 = 16.80, not 16.28","No, because all three distances are different"],ans:2,why:"Collinear needs the longest distance to equal the sum of the other two; 16.80 is not 16.28, so they form a triangle."},
+ {q:"All four sides of a quadrilateral are equal, but its diagonals are unequal. It is a",opts:["Square","Rhombus","Rectangle","Parallelogram that is not a rhombus"],ans:1,why:"Four equal sides make a rhombus; only equal diagonals as well would make it a square."},
+ {q:"A triangle has squared sides 9, 16 and 25. What is it?",opts:["Equilateral","Isosceles","Right-angled","Cannot say"],ans:2,why:"9 + 16 = 25, so the converse of Pythagoras gives a right angle opposite the longest side."}
+]);
+</script>
+</body>
+</html>

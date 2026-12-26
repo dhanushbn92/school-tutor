@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire up a working circuit</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .grp span.lbl{font-size:.85rem;color:var(--muted);margin-right:4px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Wire up a working circuit</h1>
+  <p class="goal" id="goal">Connect an ammeter and a voltmeter in different ways to a bulb circuit, see which wiring works, and relate current, charge and potential difference with I = Q/t and V = W/Q.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="cells">Cells in the battery: <span class="readout" id="cv">2 cells = 3.0 V</span></label>
+        <input id="cells" type="range" min="1" max="4" step="1" value="2" aria-label="Number of 1.5 volt cells"></div>
+      <div><label for="tm">Time the current flows: <span class="readout" id="tv">10 s</span></label>
+        <input id="tm" type="range" min="1" max="600" step="1" value="10" aria-label="Time in seconds"></div>
+    </div>
+    <div class="grp" style="margin-bottom:6px"><span class="lbl">Key:</span><button id="key" aria-pressed="false">Key is open</button>
+      <span class="lbl">Show:</span><button id="dir" aria-label="Switch the direction arrows">Conventional current</button></div>
+    <div class="grp" style="margin-bottom:6px"><span class="lbl">Ammeter:</span><span id="aopt"></span></div>
+    <div class="grp" style="margin-bottom:6px"><span class="lbl">Voltmeter:</span><span id="vopt"></span></div>
+    <svg id="stage" class="stage" viewBox="0 0 760 270" role="img" aria-label="A circuit with a cell, a key, a bulb and the ammeter and voltmeter positions chosen by the learner"></svg>
+    <table class="tbl" aria-label="Readings"><tr><td>Ammeter reads</td><td class="readout" id="ra"></td><td>Voltmeter reads</td><td class="readout" id="rv"></td></tr>
+      <tr><td>Current through the bulb I</td><td class="readout" id="ri"></td><td>Potential difference across it V</td><td class="readout" id="rvb"></td></tr>
+      <tr><td>Charge Q = I t</td><td class="readout" id="rq"></td><td>Electrons e (Q / 1.6x10<sup>-19</sup> C)</td><td class="readout" id="re"></td></tr>
+      <tr><td>Work done by the cell W = V Q</td><td class="readout" id="rw"></td><td>Bulb</td><td class="readout" id="rb"></td></tr></table>
+    <p class="info" id="msg" aria-live="polite"></p>
+    <p class="fb" style="color:var(--muted)">Illustrative values: bulb 6 ohm, ammeter 0.01 ohm, voltmeter 10 000 ohm, cell internal resistance 0.05 ohm (so readings are a little below V/R).</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Close the key with the ammeter in series and voltmeter across the bulb: the bulb glows and both meters give sensible readings.</li>
+      <li>Put the ammeter across the bulb: it has almost no resistance, so it short-circuits the bulb and the current jumps hugely. An ammeter always goes in series.</li>
+      <li>Put the voltmeter in series: its very high resistance chokes the current, the bulb stays dark and it reads almost the cell voltage. A voltmeter always goes in parallel.</li>
+      <li>Q = I t and V = W/Q update with the time and the cells. Switch the arrows: the conventional current runs from + to -, electrons run the other way.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var RB=6, RA=0.01, RV=10000, RINT=0.05, E=1.6e-19;
+var closed=false, aMode="series", vMode="parallel", elec=false;
+var AO=[["series","In series with the bulb"],["parallel","Across the bulb"],["none","Not connected"]];
+var VO=[["parallel","Across the bulb"],["series","In series with the bulb"],["none","Not connected"]];
+function sig(x,u){ if(!isFinite(x)) return "-"; var a=Math.abs(x); if(a===0) return "0 "+u; if(a<0.001) return x.toExponential(2)+" "+u; if(a>=1e6) return x.toExponential(2)+" "+u; return (a>=100?x.toFixed(0):(a>=1?x.toFixed(2):x.toFixed(3)))+" "+u; }
+function par(a,b){return a*b/(a+b);}
+function calc(){
+  var n=+$("cells").value, V=1.5*n, t=+$("tm").value;
+  var load=(aMode==="parallel")?par(RB,RA):RB;
+  var Rtot=RINT+load+(aMode==="series"?RA:0)+(vMode==="series"?RV:0);
+  var I=closed?V/Rtot:0;
+  var Vb=I*load, Ib=Vb/RB, Ia=null, Vr=null;
+  if(aMode==="series") Ia=I; else if(aMode==="parallel") Ia=Vb/RA; else Ia=0;
+  if(vMode==="parallel") Vr=Vb; else if(vMode==="series") Vr=I*RV; else Vr=0;
+  return {n:n,V:V,t:t,I:I,Vb:Vb,Ib:Ib,Ia:Ia,Vr:Vr,Rtot:Rtot};
+}
+function draw(){
+  var c=calc(), q=c.Ib*c.t, nel=q/E, w=c.Vb*q;
+  $("cv").textContent=c.n+(c.n===1?" cell":" cells")+" = "+c.V.toFixed(1)+" V"; $("tv").textContent=c.t+" s";
+  var shortc=(aMode==="parallel"&&closed), blind=(vMode==="series"&&closed);
+  $("ra").textContent=aMode==="none"?"not connected":(shortc?"off the scale, ~"+sig(c.Ia,"A")+" (would burn out)":sig(c.Ia,"A"));
+  $("rv").textContent=vMode==="none"?"not connected":sig(c.Vr,"V");
+  $("ri").textContent=sig(c.Ib,"A"); $("rvb").textContent=sig(c.Vb,"V");
+  $("rq").textContent=sig(q,"C"); $("re").textContent=q>0?nel.toExponential(2):"0"; $("rw").textContent=sig(w,"J");
+  var normal=c.V/RB, br=Math.min(1,c.Ib/Math.max(normal,1e-9));
+  $("rb").textContent=!closed?"off (key open)":(br<0.02?"dark":(br<0.9?"dim":"glowing normally"));
+  // svg
+  var h='';
+  var W="class='ink' stroke-width='3'";
+  h+='<polyline points="100,110 100,50 660,50 660,105" '+W+'/><polyline points="660,175 660,230 100,230 100,170" '+W+'/>';
+  // battery
+  h+='<line x1="80" y1="110" x2="120" y2="110" class="ink" stroke-width="3"/><line x1="90" y1="122" x2="110" y2="122" class="ink" stroke-width="3"/><line x1="80" y1="146" x2="120" y2="146" class="ink" stroke-width="3"/><line x1="90" y1="158" x2="110" y2="158" class="ink" stroke-width="3"/>';
+  h+='<text x="124" y="108" font-size="15">+</text><text x="124" y="170" font-size="17">-</text><text x="20" y="140" font-size="13">'+c.V.toFixed(1)+' V cell</text>';
+  // key
+  if(closed) h+='<line x1="340" y1="50" x2="420" y2="50" class="ink" stroke-width="4"/>'; else h+='<line x1="340" y1="50" x2="410" y2="22" class="ink" stroke-width="4"/>';
+  h+='<circle cx="340" cy="50" r="4" class="fink"/><circle cx="420" cy="50" r="4" class="fink"/><text x="352" y="14" font-size="13">key ('+(closed?"closed":"open")+')</text>';
+  // bulb
+  var glow=closed?br:0;
+  h+='<circle cx="660" cy="140" r="34" fill="#fdd835" fill-opacity="'+(0.08+0.9*glow)+'" class="ink" stroke-width="3"/><path d="M644 154 l8 -16 l8 16 l8 -16 l8 16" class="ink" stroke-width="2"/><text x="690" y="145" font-size="13">bulb</text>';
+  // meters
+  function meter(x,y,l){return '<circle cx="'+x+'" cy="'+y+'" r="20" style="fill:var(--card);stroke:var(--accent)" stroke-width="3"/><text x="'+(x-6)+'" y="'+(y+6)+'" font-size="17" font-weight="700">'+l+'</text>';}
+  if(aMode==="series"&&vMode==="series") { h+=meter(300,230,"A")+meter(480,230,"V"); }
+  else if(aMode==="series") h+=meter(380,230,"A");
+  else if(vMode==="series") h+=meter(380,230,"V");
+  if(aMode==="parallel"){ h+='<polyline points="660,80 590,80 590,120" '+W+'/><polyline points="590,160 590,200 660,200" '+W+'/>'+meter(590,140,"A"); }
+  if(vMode==="parallel"){ h+='<polyline points="660,65 520,65 520,120" '+W+'/><polyline points="520,160 520,215 660,215" '+W+'/>'+meter(520,140,"V"); }
+  // arrows
+  var cw=!elec; var ar=function(x,y,r){return '<text x="'+x+'" y="'+y+'" font-size="22" style="fill:var(--accent)" font-weight="700">'+r+'</text>';};
+  if(closed){
+    h+=cw?ar(215,44,"→")+ar(675,88,"↓")+ar(215,224,"←"):ar(215,44,"←")+ar(675,88,"↑")+ar(215,224,"→");
+    h+='<text x="190" y="256" font-size="13">'+(cw?"arrows: conventional current (+ to -), clockwise":"arrows: electron flow (- to +), anticlockwise")+'</text>';
+  }
+  $("stage").innerHTML=h;
+  var m="";
+  if(!closed) m="The key is open, so the circuit is broken and there is no current. Close the key.";
+  else if(shortc) m="Danger: an ammeter has a very low resistance. Connected across the bulb it short-circuits it, the bulb nearly goes out and a huge current flows. Connect an ammeter in series.";
+  else if(blind) m="A voltmeter has a very high resistance. In series it lets almost no current through: the bulb stays dark and it reads nearly the full cell voltage. Connect a voltmeter in parallel across the bulb.";
+  else if(aMode==="series"&&vMode==="parallel") m="Correct wiring. The ammeter in series reads the same current as passes through the bulb; the voltmeter across the bulb reads its potential difference. Check Ohm: V / I = "+(c.Vb/c.Ib).toFixed(1)+" ohm.";
+  else m="The bulb works, but one meter is missing or not placed to measure what you want. Place the ammeter in series and the voltmeter across the bulb.";
+  $("msg").textContent=m;
+}
+function opts(host,list,get,set){
+  var el=$(host); el.innerHTML="";
+  list.forEach(function(o){var b=document.createElement("button");b.textContent=o[1];b.className=get()===o[0]?"sel":"";b.onclick=function(){set(o[0]);opts(host,list,get,set);draw();};el.appendChild(b);});
+}
+$("cells").addEventListener("input",draw);$("tm").addEventListener("input",draw);
+$("key").onclick=function(){closed=!closed;this.setAttribute("aria-pressed",closed);this.textContent=closed?"Key is closed":"Key is open";draw();};
+$("dir").onclick=function(){elec=!elec;this.textContent=elec?"Electron flow":"Conventional current";draw();};
+opts("aopt",AO,function(){return aMode;},function(v){aMode=v;});
+opts("vopt",VO,function(){return vMode;},function(v){vMode=v;});
+draw();
+quiz([
+ {q:"A current of 0.5 A flows through a bulb for 10 minutes. How much charge passes?", opts:["5 C","50 C","300 C","3000 C"], ans:2, why:"Q = I t = 0.5 A x 600 s = 300 C."},
+ {q:"How should an ammeter and a voltmeter be connected to measure the current in, and the voltage across, a bulb?", opts:["Both in series","Ammeter in parallel, voltmeter in series","Both in parallel","Ammeter in series, voltmeter in parallel across the bulb"], ans:3, why:"The ammeter has low resistance and must be in series; the voltmeter has very high resistance and goes across the bulb."},
+ {q:"In the external circuit, electrons move...", opts:["From the positive terminal to the negative terminal","From the negative terminal to the positive terminal","Only when the key is open","In the same direction as the conventional current"], ans:1, why:"Conventional current is from + to -; electrons, being negative, move the opposite way, from - to +."}
+]);
+
+</script>
+</body>
+</html>

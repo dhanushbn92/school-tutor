@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the seagull's day</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build the seagull's day</h1>
+<p class="goal" id="goal">Put the eight key events of 'His First Flight' in order and see how the setting changes with them.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Tap the events in the order they happen in the story. The seagull on the cliff moves as you build the day.</p>
+<div class="grid"><div><strong>Events (tap to add)</strong><div id="pool"></div></div>
+<div><strong>Your sequence</strong><ol id="seq" style="padding-left:20px;margin:6px 0"></ol>
+<div class="row"><button id="chk" class="primary">Check order</button><button id="undo">Undo last</button><button id="rst">Reset</button></div>
+<div class="msg" id="msg" aria-live="polite"></div></div></div>
+<svg class="stage" id="scene" viewBox="0 0 400 200" role="img" aria-label="Cliff, ledge and sea with the young seagull at the current place in the story">
+<rect width="400" height="200" fill="#bfe3f5"/><rect y="150" width="400" height="50" fill="#2f7fb8"/>
+<path d="M0 0 H110 V60 H60 V150 H0Z" fill="#8a7a6a"/><rect x="55" y="56" width="62" height="8" fill="#6d5f51"/>
+<path d="M200 105 h40 v14 h-40z" fill="#7a6c5e"/>
+<text x="4" y="14" font-size="11" fill="#14202e">cliff</text><text x="62" y="52" font-size="10" fill="#14202e">ledge</text><text x="205" y="102" font-size="10" fill="#14202e">near rock</text><text x="330" y="190" font-size="11" fill="#fff">sea</text>
+<g id="gull"><ellipse cx="0" cy="0" rx="11" ry="7" fill="#fff" stroke="#14202e"/><circle cx="9" cy="-4" r="4" fill="#fff" stroke="#14202e"/><path d="M13 -4 l7 1 -7 2z" fill="#e2a100"/></g>
+<g id="fish" style="display:none"><ellipse cx="228" cy="96" rx="9" ry="3.5" fill="#c0c7ce" stroke="#14202e"/></g>
+<text x="8" y="196" font-size="11" fill="#fff" id="cap">Pick the first event</text></svg>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The gull stays on the ledge for the first events; he only moves after the fish is held out.</li><li>Hunger grows through the day - the later events depend on it.</li><li>The fall and the flight happen fast; the ledge is high above the sea so the leap feels dangerous, but the air holds him.</li><li>Check order tells you the first event that is out of place and why it belongs elsewhere.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var EV=[
+{t:"The youngest gull is alone on the ledge; his brothers and sister have already flown.",w:"The story opens with the problem: the ledge is all he has and he refuses to leave it.",pos:[88,50],cap:"On the ledge, afraid",fish:0},
+{t:"His parents coax, praise flying and scold him, but he stays pressed to the rock, ashamed.",w:"Gentle persuasion and scolding come first and fail, so the parents must try something else.",pos:[84,50],cap:"Still on the ledge, ashamed",fish:0},
+{t:"The day wears on and he has had no food since the day before; hunger sharpens.",w:"Hunger builds slowly through the day; the parents' later trick depends on it.",pos:[82,51],cap:"Hungrier as the day goes on",fish:0},
+{t:"His parents fly past with food but never land, teasing and tempting him.",w:"The parents change method from words to hunger once words have failed.",pos:[90,49],cap:"Parents fly past with food",fish:0},
+{t:"His mother holds a piece of fish on a nearby rock, just out of his reach.",w:"The fish is placed within sight but not within reach so he must leave the ledge to get it.",pos:[95,48],cap:"Mother holds fish out of reach",fish:1},
+{t:"Forgetting everything but hunger, he lunges and leaps, dropping like a stone.",w:"The leap is the crisis: fear is overpowered by hunger, and terror fills him as he drops.",pos:[150,90],cap:"The leap and the fall",fish:1},
+{t:"His wings open by themselves, the air holds him, and he swoops and glides in delight.",w:"Only after the leap does he discover that he can fly; the fear was bigger than the danger.",pos:[250,60],cap:"Flying!",fish:0},
+{t:"He lands on the sea, floats and paddles; his family praises him and his mother brings food.",w:"The resolution: joy, a family celebration and at last the meal he longed for.",pos:[320,148],cap:"Floating on the sea",fish:0}];
+var order=[],picked=[];
+var shuf=[3,6,0,7,2,5,1,4];
+function render(){
+ var p=$("pool");p.textContent="";
+ shuf.forEach(function(i){var b=document.createElement("button");b.className="item";b.textContent=EV[i].t;b.disabled=order.indexOf(i)>=0;b.onclick=function(){order.push(i);render();};p.appendChild(b);});
+ var s=$("seq");s.textContent="";order.forEach(function(i,k){var l=document.createElement("li");l.textContent=EV[i].t;l.id="s"+k;s.appendChild(l);});
+ var last=order.length?EV[order[order.length-1]]:null,g=$("gull");
+ var pos=last?last.pos:[88,50];g.setAttribute("transform","translate("+pos[0]+","+pos[1]+")");
+ $("fish").style.display=last&&last.fish?"block":"none";
+ $("cap").textContent=last?last.cap:"Pick the first event";
+}
+$("chk").onclick=function(){
+ if(order.length<8){$("msg").textContent="Place all 8 events first ("+order.length+" placed).";return;}
+ var wrong=-1,ok=0;order.forEach(function(v,k){var li=$("s"+k);if(v===k){ok++;li.style.color="var(--ok)";li.textContent=EV[v].t+" (correct place)";}else{li.style.color="var(--bad)";if(wrong<0)wrong=k;}});
+ if(ok===8)$("msg").textContent="Perfect order. Fear and hunger build up all day, the parents change from words to food, and the leap turns the story to joy.";
+ else{var need=EV[wrong];$("msg").textContent=ok+" of 8 are in the right place. Position "+(wrong+1)+" should be: "+need.t+" Why: "+need.w;}
+};
+$("undo").onclick=function(){order.pop();render();};
+$("rst").onclick=function(){order=[];$("msg").textContent="";render();};
+render();
+quiz([{"q": "Why does the story begin with the young gull alone on a narrow ledge?", "opts": ["It sets up his problem: he must leave the ledge but dares not", "Because he has just learned to fly", "To show the sea is calm", "Because his parents have abandoned him"], "ans": 0, "why": "The ledge, the cliff and the sea create the problem the whole day then solves."}, {"q": "Which event is the crisis, the turning point of the plot?", "opts": ["The mother arrives with food", "He lunges for the fish and leaps off the ledge", "The family praises him on the sea", "The parents scold him in the morning"], "ans": 1, "why": "The leap ends the stand-off and starts the resolution."}, {"q": "The mother holds the fish out of reach on a nearby rock. What does this do in the plot?", "opts": ["Ends the story", "Makes hunger stronger than his fear so he must leave the ledge", "Teaches him to swim", "Shows she dislikes him"], "ans": 1, "why": "Words had failed; the fish uses his hunger to overcome his fear."}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belonging and its limits</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
+  .it{font-size:.82rem;font-weight:500;text-align:left;min-height:44px;cursor:grab}
+  .it.sel{outline:3px solid var(--accent);background:var(--bg)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .bin{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+  .bin h3{font-size:.88rem;margin:0 0 6px}
+  .bin button.put{width:100%;margin-bottom:6px}
+  .bin ul{margin:0;padding-left:18px;font-size:.8rem;min-height:2em}
+  .bin.over{border-color:var(--accent);background:var(--bg)}
+  #msg{margin-top:10px;font-size:.88rem;min-height:2.6em}
+  #msg.ok{color:var(--ok)}#msg.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Belonging and its limits</h1>
+  <p class="goal" id="goal">Sort the clues into the bin where they belong, and see how a growing sense of belonging still left some groups outside the movement.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="sub" style="margin:0 0 8px;font-size:.86rem;color:var(--muted)">Choose a clue (click it, or drag it), then press the button of the bin where it belongs. <span class="readout" id="cnt"></span></p>
+    <div class="pool" id="pool" aria-label="Clues to sort"></div>
+    <div class="bins" id="bins"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="rs">Start again</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The first bin is about culture: images, songs, stories and flags that made people feel they belonged to one nation.</li>
+      <li>The other two bins show the limits: caste, community and class meant that the movement did not reach or satisfy everyone.</li>
+      <li>Many clues are about Congress actions that tried to include a group; they still sit in the 'limits' bins because the problem was the gap.</li>
+      <li>Every wrong placement gets a reason, so use it to correct the next one.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var BINS=[
+ {id:"A",t:"Symbols and culture that built belonging"},
+ {id:"B",t:"Limits: Dalits (then called Depressed Classes)"},
+ {id:"C",t:"Limits: some Muslims and poor peasants"}
+];
+var IT=[
+ {t:"Image of the nation as a mother, Bharat Mata",b:"A",w:"Bankim Chandra Chattopadhyay popularised the idea of the nation as a mother."},
+ {t:"The hymn Vande Mataram in the novel Anandamath",b:"A",w:"Bankim Chandra Chattopadhyay wrote it, and it became part of a shared nationalist culture."},
+ {t:"Abanindranath Tagore's painting of a calm, ascetic Bharat Mata",b:"A",w:"It was a famous image that gave the idea of the nation a visible form."},
+ {t:"Collecting folk tales and songs, as Natesa Sastri did in Madras",b:"A",w:"Nationalists collected folklore to recover a national identity from the people's own traditions."},
+ {t:"A tricolour flag with eight lotuses in the Swadeshi movement in Bengal",b:"A",w:"Flags became symbols of unity; this was designed during the Swadeshi movement."},
+ {t:"Gandhi's flag with a spinning wheel (by 1921)",b:"A",w:"The flag carried the idea of self-help and became a symbol of the movement."},
+ {t:"The Congress had ignored them for long, fearing it would offend the sanatanis",b:"B",w:"This is about Dalits: the Congress had not drawn them in."},
+ {t:"Gandhi called them Harijans, children of God, and urged opening temples and wells",b:"B",w:"This was Gandhi's effort to include Dalits, but they were not uniformly drawn in."},
+ {t:"B. R. Ambedkar's Depressed Classes Association (1930) demanded separate electorates",b:"B",w:"Ambedkar sought political representation for the Depressed Classes."},
+ {t:"Poona Pact (September 1932): reserved seats voted by the general electorate",b:"B",w:"Gandhi opposed separate electorates, fearing division; the Pact gave reserved seats but with a general vote."},
+ {t:"After the Khilafat issue declined, many felt alienated from the Congress",b:"C",w:"Some Muslim political organisations were lukewarm after Khilafat faded."},
+ {t:"Communal tensions grew in the later 1920s",b:"C",w:"Relations between the Congress and some Muslim groups deteriorated."},
+ {t:"They wanted unpaid rent to the landlord to be remitted",b:"C",w:"Poor peasants cared about rent, not about the revenue issue that moved rich peasants."},
+ {t:"The Congress often did not support their no-rent demands",b:"C",w:"This left poor peasants less enthusiastic about Civil Disobedience."}
+];
+var sel=-1, placed={}, order=[];
+function shuffle(){ order=IT.map(function(_,i){return i;}); for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;} }
+function nPlaced(){return Object.keys(placed).length;}
+function render(){
+  var pool=$("pool"); pool.innerHTML="";
+  order.forEach(function(i){
+    if(placed[i]) return;
+    var b=document.createElement("button"); b.className="it"+(sel===i?" sel":""); b.textContent=IT[i].t;
+    b.setAttribute("draggable","true");
+    b.onclick=function(){ sel=(sel===i?-1:i); render(); };
+    b.addEventListener("dragstart",function(e){ sel=i; try{e.dataTransfer.setData("text/plain",String(i));}catch(x){} });
+    pool.appendChild(b);
+  });
+  if(nPlaced()===IT.length){ var d=document.createElement("div"); d.textContent="All clues sorted."; pool.appendChild(d); }
+  var host=$("bins"); host.innerHTML="";
+  BINS.forEach(function(bn){
+    var d=document.createElement("div"); d.className="bin"; d.id="bin"+bn.id;
+    var h=document.createElement("h3"); h.textContent=bn.t; d.appendChild(h);
+    var pb=document.createElement("button"); pb.className="put primary"; pb.textContent="Put selected clue here"; pb.setAttribute("aria-label","Put the selected clue in: "+bn.t);
+    pb.onclick=function(){ drop(bn.id); }; d.appendChild(pb);
+    var ul=document.createElement("ul");
+    Object.keys(placed).forEach(function(k){ if(IT[k].b===bn.id){ var li=document.createElement("li"); li.textContent=IT[k].t; ul.appendChild(li);} });
+    d.appendChild(ul);
+    d.addEventListener("dragover",function(e){e.preventDefault();d.classList.add("over");});
+    d.addEventListener("dragleave",function(){d.classList.remove("over");});
+    d.addEventListener("drop",function(e){e.preventDefault();d.classList.remove("over");drop(bn.id);});
+    host.appendChild(d);
+  });
+  $("cnt").textContent="Sorted "+nPlaced()+" of "+IT.length;
+}
+function drop(bid){
+  var m=$("msg");
+  if(sel<0){ m.className="no"; m.textContent="First choose a clue from the pool."; return; }
+  var it=IT[sel];
+  if(it.b===bid){ placed[sel]=true; m.className="ok"; m.textContent="Right. "+it.w; sel=-1; }
+  else {
+    var right=BINS.filter(function(b){return b.id===it.b;})[0].t;
+    m.className="no"; m.textContent="Not in that bin. "+it.w+" It belongs under: "+right+".";
+  }
+  render();
+  if(nPlaced()===IT.length){ m.className="ok"; m.textContent="Done. The chapter's point: culture and symbols created a shared identity, while differences of class, caste and community showed the limits of unity."; }
+}
+$("rs").onclick=function(){ placed={}; sel=-1; shuffle(); $("msg").textContent=""; render(); };
+shuffle(); render();
+quiz([
+  {q:"Who popularised the idea of the nation as a mother, Bharat Mata?", opts:["B. R. Ambedkar","Bankim Chandra Chattopadhyay","C. R. Das","Natesa Sastri"], ans:1, why:"Bankim Chandra Chattopadhyay wrote Vande Mataram and popularised the image of the nation as a mother."},
+  {q:"What did the Poona Pact of September 1932 give the Depressed Classes?", opts:["Separate electorates","Reserved seats in provincial and central councils, voted for by the general electorate","Nothing","Control of salt manufacture"], ans:1, why:"Ambedkar had asked for separate electorates; the Pact gave reserved seats voted for by the general electorate."},
+  {q:"Why were poor peasants less drawn into Civil Disobedience than rich peasants?", opts:["They did not pay any rent","They wanted unpaid rent remitted and the Congress often did not support no-rent demands","They were against Gandhi","They owned most land"], ans:1, why:"Rich peasants cared about the revenue demand; poor peasants cared about rent, which the Congress often did not back."}
+]);
+</script>
+</body>
+</html>

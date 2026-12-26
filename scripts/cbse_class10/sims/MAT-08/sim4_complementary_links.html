@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link the complementary pairs</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .cols h3{font-size:.85rem;margin:0 0 6px;color:var(--muted)}
+  .cols button{display:block;width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere}
+  .cols button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .cols button.lk{background:var(--okbg);border-color:var(--ok)}
+  .cols button.good{background:var(--okbg);border-color:var(--ok)}
+  .cols button.bad{background:var(--badbg);border-color:var(--bad)}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:8px 0}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .inp{font:inherit;width:90px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+  .msg{margin-top:8px;font-size:.9rem;min-height:2.6em;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .links{font-size:.88rem;margin:6px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link the complementary pairs</h1>
+  <p class="goal" id="goal">Connect each ratio of (90 - A) to the ratio of A that equals it, check the links with real values, then use the idea to solve sin kA = cos(A - c).</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Kind of pairs">
+      <button id="m1" class="on">Formula pairs</button><button id="m2">Number pairs</button>
+    </div>
+    <p class="goal" style="margin:8px 0 0">Choose an item on the left, then its partner on the right. Choosing again changes a link.</p>
+    <div class="cols">
+      <div><h3>Ratio of the complement</h3><div id="L"></div></div>
+      <div><h3>Equal ratio</h3><div id="R"></div></div>
+    </div>
+    <ol class="links" id="links"></ol>
+    <div class="row"><button id="check" class="primary">Check links</button><button id="clear">Clear links</button><button id="new">New pairs</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div id="evid">
+      <div class="sl"><label for="av">Test with A =</label><input id="av" type="range" min="5" max="85" step="5" value="30"><b class="readout" id="avv">30°</b></div>
+      <div id="evt"></div>
+    </div>
+    <h2 style="margin-top:14px">Use it: solve for A</h2>
+    <p id="eq" style="margin:4px 0;font-weight:600" aria-live="polite"></p>
+    <div class="row"><label for="ans">A =</label><input id="ans" class="inp" type="number" step="1"><span>degrees</span>
+      <button id="eqcheck" class="primary">Check</button><button id="eqnew">New equation</button></div>
+    <div class="msg" id="eqmsg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Every "co" pair swaps sin with cos, tan with cot and sec with cosec, and the angle changes from 90 - A to A.</li>
+      <li>In the evidence table the two columns agree to four places for every A you choose; a wrong link would not.</li>
+      <li>In "Number pairs" the angles of a linked pair always add up to 90 degrees.</li>
+      <li>For sin kA = cos(A - c): turn cos into sin of the complement, then equate the angles.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var mode=1,L=[],R=[],links={},selL=null,checked=false,eqp=null;
+var CO={sin:"cos",cos:"sin",tan:"cot",cot:"tan",sec:"cosec",cosec:"sec"},NM=["sin","cos","tan","cot","sec","cosec"];
+function rad(d){return d*Math.PI/180;}
+function val(n,d){var s=Math.sin(rad(d)),c=Math.cos(rad(d));return n==="sin"?s:n==="cos"?c:n==="tan"?s/c:n==="cot"?c/s:n==="sec"?1/c:1/s;}
+function r4(v){return (Math.round(v*10000)/10000).toString();}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function gen(){
+  var items=[];
+  if(mode===1){NM.forEach(function(n,i){items.push({id:i,ln:n,lt:n+"(90° - A)",lang:null,rt:CO[n]+" A",rn:CO[n]});});}
+  else{
+    var used={};
+    while(items.length<5){
+      var n=NM[ri(0,5)],x=ri(8,82),key=n+x,rk=CO[n]+(90-x);
+      if(used[key]||used[rk])continue;used[key]=1;used[rk]=1;
+      items.push({id:items.length,ln:n,lt:n+" "+x+"°",lang:x,rt:CO[n]+" "+(90-x)+"°",rn:CO[n],rang:90-x});
+    }
+  }
+  L=items;R=shuffle(items.map(function(it){return it;}));links={};selL=null;checked=false;
+  $("msg").textContent="";$("msg").className="msg";
+  render();
+}
+function render(){
+  var lh=$("L"),rh=$("R");lh.innerHTML="";rh.innerHTML="";
+  var order=Object.keys(links);
+  L.forEach(function(it,i){
+    var b=document.createElement("button");b.textContent=(links[i]!==undefined?"["+(order.indexOf(String(i))+1)+"] ":"")+it.lt;
+    b.className=(selL===i?"sel ":"")+(links[i]!==undefined?"lk":"");
+    b.setAttribute("aria-pressed",selL===i);
+    if(checked&&links[i]!==undefined)b.className+=R[links[i]].id===it.id?" good":" bad";
+    b.onclick=function(){selL=(selL===i?null:i);checked=false;render();};
+    lh.appendChild(b);
+  });
+  R.forEach(function(it,j){
+    var li=-1;order.forEach(function(k){if(links[k]===j)li=+k;});
+    var b=document.createElement("button");b.textContent=(li>=0?"["+(order.indexOf(String(li))+1)+"] ":"")+it.rt;
+    b.className=li>=0?"lk":"";
+    if(checked&&li>=0)b.className+=R[j].id===L[li].id?" good":" bad";
+    b.onclick=function(){
+      if(selL===null){$("msg").textContent="Choose an item on the left first.";$("msg").className="msg no";return;}
+      Object.keys(links).forEach(function(k){if(links[k]===j)delete links[k];});
+      links[selL]=j;selL=null;checked=false;$("msg").textContent="";$("msg").className="msg";render();
+    };
+    rh.appendChild(b);
+  });
+  var h="";order.forEach(function(k,n){h+="<li>"+L[k].lt+"  ⟷  "+R[links[k]].rt+"</li>";});
+  $("links").innerHTML=h;
+  evidence();
+}
+function evidence(){
+  var A=+$("av").value;$("avv").textContent=A+"°";
+  if(mode!==1){$("evt").innerHTML="";$("evid").style.display="none";return;}
+  $("evid").style.display="block";
+  var h="<table class='tbl'><tr><th>Left</th><th>Value</th><th>Right</th><th>Value</th></tr>";
+  NM.forEach(function(n){
+    var l=val(n,90-A),r=val(CO[n],A);
+    h+="<tr><td>"+n+"(90° - A) = "+n+" "+(90-A)+"°</td><td>"+r4(l)+"</td><td>"+CO[n]+" A = "+CO[n]+" "+A+"°</td><td>"+r4(r)+"</td></tr>";
+  });
+  $("evt").innerHTML=h+"</table>";
+}
+$("check").onclick=function(){
+  var n=Object.keys(links).length;
+  if(n<L.length){$("msg").textContent="Link all "+L.length+" items first ("+n+" linked so far).";$("msg").className="msg no";return;}
+  checked=true;var right=0,notes=[];
+  L.forEach(function(it,i){
+    var r=R[links[i]],good=r.id===it.id;if(good)right++;
+    var av=it.lang===null?30:it.lang;
+    if(good)notes.push(it.lt+" = "+r.rt+": "+(it.lang===null?"at A = 30° both are "+r4(val(it.ln,60)):r4(val(it.ln,it.lang))+" both sides")+".");
+    else notes.push("Not "+it.lt+" = "+r.rt+": "+(it.lang===null?"at A = 30° they are "+r4(val(it.ln,60))+" and "+r4(val(r.rn,30)):r4(val(it.ln,it.lang))+" and "+r4(val(r.rn,r.rang)))+". The right partner is "+it.rt+".");
+  });
+  render();
+  $("msg").textContent=(right===L.length?"All "+right+" links are correct. ":right+" of "+L.length+" correct. ")+notes.join(" ");
+  $("msg").className="msg "+(right===L.length?"ok":"no");
+};
+$("clear").onclick=function(){links={};selL=null;checked=false;$("msg").textContent="";$("msg").className="msg";render();};
+$("new").onclick=gen;
+$("m1").onclick=function(){mode=1;$("m1").className="on";$("m2").className="";gen();};
+$("m2").onclick=function(){mode=2;$("m2").className="on";$("m1").className="";gen();};
+$("av").addEventListener("input",evidence);
+function eqGen(){
+  var k=ri(2,4),lo=Math.ceil(91/(k+1)),hi=Math.min(Math.floor(135/(k+1)),Math.floor(89/k)),A=ri(lo,hi),c=(k+1)*A-90;
+  eqp={k:k,A:A,c:c};
+  $("eq").textContent="If sin "+k+"A = cos(A - "+c+"°) and "+k+"A is acute, find A.";
+  $("ans").value="";$("eqmsg").textContent="";$("eqmsg").className="msg";
+}
+$("eqcheck").onclick=function(){
+  var x=Math.round(+$("ans").value),p=eqp;
+  if($("ans").value===""||isNaN(x)){$("eqmsg").textContent="Type a whole number of degrees.";$("eqmsg").className="msg no";return;}
+  var lhs=Math.sin(rad(p.k*x)),rhs=Math.cos(rad(x-p.c));
+  if(x===p.A){$("eqmsg").textContent="Correct. cos(A - "+p.c+"°) = sin(90° - (A - "+p.c+"°)) = sin("+(90+p.c)+"° - A), so "+p.k+"A = "+(90+p.c)+"° - A, "+(p.k+1)+"A = "+(90+p.c)+"° and A = "+p.A+"°. Check: sin "+(p.k*p.A)+"° = "+r4(Math.sin(rad(p.k*p.A)))+" = cos "+(p.A-p.c)+"° = "+r4(Math.cos(rad(p.A-p.c)))+".";$("eqmsg").className="msg ok";}
+  else{$("eqmsg").textContent="Not yet: with A = "+x+"° the left side is "+r4(lhs)+" and the right side is "+r4(rhs)+", which differ. Write cos(A - "+p.c+"°) as sin(90° - (A - "+p.c+"°)) and equate the angles.";$("eqmsg").className="msg no";}
+};
+$("eqnew").onclick=eqGen;
+gen();eqGen();
+quiz([
+ {q:"Evaluate tan 26° × tan 64°.",opts:["0","1","tan 90°","2"],ans:1,why:"tan 64° = tan(90° - 26°) = cot 26°, and tan 26° × cot 26° = 1."},
+ {q:"cos 81° - sin 9° equals",opts:["1","0","cos 72°","2 sin 9°"],ans:1,why:"cos 81° = cos(90° - 9°) = sin 9°, so the difference is 0."},
+ {q:"If sin 3A = cos(A - 26°) with 3A acute, what is A?",opts:["26°","29°","30°","58°"],ans:1,why:"cos(A - 26°) = sin(116° - A), so 3A = 116° - A, 4A = 116° and A = 29°."}
+]);
+</script>
+</body>
+</html>

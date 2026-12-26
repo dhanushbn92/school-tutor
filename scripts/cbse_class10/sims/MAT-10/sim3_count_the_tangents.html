@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many tangents from here?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+  .bin{background:var(--bg);border:2px dashed var(--line);border-radius:12px;padding:8px;min-height:90px}
+  .bin h3{font-size:.9rem;margin:0 0 6px}
+  .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;font-size:.88rem}
+  .cardx.err{border-color:var(--bad)}
+  .cardx .top{display:flex;gap:10px;align-items:center}
+  .cardx svg{flex:0 0 auto;width:84px;height:84px}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .btns button{padding:6px 10px;font-size:.8rem}
+  .fbx{font-size:.84rem;margin-top:6px;overflow-wrap:anywhere}
+  .fbx.ok{color:var(--ok)}.fbx.no{color:var(--bad)}
+  input[type=number]{font:inherit;width:90px;min-height:40px;border-radius:9px;border:1px solid var(--line);padding:4px 8px;background:var(--card);color:var(--ink)}
+  .sc{font-weight:700;margin-top:8px}
+  #pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">How many tangents from here?</h1>
+  <p class="goal" id="goal">Compare the distance OP with the radius r to sort ten points by how many tangents each allows, then calculate the tangent length from the outside points.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.9rem;color:var(--muted)">Each card shows the radius r and the distance OP of a point P from the centre O (illustrative numbers, in cm). Choose how many tangents can be drawn from P. Points that allow two tangents then ask for the tangent length.</p>
+    <div id="pool" aria-label="Points still to sort"></div>
+    <div class="cols">
+      <div class="bin" id="b0"><h3>0 tangents</h3></div>
+      <div class="bin" id="b1"><h3>1 tangent</h3></div>
+      <div class="bin" id="b2"><h3>2 tangents</h3></div>
+    </div>
+    <div class="sc" id="sc" aria-live="polite"></div>
+    <button id="reset" style="margin-top:8px">Reset and reshuffle</button>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only the comparison of OP with r matters: OP less than r (inside) allows 0 tangents, OP equal to r (on the circle) allows exactly 1, OP greater than r (outside) allows 2.</li>
+      <li>The point at the centre (OP = 0) is inside, so no tangent passes through it.</li>
+      <li>For an outside point the tangent length is sqrt(OP squared minus r squared), because the radius to the point of contact is perpendicular to the tangent.</li>
+      <li>A bigger OP for the same r gives a longer tangent: try the cards with r = 5 and OP = 13, and with r = 6 and OP = 10.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+var DATA=[[5,3],[7,25],[6,6],[8,17],[4,2],[5,13],[10,10],[3,5],[6,10],[9,0]];
+var cards=[],placed=0,pts=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function truth(c){return c.op<c.r?0:(c.op===c.r?1:2);}
+function miniSvg(c){
+  var s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 84 84");s.setAttribute("role","img");
+  s.setAttribute("aria-label","Circle of radius "+c.r+" with a point at distance "+c.op+" from the centre");
+  var ink=css("--ink"),acc=css("--accent"),k=Math.min(1,38/Math.max(c.r,c.op,1));
+  function mk(n,a){var e=document.createElementNS(NS,n);for(var q in a)e.setAttribute(q,a[q]);s.appendChild(e);return e;}
+  mk("circle",{cx:42,cy:42,r:c.r*k,fill:acc,"fill-opacity":.15,stroke:ink,"stroke-width":1.5});
+  mk("circle",{cx:42,cy:42,r:2,fill:ink});
+  mk("circle",{cx:42+c.op*k,cy:42,r:4,fill:css("--warn")});
+  return s;
+}
+function build(){
+  cards=shuffle(DATA.map(function(d,i){return {r:d[0],op:d[1],id:i,done:false,bad:{}};}));
+  placed=0;pts=0;
+  ["b0","b1","b2"].forEach(function(b,i){$(b).innerHTML="<h3>"+i+(i===1?" tangent":" tangents")+"</h3>";});
+  render();
+}
+function render(){
+  var pool=$("pool");pool.innerHTML="";
+  cards.forEach(function(c){
+    if(c.done)return;
+    var d=document.createElement("div");d.className="cardx"+(Object.keys(c.bad).length?" err":"");
+    var top=document.createElement("div");top.className="top";top.appendChild(miniSvg(c));
+    var tx=document.createElement("div");tx.innerHTML="<b>r = "+c.r+" cm, OP = "+c.op+" cm</b>"+(c.op===0?" (P is the centre)":"");top.appendChild(tx);d.appendChild(top);
+    var bt=document.createElement("div");bt.className="btns";
+    [0,1,2].forEach(function(n){
+      var b=document.createElement("button");b.textContent=n+(n===1?" tangent":" tangents");
+      if(c.bad[n])b.disabled=true;
+      b.onclick=function(){choose(c,n);};bt.appendChild(b);
+    });
+    d.appendChild(bt);
+    if(c.msg){var m=document.createElement("div");m.className="fbx no";m.textContent=c.msg;d.appendChild(m);}
+    pool.appendChild(d);
+  });
+  var left=cards.filter(function(c){return !c.done;}).length;
+  $("sc").textContent=left===0?"All sorted. First-try score: "+pts+" of "+cards.length+".":"Left to sort: "+left+". First-try so far: "+pts+".";
+}
+function choose(c,n){
+  var t=truth(c);
+  if(n===t){
+    if(Object.keys(c.bad).length===0)pts++;
+    c.done=true;c.msg="";
+    var why=t===0?"OP = "+c.op+" is less than r = "+c.r+", so P is inside the circle: every line through it is a secant, so no tangent.":(t===1?"OP = r = "+c.r+", so P is on the circle: exactly one tangent, perpendicular to OP at P.":"OP = "+c.op+" is greater than r = "+c.r+", so P is outside: exactly two tangents.");
+    var d=document.createElement("div");d.className="cardx";
+    d.innerHTML="<b>r = "+c.r+", OP = "+c.op+"</b><div class='fbx ok'>"+why+"</div>";
+    if(t===2){
+      var len=Math.sqrt(c.op*c.op-c.r*c.r);
+      var w=document.createElement("div");w.className="btns";
+      w.innerHTML="<label>Tangent length PT (cm): <input type='number' step='0.01' aria-label='Tangent length in centimetres'></label>";
+      var ib=w.querySelector("input"),b=document.createElement("button");b.textContent="Check length";w.appendChild(b);
+      var fb=document.createElement("div");fb.className="fbx";
+      b.onclick=function(){
+        var v=parseFloat(ib.value);
+        if(isNaN(v)){fb.className="fbx no";fb.textContent="Type a number first.";return;}
+        if(Math.abs(v-len)<0.05){fb.className="fbx ok";fb.textContent="Correct: PT = sqrt("+c.op+"&sup2; - "+c.r+"&sup2;) = sqrt("+(c.op*c.op-c.r*c.r)+") = "+f2(len)+" cm.";fb.innerHTML=fb.textContent;}
+        else{fb.className="fbx no";fb.textContent="Not yet. The triangle O-T-P has a right angle at the point of contact T, so PT squared = OP squared - r squared = "+(c.op*c.op)+" - "+(c.r*c.r)+" = "+(c.op*c.op-c.r*c.r)+". Take the square root.";}
+      };
+      d.appendChild(w);d.appendChild(fb);
+    }
+    $("b"+t).appendChild(d);
+  } else {
+    c.bad[n]=true;
+    c.msg="Not "+n+". "+(t===0?"OP = "+c.op+" is less than r = "+c.r+", so P is inside the circle and every line through P cuts it twice: no tangent.":(t===1?"OP = r = "+c.r+", so P is on the circle: there is exactly one tangent, at P.":"OP = "+c.op+" is greater than r = "+c.r+", so P is outside the circle: two tangents touch it."));
+  }
+  render();
+}
+$("reset").onclick=build;
+build();
+quiz([
+ {q:"A circle has radius 7 cm. From a point P that is 7 cm from the centre, how many tangents can be drawn?", opts:["0","1","2","Infinitely many"], ans:1, why:"OP = r means P lies on the circle, and there is exactly one tangent at a point on a circle."},
+ {q:"The tangent from a point 25 cm from the centre of a circle of radius 7 cm has length...", opts:["32 cm","18 cm","24 cm","576 cm"], ans:2, why:"PT = sqrt(OP squared - r squared) = sqrt(625 - 49) = sqrt(576) = 24 cm."},
+ {q:"From a point inside a circle, how many tangents can be drawn?", opts:["Exactly two","Exactly one","None","As many as you like"], ans:2, why:"Every line through an inside point cuts the circle at two points, so none of them is a tangent."}
+]);
+</script>
+</body>
+</html>

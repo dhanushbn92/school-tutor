@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crops on the map of India</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sub{color:var(--muted);font-size:.8rem}
+  .info{font-size:.88rem;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--bg);min-height:3em}
+  .lay{font-size:.82rem;padding:4px 10px;min-height:40px}.lay.on{background:var(--accent);color:var(--accent-ink)}
+  .dot{cursor:pointer}.dot:focus{outline:none}.dot:focus circle.d{stroke:var(--ink);stroke-width:3}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Crops on the map of India</h1>
+  <p class="goal" id="goal">Switch crop layers on a schematic map of India, read the conditions each crop needs, then find crop regions in a challenge.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row"><span class="sub">Show crop layer:</span><div id="layers" class="row"></div></div>
+    <svg class="stage" id="map" viewBox="0 0 420 440" role="img" aria-label="Schematic outline map of India with crop regions"></svg>
+    <div id="info" class="info" aria-live="polite">Pick a crop layer, then click a dot.</div>
+    <div class="row" style="margin-top:8px"><button id="challenge" class="primary">Start the find-it challenge</button><span class="readout" id="sc"></span><button id="reset">Reset</button></div>
+    <p class="sub">Schematic, not to scale. Dot positions are only approximate.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each layer lights up the regions where that crop is a main one.</li>
+      <li>Tea, coffee and rubber cluster in the humid south and north-east; cotton and sugarcane lie on the peninsula.</li>
+      <li>Jute follows the flood plains of the east.</li>
+      <li>In the challenge the labels are hidden, so use what each crop needs to find where it grows.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var NS="http://www.w3.org/2000/svg";
+/* places: id -> [name, x, y]  (schematic positions) */
+var P={jk:["Jammu & Kashmir / Himachal",140,50],pb:["Punjab / Haryana",120,95],up:["Uttar Pradesh",190,135],rj:["Rajasthan",100,155],gj:["Gujarat",65,215],mp:["Madhya Pradesh",160,200],mh:["Maharashtra",135,255],ka:["Karnataka",125,315],kl:["Kerala",118,368],tn:["Tamil Nadu",178,368],ap:["Andhra Pradesh / Telangana",190,285],od:["Odisha",240,235],wb:["West Bengal",280,200],bh:["Bihar",245,160],as:["Assam",350,135,-12],mg:["Meghalaya",325,175],dj:["Darjeeling",287,138,-12],an:["Andaman & Nicobar",350,380]};
+var L=[
+ {k:"tea",n:"Tea",m:"Tea: warm, moist, frost-free climate, well-drained humus-rich soil, a labour-intensive plantation crop. Chief regions: Assam, Darjeeling, Jalpaiguri, Tamil Nadu, Kerala.",p:["as","dj","tn","kl"]},
+ {k:"coffee",n:"Coffee",m:"Coffee (Arabica, brought from Yemen, first planted on the Baba Budan Hills): limited to the Nilgiri region of Karnataka, Kerala and Tamil Nadu.",p:["ka","kl","tn"]},
+ {k:"rubber",n:"Rubber",m:"Rubber: humid and rainy, above 200 cm rain and above 25 \u00b0C. Kerala, Tamil Nadu, Karnataka, Andaman and Nicobar, Garo hills of Meghalaya.",p:["kl","tn","ka","an","mg"]},
+ {k:"cotton",n:"Cotton",m:"Cotton: kharif crop for the drier black soil of the Deccan; about 210 frost-free days and bright sunshine. Maharashtra and Gujarat lead the list of states.",p:["mh","gj","mp","ka","ap"]},
+ {k:"jute",n:"Jute",m:"Jute, the golden fibre: fertile, well-drained flood plains renewed by floods. West Bengal, Bihar, Assam, Odisha, Meghalaya.",p:["wb","bh","as","od","mg"]},
+ {k:"sugarcane",n:"Sugarcane",m:"Sugarcane: hot, humid, 21-27 \u00b0C, 75-100 cm rain. Uttar Pradesh and Maharashtra lead; also Karnataka, Tamil Nadu, Andhra Pradesh, Bihar, Punjab, Haryana.",p:["up","mh","ka","tn","ap","bh","pb"]},
+ {k:"horti",n:"Fruits",m:"Horticulture: apples, pears, apricots, walnuts in Jammu & Kashmir and Himachal; pineapples of Meghalaya; mangoes of Maharashtra, Andhra Pradesh, Uttar Pradesh, West Bengal; bananas of Kerala, Tamil Nadu, Maharashtra.",p:["jk","mg","mh","ap","up","wb","kl","tn"]}
+];
+var cur=null, chal=false, ask=null, score=0, tries=0;
+var map=$("map");
+function el(n,a,t){var e=document.createElementNS(NS,n); for(var k in a)e.setAttribute(k,a[k]); if(t!==undefined)e.textContent=t; return e;}
+function outline(){
+  var pts="150,20 185,40 200,70 250,105 300,115 350,110 372,122 360,148 330,162 300,172 292,202 270,228 250,255 230,285 205,322 190,372 160,412 135,388 110,342 90,292 75,252 55,224 30,206 50,176 80,160 95,112 115,72 140,50";
+  map.appendChild(el("polygon",{points:pts,fill:"var(--bg)",stroke:"var(--muted)","stroke-width":2}));
+}
+function draw(){
+  map.innerHTML=""; outline();
+  Object.keys(P).forEach(function(id){
+    var p=P[id], on=cur&&cur.p.indexOf(id)>=0&&!chal;
+    var g=el("g",{"class":"dot",tabindex:0,role:"button","aria-label":p[0]+(on?" - grows "+cur.n:"")});
+    g.appendChild(el("circle",{"class":"d",cx:p[1],cy:p[2],r:on?11:8,fill:on?"#16a34a":"#94a3b8",stroke:"var(--ink)","stroke-width":on?2:1}));
+    if(on) g.appendChild(el("text",{x:p[1],y:p[2]+4,"text-anchor":"middle","font-size":11,fill:"#fff","font-weight":700},"\u2713"));
+    if(!chal) g.appendChild(el("text",{x:p[1],y:p[2]+(p[3]||22),"text-anchor":"middle","font-size":11,fill:"var(--ink)"},p[0].split(" /")[0].split(" &")[0]));
+    g.addEventListener("click",function(){pick(id);});
+    g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(id);}});
+    map.appendChild(g);
+  });
+}
+function pick(id){
+  if(chal){
+    tries++;
+    if(cur.p.indexOf(id)>=0){score++; $("info").innerHTML="<b>Correct.</b> "+P[id][0]+" is a "+cur.n.toLowerCase()+" region. "+cur.m;}
+    else $("info").innerHTML="<b>Not quite.</b> "+P[id][0]+" is not one of the main areas listed for "+cur.n.toLowerCase()+". "+cur.m;
+    $("sc").textContent="Score "+score+" / "+tries;
+    nextQ(); return;
+  }
+  var ok=cur&&cur.p.indexOf(id)>=0;
+  $("info").textContent=P[id][0]+": "+(cur?(ok?cur.n+" is grown here. ":cur.n+" is not among the main areas here. "):"Choose a crop layer first. ")+(cur&&ok?cur.m:"");
+}
+function nextQ(){
+  var i=Math.floor(Math.random()*L.length); cur=L[i];
+  $("info").innerHTML+="<br><b>Next:</b> click a region where "+cur.n.toLowerCase()+" is grown.";
+}
+var lh=$("layers");
+L.forEach(function(l){
+  var b=document.createElement("button"); b.className="lay"; b.textContent=l.n; b.setAttribute("aria-pressed","false");
+  b.onclick=function(){chal=false;cur=l;Array.prototype.forEach.call(lh.children,function(x){x.classList.remove("on");x.setAttribute("aria-pressed","false");});b.classList.add("on");b.setAttribute("aria-pressed","true");$("info").textContent=l.m;$("challenge").textContent="Start the find-it challenge";draw();};
+  lh.appendChild(b);
+});
+$("challenge").onclick=function(){chal=true;score=0;tries=0;$("sc").textContent="Score 0 / 0";Array.prototype.forEach.call(lh.children,function(x){x.classList.remove("on");});var i=Math.floor(Math.random()*L.length);cur=L[i];$("info").innerHTML="<b>Challenge:</b> click a region where "+cur.n.toLowerCase()+" is grown. Labels are hidden.";draw();};
+$("reset").onclick=function(){chal=false;cur=null;score=0;tries=0;$("sc").textContent="";Array.prototype.forEach.call(lh.children,function(x){x.classList.remove("on");});$("info").textContent="Pick a crop layer, then click a dot.";draw();};
+draw();
+
+quiz([
+ {q:"Which region is a main producer of jute?", opts:["Rajasthan","West Bengal and Bihar","Kerala","Jammu & Kashmir"], ans:1, why:"Jute needs fertile, well-drained flood plains renewed by floods, found in West Bengal, Bihar and Assam."},
+ {q:"Which crop needs black soil, about 210 frost-free days and is a kharif fibre crop?", opts:["Jute","Rubber","Cotton","Tea"], ans:2, why:"Cotton grows best on the drier black soil of the Deccan, mainly in Maharashtra and Gujarat."},
+ {q:"Which is true of tea?", opts:["It needs a dry, cool climate","It needs a warm, moist, frost-free climate and plentiful skilled workers","It is grown only in Rajasthan","It is a rabi crop on black soil"], ans:1, why:"Tea is a labour-intensive plantation crop of warm, moist, frost-free areas such as Assam, Darjeeling, the Nilgiri and Kerala."}
+]);
+</script>
+</body>
+</html>

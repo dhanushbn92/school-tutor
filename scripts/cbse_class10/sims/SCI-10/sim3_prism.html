@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bend light through a prism</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .tg[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .tbl td,.tbl th{font-size:.78rem;padding:3px 4px}
+  .scroll{overflow-x:auto}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Bend light through a prism</h1>
+  <p class="goal" id="goal">Turn the prism angle and the incident angle, switch between one colour and white light, and see why a prism disperses light while a slab does not.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="ang">Angle of the prism A: <span class="readout" id="av">60&deg;</span></label>
+        <input id="ang" type="range" min="30" max="75" step="1" value="60" aria-label="Angle of the prism in degrees"></div>
+      <div><label for="inc">Angle of incidence i: <span class="readout" id="iv">50&deg;</span></label>
+        <input id="inc" type="range" min="20" max="80" step="1" value="50" aria-label="Angle of incidence in degrees"></div>
+      <div><label for="col">Light</label><br>
+        <select id="col" aria-label="Colour of light"><option value="W">White light (all colours)</option><option value="0">Red</option><option value="1">Orange</option><option value="2">Yellow</option><option value="3">Green</option><option value="4">Blue</option><option value="5">Indigo</option><option value="6">Violet</option></select></div>
+      <div><label for="gl">Glass</label><br>
+        <select id="gl" aria-label="Type of glass"><option value="c">Crown glass</option><option value="f">Dense flint glass (more dispersion)</option></select></div>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <button class="tg" id="slab" aria-pressed="false">Use a rectangular slab</button>
+      <button class="tg" id="newton" aria-pressed="false">Add Newton's inverted prism</button>
+      <button id="rst">Reset</button>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 760 300" role="img" aria-label="A ray of light entering a glass prism, bending towards the base, and landing on a screen"></svg>
+    <p class="info" id="msg" aria-live="polite"></p>
+    <div class="scroll"><table class="tbl" id="tbl" aria-label="Angles for each colour"></table></div>
+    <p class="fb" style="color:var(--muted)">Refractive indices are illustrative values for glass. Angles come from Snell's law applied at both faces.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Watch the ray bend towards the normal at the first face and away from it at the second. Overall it bends towards the base.</li>
+      <li>In white light, red is deviated least and violet most, because glass has a smaller refractive index for red. Switch to flint glass to widen the spectrum.</li>
+      <li>The table shows i + e always equals A + D, and r1 + r2 equals A.</li>
+      <li>Switch to the slab: the emergent ray is parallel to the incident ray, so no spectrum. With Newton's second inverted prism the colours come back together.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var COL=["Red","Orange","Yellow","Green","Blue","Indigo","Violet"];
+var HEX=["#e53935","#fb8c00","#e0b400","#2e9a4a","#1e88e5","#3949ab","#8e24aa"];
+var NG={c:[1.513,1.516,1.519,1.522,1.526,1.529,1.532], f:[1.603,1.608,1.613,1.620,1.628,1.634,1.642]};
+var OX=240, OY=40, H=170, SX=420, slab=false, newton=false;
+function rad(x){return x*Math.PI/180;} function deg(x){return x*180/Math.PI;}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function inter(p,d,a,b){
+  var ex=b[0]-a[0], ey=b[1]-a[1], den=d[0]*ey-d[1]*ex;
+  if(Math.abs(den)<1e-12) return null;
+  var wx=a[0]-p[0], wy=a[1]-p[1];
+  var t=(wx*ey-wy*ex)/den, u=(wx*d[1]-wy*d[0])/den;
+  if(t>1e-4 && u>=-1e-9 && u<=1+1e-9) return {t:t,e:[ex,ey]};
+  return null;
+}
+function nearest(p,d,poly){
+  var best=null;
+  for(var k=0;k<poly.length;k++){
+    var r=inter(p,d,poly[k],poly[(k+1)%poly.length]);
+    if(r && (!best || r.t<best.t)) best=r;
+  }
+  return best;
+}
+function against(e,d){var l=Math.hypot(e[0],e[1]);var n=[-e[1]/l,e[0]/l]; if(n[0]*d[0]+n[1]*d[1]>0){n=[-n[0],-n[1]];} return n;}
+function refr(d,n,n1,n2){
+  var ci=-(n[0]*d[0]+n[1]*d[1]); var r=n1/n2; var k=1-r*r*(1-ci*ci);
+  if(k<0) return null;
+  var c=r*ci-Math.sqrt(k);
+  return {d:[r*d[0]+c*n[0], r*d[1]+c*n[1]], ang:deg(Math.acos(Math.min(1,ci)))};
+}
+function geometry(A){
+  var b=H*Math.tan(rad(A/2));
+  var p1=slab?[[-60,0],[60,0],[60,H],[-60,H]]:[[0,0],[-b,H],[b,H]];
+  var polys=[p1];
+  if(newton && !slab){var X0=b+2; polys.push([[X0,H],[X0+b,0],[X0-b,0]]);}
+  return {b:b,polys:polys};
+}
+function trace(n,A,i,g){
+  var th0=(slab?0:rad(A/2))-rad(i);
+  var d0=[Math.cos(th0),Math.sin(th0)];
+  var M=slab?[-60,H/2]:[-g.b/2,H/2];
+  var p=[M[0]-d0[0]*170, M[1]-d0[1]*170];
+  var pts=[p.slice()], d=d0.slice(), res={d0:d0,pts:pts,tir:false};
+  for(var q=0;q<g.polys.length;q++){
+    var poly=g.polys[q];
+    var h1=nearest(p,d,poly); if(!h1) continue;
+    p=[p[0]+d[0]*h1.t,p[1]+d[1]*h1.t]; pts.push(p.slice());
+    var n1=against(h1.e,d), R=refr(d,n1,1,n);
+    if(q===0){res.i=R.ang; res.nin=n1; res.pin=p.slice();}
+    d=R.d; if(q===0) res.r1=deg(Math.acos(Math.min(1,-(n1[0]*d[0]+n1[1]*d[1]))));
+    var h2=nearest(p,d,poly); if(!h2){break;}
+    p=[p[0]+d[0]*h2.t,p[1]+d[1]*h2.t]; pts.push(p.slice());
+    var n2=against(h2.e,d), R2=refr(d,n2,n,1);
+    if(!R2){ if(q===0){res.tir=true;} return res; }
+    if(q===0){res.r2=deg(Math.acos(Math.min(1,-(n2[0]*d[0]+n2[1]*d[1])))); res.e=deg(Math.acos(Math.min(1,-(n2[0]*R2.d[0]+n2[1]*R2.d[1])))); res.nout=n2; res.pout=p.slice();}
+    d=R2.d;
+    if(q===0){res.d1=d.slice();}
+  }
+  res.dfin=d; res.pend=p;
+  var t=d[0]>0.01?(SX-p[0])/d[0]:300; pts.push([p[0]+d[0]*t,p[1]+d[1]*t]);
+  if(res.d1){ var cs=res.d0[0]*res.d1[0]+res.d0[1]*res.d1[1]; res.D=deg(Math.acos(Math.max(-1,Math.min(1,cs)))); }
+  return res;
+}
+function pathStr(pts){return pts.map(function(q){return (OX+q[0]).toFixed(1)+","+(OY+q[1]).toFixed(1);}).join(" ");}
+function draw(){
+  var A=+$("ang").value, i=+$("inc").value, sel=$("col").value, gl=$("gl").value;
+  $("av").textContent=slab?"(slab)":A+"°"; $("iv").textContent=i+"°";
+  $("ang").disabled=slab; $("newton").disabled=slab;
+  var g=geometry(A), idx=sel==="W"?[0,1,2,3,4,5,6]:[+sel];
+  var h='';
+  // screen
+  h+='<line x1="'+(OX+SX)+'" y1="10" x2="'+(OX+SX)+'" y2="290" class="ink" stroke-width="3" opacity=".5"/><text x="'+(OX+SX-34)+'" y="298" font-size="13">screen</text>';
+  g.polys.forEach(function(poly){h+='<polygon points="'+pathStr(poly)+'" style="fill:var(--okbg);stroke:var(--ink)" stroke-width="2" opacity=".9"/>';});
+  if(!slab) h+='<text x="'+(OX-14)+'" y="'+(OY-8)+'" font-size="13">apex</text><text x="'+(OX-36)+'" y="'+(OY+H+18)+'" font-size="13">base</text>';
+  var results=[], rows='<tr><th>Colour</th><th>n</th><th>i</th><th>r1</th><th>r2</th><th>e</th><th>D</th><th>i+e</th><th>A+D</th></tr>', anyTIR=false;
+  idx.forEach(function(k){
+    var n=NG[gl][k]; var r=trace(n,A,i,g); results.push(r);
+    var col=HEX[k];
+    if(r.tir){anyTIR=true; rows+='<tr><td>'+COL[k]+'</td><td>'+n.toFixed(3)+'</td><td>'+f1(r.i)+'</td><td>'+f1(r.r1)+'</td><td colspan="5">total internal reflection at the second face</td></tr>'; h+='<polyline points="'+pathStr(r.pts)+'" fill="none" stroke="'+col+'" stroke-width="2.5"/>'; return;}
+    h+='<polyline points="'+pathStr(r.pts)+'" fill="none" stroke="'+col+'" stroke-width="'+(idx.length>1?2:3)+'"/>';
+    var e=r.pts[r.pts.length-1];
+    if(e[0]>=SX-1) h+='<circle cx="'+(OX+e[0])+'" cy="'+(OY+e[1])+'" r="5" fill="'+col+'"/>';
+    var dv=(r.D===undefined)?0:r.D;
+    rows+='<tr><td><span style="color:'+col+'">&#9632;</span> '+COL[k]+'</td><td>'+n.toFixed(3)+'</td><td>'+f1(r.i)+'</td><td>'+f1(r.r1)+'</td><td>'+(slab||r.r2===undefined?"-":f1(r.r2))+'</td><td>'+(r.e===undefined?"-":f1(r.e))+'</td><td>'+(slab?"0 (shift)":f1(dv))+'</td><td>'+(slab?"-":f1(r.i+r.e))+'</td><td>'+(slab?"-":f1(A+dv))+'</td></tr>';
+  });
+  if(sel==="W") h+='<text x="20" y="'+(OY+H/2+110)+'" font-size="13">white light</text>';
+  // normal at entry
+  var r0=results[0];
+  if(r0 && r0.pin){var n0=r0.nin; h+='<line x1="'+(OX+r0.pin[0]-n0[0]*40)+'" y1="'+(OY+r0.pin[1]-n0[1]*40)+'" x2="'+(OX+r0.pin[0]+n0[0]*40)+'" y2="'+(OY+r0.pin[1]+n0[1]*40)+'" class="ink" stroke-width="1" stroke-dasharray="4 4"/><text x="'+(OX+r0.pin[0]-92)+'" y="'+(OY+r0.pin[1]-30)+'" font-size="12">normal</text>';}
+  if(r0 && r0.pout){var n1=r0.nout; h+='<line x1="'+(OX+r0.pout[0]-n1[0]*40)+'" y1="'+(OY+r0.pout[1]-n1[1]*40)+'" x2="'+(OX+r0.pout[0]+n1[0]*40)+'" y2="'+(OY+r0.pout[1]+n1[1]*40)+'" class="ink" stroke-width="1" stroke-dasharray="4 4"/>';}
+  $("stage").innerHTML=h; $("tbl").innerHTML=rows;
+  var m='';
+  if(slab) m="Rectangular slab: the faces are parallel, so each colour emerges parallel to the incident ray, only shifted sideways. The colours overlap and the light stays white; no spectrum.";
+  else if(anyTIR) m="At this angle the ray meets the second face too steeply and is totally internally reflected. Reduce i or the prism angle.";
+  else if(newton) m="Newton's experiment: the second prism is inverted, so it undoes the spreading. The colours leave parallel and recombine into white light. The prism separates colours; it does not create them.";
+  else if(sel==="W"){var a=results[0],b=results[6]; if(a.D!==undefined&&b.D!==undefined) m="Dispersion: red is deviated by "+f1(a.D)+"°, violet by "+f1(b.D)+"°. Violet bends most because glass has the largest refractive index for violet.";}
+  else if(results[0].D!==undefined) m=COL[+sel]+" light is deviated by D = "+f1(results[0].D)+"° towards the base. Check: i + e = "+f1(results[0].i+results[0].e)+"° and A + D = "+f1(A+results[0].D)+"°.";
+  $("msg").textContent=m;
+}
+["ang","inc","col","gl"].forEach(function(id){$(id).addEventListener("input",draw);$(id).addEventListener("change",draw);});
+$("slab").onclick=function(){slab=!slab;this.setAttribute("aria-pressed",slab);if(slab){newton=false;$("newton").setAttribute("aria-pressed","false");}draw();};
+$("newton").onclick=function(){newton=!newton;this.setAttribute("aria-pressed",newton);draw();};
+$("rst").onclick=function(){$("ang").value=60;$("inc").value=50;$("col").value="W";$("gl").value="c";slab=false;newton=false;$("slab").setAttribute("aria-pressed","false");$("newton").setAttribute("aria-pressed","false");draw();};
+draw();
+quiz([
+ {q:"A ray passes through a prism with A = 60 degrees, i = 50 degrees and e = 48 degrees. What is the angle of deviation D?", opts:["38 degrees","98 degrees","58 degrees","12 degrees"], ans:0, why:"From i + e = A + D: 50 + 48 = 60 + D, so D = 38 degrees."},
+ {q:"Which colour is deviated the most by a glass prism, and why?", opts:["Red, because it has the largest speed in glass","Violet, because glass has the greatest refractive index for violet","Green, because it is in the middle","All colours equally in glass"], ans:1, why:"Violet travels slowest in glass, so n is largest for violet and it bends most; red bends least."},
+ {q:"Why does a rectangular glass slab not show a spectrum?", opts:["Glass slabs do not bend light","Light only enters it at 90 degrees","The faces are parallel, so the colours emerge parallel and overlap again as white","It absorbs all colours except white"], ans:2, why:"The splitting on entry is undone on exit because the faces are parallel."}
+]);
+
+</script>
+</body>
+</html>

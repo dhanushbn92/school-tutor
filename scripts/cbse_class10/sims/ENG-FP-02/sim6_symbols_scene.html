@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the story's symbols</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label the story's symbols</h1>
+  <p class="goal" id="goal">Match each symbol in the scene to what it stands for, and see how first-person narration and irony work.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="tag">Click a meaning below to select it, then click the picture it belongs to (or press Enter on a numbered hotspot).</p>
+    <div id="bank" class="box" aria-label="Meanings"></div>
+    <svg id="sv" class="stage" viewBox="0 0 640 240" role="group" aria-label="Scene with four symbols: a train, rain, notes under a mattress, and a slate with a name written on it" style="margin-top:8px"></svg>
+    <p class="msg" id="m" aria-live="polite">Choose a meaning to begin.</p>
+    <div class="row"><span class="readout" id="sc">0 of 4 labelled</span><button id="rst">Reset</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Four symbols: the train, the rain, the money under the mattress and the first written name.</li><li>The train is an escape and fresh start that Hari rejects; the rain washes away guilt and forces him to think.</li><li>The money is temptation and trust together; writing his name is the first step to a new identity.</li><li>Hari narrates in the first person, so we see his cunning and doubts from inside, which makes his change believable.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg";
+var SY=[
+ {id:"train",x:90,y:120,m:"Escape and a new start that Hari rejects",w:"The express is leaving and he could board it, but he lets it go."},
+ {id:"rain",x:260,y:60,m:"Cleansing; washing away guilt; it makes him stop and think",w:"Soaked on the bench, he is forced to sit with his thoughts."},
+ {id:"money",x:430,y:170,m:"Temptation and trust together",w:"It is the money Anil leaves where Hari can find it; taking it betrays that trust."},
+ {id:"name",x:560,y:90,m:"The first step towards a new identity",w:"Learning to write his name is the start of becoming someone better."}
+];
+var DECOY="Anil's anger and plan to punish Hari";
+var order=[2,4,0,3,1], items=SY.map(function(s){return s.m}).concat([DECOY]);
+var sel=-1, got={}, n=0;
+function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function bank(){
+  var b=$("bank"); b.innerHTML="";
+  order.forEach(function(i){ if(i<4&&got[i]) return; var x=document.createElement("button"); x.className="chip"+(sel===i?" sel":""); x.textContent=items[i];
+    x.onclick=function(){sel=i; $("m").className="msg"; $("m").textContent="Now click the symbol it belongs to."; bank();}; b.appendChild(x);});
+  $("sc").textContent=n+" of 4 labelled";
+}
+function drawScene(){
+  var sv=$("sv"); sv.innerHTML="";
+  sv.appendChild(mk("rect",{x:0,y:200,width:640,height:40,fill:"#8a97a6",opacity:.35}));
+  /* train */ sv.appendChild(mk("rect",{x:30,y:115,width:110,height:55,rx:6,fill:"#475569"}));
+  sv.appendChild(mk("rect",{x:110,y:95,width:30,height:30,fill:"#475569"}));
+  sv.appendChild(mk("circle",{cx:55,cy:178,r:11,fill:"#14202e"}));sv.appendChild(mk("circle",{cx:115,cy:178,r:11,fill:"#14202e"}));
+  /* rain */ sv.appendChild(mk("ellipse",{cx:260,cy:50,rx:60,ry:24,fill:"#94a3b8"}));
+  for(var k=0;k<6;k++){sv.appendChild(mk("line",{x1:225+k*13,y1:80,x2:219+k*13,y2:112,stroke:"#2563eb","stroke-width":3}));}
+  /* mattress+notes */ sv.appendChild(mk("rect",{x:380,y:160,width:110,height:26,rx:6,fill:"#c58a4a"}));
+  sv.appendChild(mk("rect",{x:405,y:150,width:60,height:14,fill:"#16803c"}));sv.appendChild(mk("text",{x:435,y:161,"text-anchor":"middle","font-size":11,fill:"#fff"},"notes"));
+  /* slate */ sv.appendChild(mk("rect",{x:520,y:60,width:80,height:60,rx:6,fill:"#1f2937"}));
+  sv.appendChild(mk("text",{x:560,y:96,"text-anchor":"middle","font-size":16,fill:"#fff"},"H a r i"));
+  SY.forEach(function(s,i){
+    var g=mk("g",{tabindex:0,role:"button","aria-label":"Hotspot "+(i+1)+": "+s.id+(got[i]?" (labelled)":""),style:"cursor:pointer"});
+    g.appendChild(mk("circle",{cx:s.x,cy:s.y,r:18,fill:got[i]?"#16803c":"#2563eb",stroke:"#fff","stroke-width":2,opacity:.95}));
+    g.appendChild(mk("text",{x:s.x,y:s.y+6,"text-anchor":"middle","font-size":16,"font-weight":700,fill:"#fff"},""+(i+1)));
+    if(got[i]){ var t=mk("text",{x:s.x,y:s.id==="rain"?24:225,"text-anchor":"middle","font-size":12,fill:"currentColor"},s.id==="train"?"Train: escape rejected":s.id==="rain"?"Rain: cleansing":s.id==="money"?"Money: temptation + trust":"Name: new identity"); g.appendChild(t);}
+    g.onclick=function(){hit(i)}; g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();hit(i);}};
+    sv.appendChild(g);});
+}
+function hit(i){
+  var m=$("m"); if(sel<0){m.className="msg no"; m.textContent="Choose a meaning from the list first."; return;}
+  if(got[i]) return;
+  if(sel===i){ got[i]=true; n++; m.className="msg ok"; m.textContent="Yes. "+SY[i].m+": "+SY[i].w; sel=-1; if(n===4) m.textContent+=" All four labelled. Note the irony: the thief is taught by the man he planned to rob."; }
+  else if(sel===4){ m.className="msg no"; m.textContent="Not so. Anil never speaks of the theft and never plans to punish Hari; he forgives silently. Pick a different meaning."; }
+  else { m.className="msg no"; m.textContent="That is not the "+SY[i].id+". \u201c"+items[sel]+"\u201d belongs to the "+SY[sel].id+": "+SY[sel].w+" The "+SY[i].id+" means: "+SY[i].m+"."; }
+  bank(); drawScene();
+}
+$("rst").onclick=function(){sel=-1;got={};n=0;$("m").className="msg";$("m").textContent="Choose a meaning to begin.";bank();drawScene();};
+bank(); drawScene();
+
+quiz([{"q": "What does the rain stand for in the story?", "opts": ["Escape", "Cleansing and washing away guilt, forcing him to think", "Anil's anger", "Money"], "ans": 1, "why": "The rain washes away guilt and makes Hari stop and think on the bench."}, {"q": "What is the irony in the story?", "opts": ["Hari is rich", "The thief is taught by the man he plans to rob, and the victim pays the thief's wages", "Anil catches Hari", "The train is late"], "ans": 1, "why": "Hari believes he is cheating Anil, but Anil is quietly guiding him."}, {"q": "Which word means 'deep regret for a wrong done'?", "opts": ["cunning", "remorse", "flatter", "precarious"], "ans": 1, "why": "Remorse is what Hari feels; cunning is sly cleverness, to flatter is to praise excessively, precarious means uncertain."}]);
+</script>
+</body>
+</html>

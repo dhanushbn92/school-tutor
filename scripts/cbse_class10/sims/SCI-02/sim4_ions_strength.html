@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ions, strength and concentration</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .stage{height:auto}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+  .stat{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:.85rem;color:var(--muted)}
+  .stat b{display:block;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+  table.g{border-collapse:collapse;width:100%;font-size:.85rem;margin-top:6px}
+  table.g th,table.g td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  table.g td.on{background:var(--okbg);border-color:var(--ok);font-weight:700}
+  .legend{font-size:.85rem;color:var(--muted);margin:4px 0}
+  .msg{font-size:.92rem;min-height:2.6em;margin:6px 0}
+  .chk{display:flex;gap:8px;align-items:center;min-height:40px}
+  .chk input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Ions, strength and concentration</h1>
+  <p class="goal" id="goal">Change the substance, the amount dissolved and the water added, and see how ions, strength and concentration differ and light the bulb.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="sub">Substance:</label><br>
+        <select id="sub" aria-label="Choose the acid or base">
+          <option value="hcl">HCl (hydrochloric acid)</option>
+          <option value="ch3">CH₃COOH (acetic acid, in vinegar)</option>
+          <option value="naoh">NaOH (sodium hydroxide)</option>
+          <option value="nh3">NH₃ (ammonia)</option>
+        </select></div>
+      <div class="chk"><input type="checkbox" id="wat" checked aria-label="Dissolved in water"><label for="wat">Dissolved in water</label></div>
+    </div>
+    <div class="ctl">
+      <div><label for="n">Amount of substance: <span class="readout" id="nv">20</span> particles</label>
+        <input id="n" type="range" min="4" max="40" step="2" value="20" aria-label="Amount of substance in particles"></div>
+      <div><label for="v">Water in the beaker: <span class="readout" id="vv">2</span> units</label>
+        <input id="v" type="range" min="1" max="5" step="1" value="2" aria-label="Volume of water in units"></div>
+    </div>
+    <canvas id="stage" class="stage" width="860" height="290" role="img" aria-label="A beaker showing molecules and ions in water, and a bulb whose brightness shows how many ions carry current."></canvas>
+    <p class="legend" id="legend"></p>
+    <div class="stats">
+      <div class="stat">Particles that split into ions<b id="sI">-</b></div>
+      <div class="stat">Particles per unit water<b id="sC">-</b></div>
+      <div class="stat">Bulb<b id="sB">-</b></div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <table class="g" aria-label="Strength and concentration are separate ideas">
+      <tr><th></th><th>Concentrated</th><th>Dilute</th></tr>
+      <tr><th>Strong</th><td id="c_sc">strong, concentrated</td><td id="c_sd">strong, dilute</td></tr>
+      <tr><th>Weak</th><td id="c_wc">weak, concentrated</td><td id="c_wd">weak, dilute</td></tr>
+    </table>
+    <p class="legend">The fraction that ionises (all, or about 1 in 10 for a weak one) and the line between concentrated and dilute (10 or more particles per unit water) are illustrative values for this picture.</p>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <p class="goal" style="margin:0 0 6px"><b>Diluting safely.</b> Dilution of a concentrated acid releases a lot of heat. Try both ways.</p>
+    <div class="row"><button id="wrong" type="button">Pour water into the concentrated acid</button><button id="right" type="button">Pour the acid slowly into the water</button></div>
+    <svg id="dil" viewBox="0 0 400 150" style="width:100%;max-width:420px;display:block" role="img" aria-label="Beaker used to show safe and unsafe dilution"></svg>
+    <p class="msg" id="dmsg" aria-live="polite">Choose a way to dilute.</p>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Strong substances split completely, so every particle gives ions; weak ones split only a little, so most stay as whole molecules and the bulb is dimmer at the same amount.</li>
+      <li>More particles in less water (higher particles per unit water) means concentrated; adding water makes the same amount dilute, but a strong acid stays strong.</li>
+      <li>Without water, HCl stays as molecules and the bulb stays off: ions form (as H&#8323;O&#8314; for acids) only when it dissolves in water.</li>
+      <li>The grid shows that strong or weak and concentrated or dilute are separate, so all four combinations exist.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var SUBS={
+ hcl:{kind:"acid",strong:true,mol:"HCl",pos:"H₃O⁺",neg:"Cl⁻",key:"pos"},
+ ch3:{kind:"acid",strong:false,mol:"CH₃COOH",pos:"H₃O⁺",neg:"CH₃COO⁻",key:"pos"},
+ naoh:{kind:"base",strong:true,mol:"NaOH",pos:"Na⁺",neg:"OH⁻",key:"neg"},
+ nh3:{kind:"base",strong:false,mol:"NH₃",pos:"NH₄⁺",neg:"OH⁻",key:"neg"}
+};
+var WEAK=0.1, CONC=10;
+var cv=$("stage"), cx=cv.getContext("2d");
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n); }
+function frac(x){ return x-Math.floor(x); }
+function state(){
+  var s=SUBS[$("sub").value], N=+$("n").value, V=+$("v").value, wat=$("wat").checked;
+  var ni=0; if(wat){ ni=s.strong?N:Math.max(1,Math.round(N*WEAK)); }
+  var c=N/V;
+  return {s:s,N:N,V:V,wat:wat,ni:ni,c:c,conc:c>=CONC,ionConc:ni/V};
+}
+function render(){
+  var st=state(), W=cv.width, H=cv.height, ink=css("--ink"), line=css("--muted");
+  cx.clearRect(0,0,W,H); cx.fillStyle=css("--card"); cx.fillRect(0,0,W,H);
+  var bx=30,bw=520,top=20,bot=260,lvl=bot-(st.wat?(st.V/5)*210:0);
+  if(!st.wat) lvl=bot-40;
+  if(st.wat){ cx.fillStyle="rgba(120,170,230,0.28)"; cx.fillRect(bx,lvl,bw,bot-lvl); }
+  cx.strokeStyle=line; cx.lineWidth=3; cx.beginPath(); cx.moveTo(bx,top); cx.lineTo(bx,bot); cx.lineTo(bx+bw,bot); cx.lineTo(bx+bw,top); cx.stroke();
+  var hh=bot-lvl, i, k=0, mol=st.N-st.ni;
+  function pos(j){ return [bx+12+frac(j*0.6180339887+0.13)*(bw-24), lvl+12+frac(j*0.7548776662+0.31)*(hh-24)]; }
+  cx.textAlign="center"; cx.textBaseline="middle"; cx.font="bold 11px sans-serif"; cx.lineWidth=1.5; cx.strokeStyle=ink;
+  for(i=0;i<mol;i++){ var p=pos(k++); cx.fillStyle="#d7dde4"; cx.beginPath(); cx.arc(p[0],p[1],8,0,6.283); cx.fill(); cx.stroke(); }
+  for(i=0;i<st.ni;i++){
+    var a=pos(k++), b=pos(k++);
+    drawIon(a[0],a[1],"+",st.s.key==="pos");
+    drawIon(b[0],b[1],"−",st.s.key==="neg");
+  }
+  cx.textAlign="left"; cx.textBaseline="alphabetic"; cx.fillStyle=ink; cx.font="20px sans-serif";
+  cx.fillText(st.wat?"water level: "+st.V+" unit"+(st.V>1?"s":""):"no water (dry)",bx+6,top+14);
+  /* bulb */
+  var br=st.wat?Math.min(1,st.ionConc/16):0, bcx=700, bcy=110;
+  cx.strokeStyle=line; cx.lineWidth=3; cx.beginPath(); cx.arc(bcx,bcy,44,0,6.283); cx.stroke();
+  cx.fillStyle="rgba(250,204,21,"+(0.08+0.92*br)+")"; cx.beginPath(); cx.arc(bcx,bcy,43,0,6.283); cx.fill();
+  if(br>0.02){ cx.strokeStyle="rgba(250,204,21,"+br+")"; cx.lineWidth=3; for(i=0;i<10;i++){ var an=i*0.6283; cx.beginPath(); cx.moveTo(bcx+Math.cos(an)*52,bcy+Math.sin(an)*52); cx.lineTo(bcx+Math.cos(an)*(52+14*br),bcy+Math.sin(an)*(52+14*br)); cx.stroke(); } }
+  cx.fillStyle=ink; cx.font="22px sans-serif"; cx.textAlign="center";
+  cx.fillText("bulb: "+brName(br),bcx,bcy+150); cx.textAlign="left";
+  cx.strokeStyle=line; cx.lineWidth=2; cx.beginPath(); cx.moveTo(550,200); cx.lineTo(700,200); cx.lineTo(700,154); cx.stroke();
+}
+function drawIon(x,y,sign,isActive){
+  if(isActive){
+    cx.fillStyle="#ffffff"; cx.strokeStyle="#14202e";
+    if(sign==="+"){ cx.beginPath(); cx.arc(x,y,9,0,6.283); cx.fill(); cx.stroke(); cx.fillStyle="#b42318"; cx.fillText("+",x,y+1); }
+    else { cx.fillRect(x-9,y-9,18,18); cx.strokeRect(x-9,y-9,18,18); cx.fillStyle="#1d4ed8"; cx.fillText("−",x,y+1); }
+  } else {
+    cx.fillStyle="#f0f3f6"; cx.strokeStyle="#6b7a8c"; cx.beginPath(); cx.arc(x,y,6,0,6.283); cx.fill(); cx.stroke(); cx.fillStyle="#334155"; cx.font="bold 10px sans-serif"; cx.fillText(sign,x,y+1); cx.font="bold 11px sans-serif";
+  }
+}
+function brName(b){ return b<=0.02?"off":b<0.34?"dim":b<0.67?"medium":"bright"; }
+function update(){
+  var st=state();
+  $("nv").textContent=st.N; $("vv").textContent=st.V;
+  var br=st.wat?Math.min(1,st.ionConc/16):0;
+  $("sI").textContent=st.ni+" of "+st.N+(st.N?" ("+Math.round(100*st.ni/st.N)+"%)":"");
+  $("sC").textContent=(Math.round(st.c*10)/10)+" ("+(st.conc?"concentrated":"dilute")+")";
+  $("sB").textContent=brName(br);
+  var s=st.s, which=s.kind==="acid"?"H₃O⁺ (the form of H⁺ in water)":"OH⁻";
+  $("legend").innerHTML=(s.kind==="acid"?"Circle with + : H&#8323;O&#8314; ion. ":"Square with &minus; : OH&#8315; ion. ")+"Small plain circle: the other ion ("+(s.key==="pos"?s.neg:s.pos)+"). Large grey circle: whole "+s.mol+" molecule.";
+  var m;
+  if(!st.wat) m="No water, so no ions: "+s.mol+" stays as whole molecules and the bulb is off. Acids and bases give "+which+" only in water.";
+  else if(s.strong) m=s.mol+" is "+(s.kind==="acid"?"a strong acid":"a strong base")+": every molecule ionises, giving "+st.ni+" "+which+". It is "+(st.conc?"concentrated":"dilute")+" because there are "+Math.round(st.c*10)/10+" particles per unit of water.";
+  else m=s.mol+" is a weak "+s.kind+": only "+st.ni+" of "+st.N+" molecules ionise, so there are few "+which+". It is "+(st.conc?"concentrated":"dilute")+" but still weak.";
+  $("msg").textContent=m;
+  ["c_sc","c_sd","c_wc","c_wd"].forEach(function(id){ $(id).className=""; });
+  if(st.wat) $("c_"+(s.strong?"s":"w")+(st.conc?"c":"d")).className="on";
+  render();
+}
+["sub","wat"].forEach(function(id){ $(id).onchange=update; });
+["n","v"].forEach(function(id){ $(id).addEventListener("input",update); });
+update();
+function dil(wrong){
+  var h='<path d="M120 30 V130 H280 V30" fill="none" stroke="'+css("--muted")+'" stroke-width="3"/>';
+  h+='<rect x="122" y="'+(wrong?70:95)+'" width="156" height="'+(wrong?58:33)+'" fill="'+(wrong?"#e9a39b":"#9cc3ee")+'" opacity="0.7"/>';
+  if(wrong===null){}
+  else if(wrong){ h+='<circle cx="95" cy="22" r="5" fill="#b42318"/><circle cx="76" cy="46" r="4" fill="#b42318"/><circle cx="310" cy="18" r="5" fill="#b42318"/><circle cx="330" cy="44" r="4" fill="#b42318"/><circle cx="200" cy="8" r="4" fill="#b42318"/><text x="200" y="60" text-anchor="middle" font-size="16" fill="'+css("--bad")+'" font-weight="700">HOT - SPLASH!</text>'; }
+  else h+='<text x="200" y="85" text-anchor="middle" font-size="14" fill="'+css("--ok")+'" font-weight="700">warms, but water absorbs the heat</text>';
+  $("dil").innerHTML=h;
+  if(wrong===null) return;
+  $("dmsg").className="msg "+(wrong?"no":"ok");
+  $("dmsg").textContent=wrong?"Not safe. Diluting is highly exothermic, and a little water landing on concentrated acid heats it so much that the acid can splash out. Never add water to acid.":"Safe. Always add ACID TO WATER, slowly, and stir. The large amount of water takes up the heat released.";
+}
+dil(null);
+$("wrong").onclick=function(){ dil(true); }; $("right").onclick=function(){ dil(false); };
+quiz([
+ {q:"HCl and CH₃COOH are each dissolved at the same amount in the same water. Which lights the bulb more, and why?", opts:["HCl, because it ionises completely and gives more ions","CH₃COOH, because it is a weak acid","Both equally, because the amount is the same","Neither, because acids never conduct"], ans:0, why:"A strong acid ionises completely, so it makes many more ions than a weak acid, and ions carry the current."},
+ {q:"Which statement is correct?", opts:["Dilute means weak","Adding water to HCl turns it into a weak acid","A concentrated weak acid and a dilute strong acid can both exist","Strong and concentrated mean the same thing"], ans:2, why:"Strength is about how much of each molecule ionises; concentration is about how much is dissolved per litre. They are independent."},
+ {q:"Dry HCl gas does not conduct, but HCl in water does. Why?", opts:["Water adds electricity","Water lets HCl form free H₃O⁺ and Cl⁻ ions","Dry gas is a base","Dry HCl is too concentrated"], ans:1, why:"Without water, HCl is molecules with no free ions. In water it forms H₃O⁺ and Cl⁻, which carry current."}
+]);
+</script>
+</body>
+</html>

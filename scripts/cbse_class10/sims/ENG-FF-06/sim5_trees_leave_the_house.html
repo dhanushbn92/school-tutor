@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch the trees leave the house</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cap{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-size:.9rem}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:1px 9px;margin:2px 4px 2px 0;background:var(--bg)}
+.dots{display:flex;gap:6px;margin:6px 0}
+.dots span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots span.on{background:var(--accent)}
+.sym{background:var(--okbg);border-color:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Watch the trees leave the house</h1>
+<p class="goal" id="goal">Step through the poem as the trees strain, break out and reach the forest, and see how the mood changes.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<div class="row" style="margin-bottom:6px">
+ <button id="prev">Back</button><button class="primary" id="next">Step</button><button id="play" aria-pressed="false">Play</button><button id="rst">Reset</button>
+ <label style="display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" id="symb"> Show the symbolic reading</label>
+</div>
+<div class="dots" id="dots" aria-hidden="true"></div>
+<svg id="scene" class="stage" viewBox="0 0 600 240" role="img" aria-label="A house on the left, a window, and a forest on the right; the trees move out as the steps go on"></svg>
+<div class="cap" id="capt" aria-live="polite"></div>
+<div class="cap sym" id="symbox" style="display:none"></div>
+<div id="tags"></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The trees move across the glass step by step; the roots appear pulled up in the middle of the poem.</li><li>The mood label changes: confined, straining, struggling, breaking out, release.</li><li>Switch on the symbolic reading to see what many readers add, and notice that it is an interpretation.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var ST=[
+ {x:150,roots:0,moon:0,glass:0,mood:"Confined",text:"Inside a house, the trees stand in a closed room. The speaker sits near them, watching.",lens:"The setting: inside against outside, with a pane of glass between.",tags:["Contrast","Free verse: quiet speech"],sym:"People or energy kept inside walls."},
+ {x:215,roots:0,moon:0,glass:1,mood:"Straining",text:"At night the leaves and branches strain towards the window glass.",lens:"Personification: the trees seem alive and determined. Imagery of glass and night.",tags:["Personification","Imagery"],sym:"The pull towards freedom grows."},
+ {x:265,roots:1,moon:0,glass:1,mood:"Struggling",text:"They seem to have been shut in too long. Their roots are pulled from the soil as they go.",lens:"Struggle: leaving costs something, which gives the movement weight.",tags:["Personification"],sym:"Breaking free is not painless."},
+ {x:345,roots:1,moon:0,glass:2,mood:"Breaking out",text:"They make their way out of the room towards the forest.",lens:"The turning point: from confinement towards release.",tags:["Contrast"],sym:"Many readers see restricted people, especially women, or creative energy that cannot be kept in walls."},
+ {x:450,roots:1,moon:1,glass:2,mood:"Release",text:"Outside in the night the moon is bright and the air is full of moving leaves.",lens:"Imagery: moon, leaves, night forest. The mood turns hopeful.",tags:["Imagery","Mood: hopeful"],sym:"Freedom feels like a place to return to."},
+ {x:500,roots:1,moon:1,glass:2,mood:"Free",text:"There is a feeling of a gate opening: living things going back to where they belong.",lens:"The speaker shares their longing. The poem moves from confinement, through struggle, to release.",tags:["Theme: freedom","Symbolism","Transformation"],sym:"Note: the poem does not say this directly. It is an interpretation, though a widely accepted one."}
+];
+var i=0, timer=null;
+function tree(x,roots,s){
+  var o="<g transform='translate("+x+",0)'><rect x='-5' y='130' width='10' height='70' fill='#6b4a2b'/><circle cx='0' cy='105' r='34' fill='#3f9a4a'/><circle cx='-22' cy='125' r='22' fill='#4aa955'/><circle cx='22' cy='125' r='22' fill='#4aa955'/>";
+  o+= roots? "<path d='M0 200q-14 14-24 20M0 200q4 16 0 30M0 200q14 14 26 20' stroke='#6b4a2b' stroke-width='4' fill='none'/>" : "<rect x='-30' y='200' width='60' height='20' fill='#8a5a2b'/>";
+  return o+"</g>";
+}
+function draw(){
+  var t=ST[i];
+  var s="<rect width='600' height='240' fill='"+(t.moon?"#1e2a44":"#2b3550")+"'/>";
+  s+="<rect x='0' y='60' width='300' height='180' fill='#efe6d6' opacity='.95'/><rect x='0' y='220' width='600' height='20' fill='#14202e'/>";
+  s+="<rect x='300' y='60' width='300' height='180' fill='#16331f' opacity='.85'/>";
+  s+="<g fill='#1f4a2c'><circle cx='540' cy='160' r='40'/><circle cx='470' cy='120' r='30'/><circle cx='400' cy='170' r='34'/></g>";
+  if(t.moon) s+="<circle cx='520' cy='36' r='18' fill='#fff7c2'/>";
+  s+="<rect x='296' y='60' width='8' height='180' fill='#8a96a6'/>";
+  s+="<rect x='286' y='90' width='28' height='110' fill='#9ad0f0' opacity='"+(t.glass===2?.15:.5)+"'/>";
+  s+=tree(t.x,t.roots,t);
+  if(t.moon) s+="<g stroke='#fff' stroke-width='2' opacity='.7'><path d='M360 90q8-6 16 0M410 70q8-6 16 0M480 100q8-6 16 0'/></g>";
+  s+="<text x='14' y='54' font-size='15' fill='#fff'>inside the house</text><text x='420' y='54' font-size='15' fill='#fff'>forest night</text>";
+  $("scene").innerHTML=s;
+  $("capt").innerHTML=""; var b=document.createElement("b"); b.textContent="Step "+(i+1)+" of "+ST.length+" ("+t.mood+"). "; $("capt").appendChild(b); $("capt").appendChild(document.createTextNode(t.text+" "+t.lens));
+  var sb=$("symbox"); sb.style.display=$("symb").checked?"block":"none"; sb.textContent="Symbolic reading: "+t.sym;
+  $("tags").innerHTML=""; t.tags.forEach(function(x){var e=document.createElement("span"); e.className="tag"; e.textContent=x; $("tags").appendChild(e);});
+  var d=$("dots"); d.innerHTML=""; ST.forEach(function(_,k){var e=document.createElement("span"); if(k<=i) e.className="on"; d.appendChild(e);});
+  $("prev").disabled=(i===0); $("next").disabled=(i===ST.length-1);
+}
+function stop(){if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play"; $("play").setAttribute("aria-pressed","false");}
+$("next").onclick=function(){if(i<ST.length-1){i++;draw();}};
+$("prev").onclick=function(){if(i>0){i--;draw();}};
+$("rst").onclick=function(){stop();i=0;draw();};
+$("symb").onchange=draw;
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(i>=ST.length-1) i=0;
+  $("play").textContent="Pause"; $("play").setAttribute("aria-pressed","true"); draw();
+  timer=setInterval(function(){ if(i<ST.length-1){i++;draw();} else stop(); },3200);
+};
+draw();
+
+quiz([{"q": "What happens in 'The Trees', in order?", "opts": ["Storm, fire, rebuilding", "Trees shut in a house strain towards the glass, then move out into the forest night", "A forest is cut down", "Trees are planted in a garden"], "ans": 1, "why": "The poem moves from confinement, through struggle, to release; it is not about a storm or a fire."}, {"q": "What does the poem do with the roots as the trees go?", "opts": ["Nothing is mentioned", "They are pulled from the soil as the trees leave", "They grow thicker", "They turn to stone"], "ans": 1, "why": "The roots pulled from the soil show that leaving costs something."}, {"q": "Is the reading that the trees stand for confined people stated outright in the poem?", "opts": ["Yes, in the last line", "No, it is an interpretation that many readers find convincing", "Yes, in the title", "The poem is about a family"], "ans": 1, "why": "The chapter says the reading is widely accepted though the poem does not say it directly."}]);
+</script>
+</body>
+</html>

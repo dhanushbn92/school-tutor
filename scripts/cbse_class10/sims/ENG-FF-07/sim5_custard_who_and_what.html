@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Custard's characters and events</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mx{position:relative}.ln{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.cols{display:grid;grid-template-columns:1fr 1fr;gap:34px;position:relative}.col button{display:block;width:100%;text-align:left;margin-bottom:8px;font-weight:500}
+.col button.sel{background:var(--accent);color:var(--accent-ink)}.col button.ok{background:var(--okbg);border-color:var(--ok)}.col button b{margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Link Custard's characters and events</h1>
+<p class="goal" id="goal">Draw links between the poem's characters and descriptions, then between events and their results.</p>
+<div class="card">
+<h2>Try it</h2>
+<div class="row"><button id="r0" class="primary">Round 1: who is who</button><button id="r1">Round 2: what led to what</button></div>
+<p class="goal" id="ins"></p>
+<div id="mx" class="mx"><svg id="ln" class="ln" aria-hidden="true"></svg><div class="cols"><div id="L" class="col"></div><div id="R" class="col"></div></div></div>
+<p class="fb" id="msg" aria-live="polite"></p>
+<div class="row"><span>Linked: <span class="readout" id="cnt">0</span></span><button id="reset">Reset this round</button></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Round 1 pairs names with the colour, creature and boast of each pet.</li><li>The loud boasters match the 'runs for cover' descriptions; the dragon matches 'fierce look, timid heart'.</li><li>Round 2 is a cause-and-effect chain: each event leads to exactly one result.</li><li>The last link shows no change in Custard, which is the poem's final joke.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+var R=[
+{ins:"Link each character to the description that fits. Tap a name, then tap a description.",
+ L:["Belinda","Ink","Blink","Mustard","Custard","The pirate"],
+ Rt:["Dragon with sharp teeth and spikes who cries for a safe cage","Intruder with pistols and a cutlass who climbs in at the window","Black kitten, said to chase lions out of the house","Grey mouse, a boaster who runs for cover","Yellow dog, said to be as brave as a tiger in a rage","Girl in the little white house, said to be as brave as a barrel of bears"],
+ key:[5,2,3,4,0,1]},
+{ins:"Link each event to what follows from it. Tap an event, then tap its result.",
+ L:["The pets tease Custard every day","A pirate climbs in through the window","Custard rushes at the pirate","The pirate is gone and everyone is amazed"],
+ Rt:["The pirate is swallowed whole in a minute","Nothing changes: Custard still cries for a safe cage","Ink, Blink and Mustard run for cover and Belinda is helpless with fright","Custard keeps believing he is a coward"],
+ key:[3,2,0,1]}];
+var rd=0,sel=-1,links=[],tmr;
+function load(r){rd=r;sel=-1;links=[];$("msg").textContent="";$("ins").textContent=R[r].ins;$("r0").className=r?"":"primary";$("r1").className=r?"primary":"";render();}
+function render(){
+  var d=R[rd],L=$("L"),Rr=$("R");L.innerHTML="";Rr.innerHTML="";
+  d.L.forEach(function(t,i){var li=links.filter(function(a){return a[0]===i;})[0];var b=h("button",(li?"ok":(sel===i?"sel":"")));b.id="l"+i;
+    if(li){b.appendChild(h("b","","["+(links.indexOf(li)+1)+"]"));}b.appendChild(document.createTextNode(t));
+    b.setAttribute("aria-label",t+(li?" (linked)":""));b.onclick=function(){if(li)return;sel=i;$("msg").className="fb";$("msg").textContent="Now tap its partner on the right.";render();};L.appendChild(b);});
+  d.Rt.forEach(function(t,j){var li=links.filter(function(a){return a[1]===j;})[0];var b=h("button",li?"ok":"");b.id="r"+"x"+j;
+    if(li){b.appendChild(h("b","","["+(links.indexOf(li)+1)+"]"));}b.appendChild(document.createTextNode(t));b.onclick=function(){if(li)return;pick(j);};Rr.appendChild(b);});
+  $("cnt").textContent=links.length+" of "+d.L.length; lines();
+}
+function who(j){var d=R[rd];for(var i=0;i<d.L.length;i++)if(d.key[i]===j)return d.L[i];return "";}
+function pick(j){
+  var m=$("msg");if(sel<0){m.className="fb no";m.textContent="Tap an item on the left first.";return;}
+  var d=R[rd];
+  if(d.key[sel]===j){links.push([sel,j]);sel=-1;m.className="fb ok";m.textContent=links.length===d.L.length?"All linked. Round complete.":"Linked.";}
+  else{m.className="fb no";m.textContent="Not a match: that one belongs to \""+who(j)+"\". Look again for \""+d.L[sel]+"\".";}
+  render();
+}
+function lines(){
+  var s=$("ln"),mx=$("mx").getBoundingClientRect();s.innerHTML="";s.setAttribute("viewBox","0 0 "+mx.width+" "+mx.height);
+  links.forEach(function(a){var A=$("l"+a[0]).getBoundingClientRect(),B=$("rx"+a[1]).getBoundingClientRect();
+   var l=document.createElementNS("http://www.w3.org/2000/svg","line");
+   l.setAttribute("x1",A.right-mx.left);l.setAttribute("y1",A.top+A.height/2-mx.top);l.setAttribute("x2",B.left-mx.left);l.setAttribute("y2",B.top+B.height/2-mx.top);
+   l.setAttribute("stroke","#16803c");l.setAttribute("stroke-width","3");s.appendChild(l);});
+}
+window.addEventListener("resize",lines);
+$("r0").onclick=function(){load(0);};$("r1").onclick=function(){load(1);};$("reset").onclick=function(){load(rd);};
+load(0);
+quiz([{"q": "What do Ink, Blink and Mustard do when the pirate arrives?", "opts": ["Chase him out", "Run for cover", "Swallow him", "Call Belinda's friends"], "ans": 1, "why": "The boasting pets panic and hide, a comic picture of people who boast of courage."}, {"q": "Who deals with the pirate, and how?", "opts": ["Belinda, with a pistol", "Mustard, in a rage", "Custard rushes at him and swallows him whole in a minute", "Nobody; the pirate leaves"], "ans": 2, "why": "Custard, the pet called a coward, is the only one who acts."}, {"q": "What is the twist at the end?", "opts": ["Custard becomes proud and stops asking for a cage", "Custard still cries for a safe cage; his self-image does not change", "The pets are punished", "Belinda moves away"], "ans": 1, "why": "His courage in the crisis does not change who he believes himself to be."}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood sugar and feedback</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:.9rem;min-height:40px}
+.chk input{width:20px;height:20px}
+.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.rd div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;background:var(--bg)}
+.rd b{display:block;font-size:1.05rem}
+.verdict{min-height:3.4em;font-size:.92rem;border-left:4px solid var(--accent);padding:4px 10px;background:var(--bg);margin:8px 0}
+.gl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.gl button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ginfo{font-size:.9rem;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:5em}
+table.cmp{border-collapse:collapse;font-size:.85rem;width:100%;margin-top:8px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+hr.s{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ax{font-size:13px;fill:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Blood sugar and feedback</h1>
+  <p class="goal" id="goal">Change the meal and the pancreas to see insulin and negative feedback keep blood sugar steady, then match each gland to its hormone.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px"><b>Part A. Blood sugar and insulin.</b> After a sugary meal the pancreas responds. Change the meal and the pancreas and watch the blood sugar. All numbers are illustrative.</p>
+    <div class="grid">
+      <div><label for="meal">Sugar eaten in the meal: <span class="readout" id="mv">120</span> (small to big)</label>
+        <input id="meal" type="range" min="0" max="200" step="10" value="120" aria-label="Amount of sugar in the meal"></div>
+      <div><label for="cap">Insulin-making ability of the pancreas: <span class="readout" id="cv">100</span>%</label>
+        <input id="cap" type="range" min="0" max="100" step="5" value="100" aria-label="Insulin-making ability of the pancreas in percent"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="fb" checked> Feedback works: the pancreas senses the sugar and adjusts insulin</label>
+    <label class="chk"><input type="checkbox" id="inj"> Insulin injection given at the start of the meal</label>
+    <svg class="stage" id="ch" viewBox="0 0 640 300" role="img" aria-label="Graph of blood sugar and insulin level over four hours after a meal"></svg>
+    <div class="rd">
+      <div>Highest blood sugar<b id="rpk">-</b></div><div>Lowest blood sugar<b id="rlo">-</b></div><div>After 4 hours<b id="rend">-</b></div>
+    </div>
+    <div class="verdict" id="vd" aria-live="polite"></div>
+    <div class="row"><button type="button" id="rs">Reset sliders</button></div>
+    <hr class="s">
+    <p class="goal" style="margin:0 0 6px"><b>Part B. Glands and hormones.</b> Tap a gland.</p>
+    <div class="gl" id="gl" role="group" aria-label="Choose a gland"></div>
+    <div class="ginfo" id="gi" aria-live="polite"></div>
+    <table class="cmp"><tr><th></th><th>Nervous system</th><th>Endocrine system</th></tr>
+      <tr><td>Messenger</td><td>Electrical impulse, chemical at synapse</td><td>Hormone in the blood</td></tr>
+      <tr><td>Speed</td><td>Fast</td><td>Slow</td></tr>
+      <tr><td>Effect lasts</td><td>Short</td><td>Long</td></tr>
+      <tr><td>Reaches</td><td>Specific cells by nerves</td><td>All parts of the body through blood</td></tr></table>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With feedback on and full pancreas ability, blood sugar rises after the meal and then falls back to the dotted set line as the insulin curve rises: the result switches off the action.</li>
+      <li>Slide the pancreas ability down: sugar peaks higher and stays high for hours. This is diabetes, treated with insulin injections and diet; tick the injection to see it help.</li>
+      <li>Untick feedback: insulin keeps being released at the same rate even when sugar is low, and the blood sugar sinks below the set line.</li>
+      <li>In Part B, compare each gland's hormone with what happens when there is too little or too much of it.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var G0=90, T=240;
+function model(meal,p,fb,inj){
+  var G=G0,I=0,t,out=[],A,sec,tau=30,kb=0.002,ki=0.0016,c=0.05,taui=20;
+  for(t=0;t<=T;t++){
+    A=meal/tau*Math.exp(-t/tau);
+    sec=fb?(c*Math.max(0,G-G0)*p):(1.0*p);
+    I+=sec-I/taui+((inj&&t===0)?40:0);
+    G+=A-kb*(G-G0)-ki*I*(G-40);
+    out.push([G,I]);
+  }
+  return out;
+}
+function run(){
+  var meal=+$("meal").value, p=(+$("cap").value)/100, fb=$("fb").checked, inj=$("inj").checked;
+  $("mv").textContent=meal; $("cv").textContent=$("cap").value;
+  var o=model(meal,p,fb,inj), i, pk=0,lo=1e9;
+  for(i=0;i<o.length;i++){ if(o[i][0]>pk)pk=o[i][0]; if(o[i][0]<lo)lo=o[i][0]; }
+  var end=o[T][0];
+  $("rpk").textContent=Math.round(pk); $("rlo").textContent=Math.round(lo); $("rend").textContent=Math.round(end);
+  // chart
+  var W=640,H=300,L=44,R=10,Tp=12,B=34, pw=W-L-R, ph=H-Tp-B, ymax=250;
+  function X(t){return L+pw*t/T;} function Y(v){return Tp+ph*(1-Math.min(v,ymax)/ymax);}
+  var s='<rect x="'+L+'" y="'+Tp+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="var(--line)"/>';
+  [0,50,100,150,200,250].forEach(function(v){s+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="1"/><text class="ax" x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  [0,60,120,180,240].forEach(function(t){s+='<text class="ax" x="'+X(t)+'" y="'+(H-14)+'" text-anchor="middle">'+t+'</text>';});
+  s+='<text class="ax" x="'+(L+pw/2)+'" y="'+(H-1)+'" text-anchor="middle">Minutes after the meal</text>';
+  s+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(G0)+'" y2="'+Y(G0)+'" stroke="var(--ok)" stroke-width="2" stroke-dasharray="3 5"/><text class="ax" x="'+(L+pw-4)+'" y="'+(Y(G0)-5)+'" text-anchor="end" style="fill:var(--ok)">set level (illustrative)</text>';
+  var g="",ins="";
+  for(i=0;i<o.length;i+=2){ g+=(i?" L":"M")+X(i).toFixed(1)+" "+Y(o[i][0]).toFixed(1); ins+=(i?" L":"M")+X(i).toFixed(1)+" "+Y(Math.min(o[i][1]*4,ymax)).toFixed(1); }
+  s+='<path d="'+ins+'" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/><path d="'+g+'" fill="none" stroke="var(--accent)" stroke-width="4"/>';
+  s+='<line x1="60" x2="92" y1="26" y2="26" stroke="var(--accent)" stroke-width="4"/><text class="ax" x="98" y="30" style="fill:var(--ink)">Blood sugar</text><line x1="190" x2="222" y1="26" y2="26" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 5"/><text class="ax" x="228" y="30" style="fill:var(--ink)">Insulin (scaled)</text>';
+  $("ch").innerHTML=s;
+  var v;
+  if(meal===0) v="No sugar eaten, so nothing rises. With feedback the pancreas stays quiet because there is nothing to correct.";
+  if(meal>0){
+    if(!fb) v="Feedback is off: insulin keeps flowing at a fixed rate whatever the sugar level, so the blood sugar falls to "+Math.round(lo)+", below the set level. With feedback, falling sugar reduces the insulin released.";
+    else if(p<0.1) v="Almost no insulin is made, so the sugar stays high ("+Math.round(end)+" after 4 hours). This is like diabetes, which is treated with insulin injections and diet."+(inj?" The injection brings the peak down to "+Math.round(pk)+".":"");
+    else if(p<0.6) v="A weak pancreas makes less insulin, so the peak is higher ("+Math.round(pk)+") and the return to the set level is slower.";
+    else v="Negative feedback at work: rising sugar makes the pancreas release insulin, insulin lowers the sugar, and as the sugar falls the insulin release is reduced.";
+  }
+  $("vd").textContent=v;
+}
+["meal","cap"].forEach(function(id){$(id).addEventListener("input",run);}); ["fb","inj"].forEach(function(id){$(id).addEventListener("change",run);});
+$("rs").onclick=function(){$("meal").value=120;$("cap").value=100;$("fb").checked=true;$("inj").checked=false;run();};
+var GL=[
+ {n:"Pituitary",h:"Growth hormone (and others)",e:"It is the master gland at the base of the brain; many of its hormones control other glands. Growth hormone regulates growth and development.",d:"Too little growth hormone in childhood: dwarfism. Too much: excessive growth."},
+ {n:"Thyroid",h:"Thyroxine",e:"In the neck; regulates the metabolism of carbohydrates, proteins and fats for the best balance for growth. Iodine is needed to make it.",d:"Lack of iodine: goitre, a swelling of the neck. Hence iodised salt. The pituitary controls the thyroid."},
+ {n:"Pancreas",h:"Insulin",e:"Lies below the stomach; lowers the blood sugar level. Cells take up sugar and the liver stores it.",d:"Too little insulin: blood sugar rises, causing diabetes."},
+ {n:"Adrenal glands",h:"Adrenaline",e:"One on top of each kidney; the emergency hormone. Faster heartbeat, deeper faster breathing, more blood to the muscles and less to digestion and skin: fight or flight.",d:"Released into the blood when a person is frightened or angry."},
+ {n:"Testes",h:"Testosterone",e:"Controls the formation of sperm and the changes at puberty, such as the beard in boys.",d:"Acts at puberty."},
+ {n:"Ovaries",h:"Oestrogen",e:"Brings about the changes at puberty in girls, such as breast development.",d:"Acts at puberty."}
+];
+var gl=$("gl");
+GL.forEach(function(g,i){var b=document.createElement("button");b.type="button";b.textContent=g.n;b.setAttribute("aria-pressed","false");
+  b.onclick=function(){for(var j=0;j<gl.children.length;j++)gl.children[j].setAttribute("aria-pressed",j===i?"true":"false");
+    $("gi").innerHTML="<b>"+g.n+"</b> makes <b>"+g.h+"</b>.<br>"+g.e+"<br><i>"+g.d+"</i>";};
+  gl.appendChild(b);});
+$("gi").textContent="Choose a gland above to read about its hormone.";
+run();
+quiz([
+ {q:"After a sugary meal the blood sugar rises. What does the pancreas do?", opts:["Releases more insulin","Releases adrenaline","Stops all hormone release","Releases thyroxine"], ans:0, why:"Rising sugar is detected by the pancreas, which makes more insulin; insulin helps cells and the liver take up sugar."},
+ {q:"Why is this called negative feedback?", opts:["Because insulin is harmful","Because the result of the action (lower sugar) switches off the action (insulin release)","Because the pancreas stops working","Because the nervous system takes over"], ans:1, why:"When sugar falls, insulin release is reduced; the result of the action switches the action off."},
+ {q:"A person is frightened and the heart beats faster. Which hormone from which gland is responsible?", opts:["Insulin from the pancreas","Thyroxine from the thyroid","Adrenaline from the adrenal glands","Growth hormone from the pituitary"], ans:2, why:"Adrenaline, the emergency hormone, is released into the blood and prepares the body for fight or flight."}
+]);
+
+</script>
+</body>
+</html>

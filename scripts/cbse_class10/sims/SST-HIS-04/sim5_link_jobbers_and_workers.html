@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link jobbers and mill workers</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:.92rem;min-height:2.6em}
+.box{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.col{display:grid;gap:8px;align-content:start;position:relative;z-index:2}
+.lines{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.nd{text-align:left;font-weight:500;font-size:.84rem;padding:8px 10px;border-radius:10px;min-height:56px}
+.nd.sel{outline:3px solid var(--accent);outline-offset:1px}
+.nd.done{background:var(--okbg);border-color:var(--ok)}
+.nd.shake{background:var(--badbg);border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link jobbers and mill workers</h1>
+  <p class="goal" id="goal">Join each situation in the mill world to what followed from it and see why workers' lives were insecure.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal">Select a situation on the left, then select what followed from it on the right. A correct pair is joined by a line.</p>
+<div id="box" class="box">
+  <svg id="lines" class="lines" aria-hidden="true"></svg>
+  <div class="col" id="L" role="group" aria-label="Situations"></div>
+  <div class="col" id="R" role="group" aria-label="Consequences"></div>
+</div>
+<div class="row" style="margin-top:8px"><button id="rst" type="button">Reset</button><span class="readout" id="cnt"></span></div>
+<p class="cap" id="msg" aria-live="polite"></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A correct pair is joined by a green line; a wrong try flashes red and gives a hint, not the answer.</li>
+      <li>Read the six links top to bottom: they form a chain from scarce jobs to insecure lives.</li>
+      <li>The jobber appears in three links: recruiter, helper and controller.</li>
+      <li>Women's share fell as machines took over, not because there was less work.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var P=[
+ ["Job seekers always outnumbered the vacancies in the mills","Jobs were hard to get, so workers needed someone to get them in","Think about what happens when many people chase few jobs."],
+ ["Industrialists needed trusted recruits","They used a jobber, usually a trusted old worker","Who could the owner rely on to find dependable people?"],
+ ["The jobber brought men from his own village","He got them jobs, helped them settle and lent money in a crisis","What did the jobber do for the men he brought?"],
+ ["The jobber decided who got work and who kept it","He demanded payments and favours and controlled workers' lives","What power does deciding who is hired give a person?"],
+ ["Machines took over more of the work in later decades","The share of women in the mill workforce fell","Which group was pushed out of better-paid work?"],
+ ["Wages were low, hours long and work often seasonal","Workers' lives were insecure","What does irregular, poorly paid work mean for a family?"]];
+var rorder=[3,0,5,2,4,1];
+var selL=-1, selR=-1, linked={}, n=0;
+var L=$("L"), R=$("R"), svg=$("lines"), box=$("box"), lb=[], rb=[];
+P.forEach(function(p,i){var b=document.createElement("button");b.type="button";b.className="nd";b.textContent=p[0];b.onclick=function(){selL=(selL===i?-1:i);tryPair();paint();};L.appendChild(b);lb[i]=b;});
+rorder.forEach(function(k){var b=document.createElement("button");b.type="button";b.className="nd";b.textContent=P[k][1];b.onclick=function(){selR=(selR===k?-1:k);tryPair();paint();};R.appendChild(b);rb[k]=b;});
+function tryPair(){
+  if(selL<0||selR<0) return;
+  if(linked[selL]!==undefined||selR in rev()){ $("msg").textContent="That one is already linked."; selL=-1; selR=-1; return; }
+  if(selL===selR){ linked[selL]=selR; n++; $("msg").textContent="Correct: "+P[selL][0]+" \u2192 "+P[selL][1]+"."; selL=-1; selR=-1; }
+  else{ var l=selL; $("msg").textContent="Not that link. Hint: "+P[l][2]; var a=lb[l], b=rb[selR]; a.classList.add("shake"); b.classList.add("shake"); setTimeout(function(){a.classList.remove("shake");b.classList.remove("shake");},900); selL=-1; selR=-1; }
+}
+function rev(){var r={};for(var k in linked) r[linked[k]]=+k; return r;}
+function paint(){
+  for(var i=0;i<P.length;i++){
+    lb[i].classList.toggle("sel",selL===i); rb[i].classList.toggle("sel",selR===i);
+    var d=linked[i]!==undefined; lb[i].classList.toggle("done",d); rb[i].classList.toggle("done",d);
+    lb[i].setAttribute("aria-pressed",String(selL===i)); rb[i].setAttribute("aria-pressed",String(selR===i));
+  }
+  $("cnt").textContent="Linked: "+n+" of "+P.length;
+  lines();
+  if(n===P.length) $("msg").textContent="All linked. The chain: too few jobs, so the jobber found and controlled the workers, and low, seasonal pay left their lives insecure.";
+}
+function lines(){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  var bb=box.getBoundingClientRect();
+  svg.setAttribute("viewBox","0 0 "+bb.width+" "+bb.height);
+  for(var k in linked){
+    var a=lb[k].getBoundingClientRect(), b=rb[linked[k]].getBoundingClientRect();
+    var l=document.createElementNS("http://www.w3.org/2000/svg","line");
+    l.setAttribute("x1",a.right-bb.left); l.setAttribute("y1",a.top+a.height/2-bb.top);
+    l.setAttribute("x2",b.left-bb.left); l.setAttribute("y2",b.top+b.height/2-bb.top);
+    l.setAttribute("stroke","#16803c"); l.setAttribute("stroke-width","3"); svg.appendChild(l);
+  }
+}
+$("rst").onclick=function(){linked={};n=0;selL=-1;selR=-1;$("msg").textContent="";paint();};
+window.addEventListener("resize",lines);
+paint();
+
+quiz([
+ {
+  "q": "What was a jobber?",
+  "opts": [
+   "A trusted old worker who found recruits, often from his own village, for the mill",
+   "A European Managing Agency",
+   "A merchant who put out wool to spinners",
+   "A government inspector"
+  ],
+  "ans": 0,
+  "why": "Industrialists generally used a jobber to find recruits; he brought men from his own village and got them jobs."
+ },
+ {
+  "q": "Why did the jobber have so much power over workers?",
+  "opts": [
+   "Jobs were hard to get and he decided who got work; he lent money and could demand payments and favours",
+   "He owned the mill",
+   "He set the price of cloth",
+   "Workers were not allowed to leave their village"
+  ],
+  "ans": 0,
+  "why": "Because applicants outnumbered vacancies, workers depended on him, and he used that to demand payments and favours."
+ },
+ {
+  "q": "What happened to the share of women in the mill workforce in later decades?",
+  "opts": [
+   "It fell as machines took over and women were pushed out of better-paid work",
+   "It rose steadily",
+   "It stayed exactly the same",
+   "Women ran all the mills"
+  ],
+  "ans": 0,
+  "why": "As machines took over, women lost better-paid jobs in the mills, so their share fell."
+ }
+]);
+</script>
+</body>
+</html>

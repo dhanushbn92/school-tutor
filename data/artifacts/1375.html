@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the two-object figure</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .bank{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .chip{font-weight:600;text-align:left}
+  .chip[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.used{opacity:.45}
+  .slot{cursor:pointer}
+  .slot:focus{outline:none}
+  .slot:focus .sb{stroke:var(--accent);stroke-width:4}
+  .slots{font-size:.85rem;color:var(--muted);margin:6px 0 0;padding-left:20px}
+  .sol{background:var(--okbg);border:1px solid var(--ok);border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem;overflow-wrap:anywhere}
+  .msg{min-height:1.4em;font-size:.9rem;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label the two-object figure</h1>
+  <p class="goal" id="goal">Put each label in its place on a figure with two vertical objects, find the distance both triangles share, and then see the heights worked out.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="tabs" role="group" aria-label="Choose a figure">
+      <button id="t1" aria-pressed="true">Figure 1: flagstaff on a building</button>
+      <button id="t2" aria-pressed="false">Figure 2: tower and building</button>
+      <button id="rnd">New numbers</button>
+      <button id="rs">Reset labels</button>
+    </div>
+    <p id="prob" style="margin:0 0 6px;font-weight:600"></p>
+    <p style="margin:0;font-size:.85rem;color:var(--muted)">Pick a label, then press the numbered marker where it belongs (or press a marker first, then a label). Markers can be reached with the Tab key.</p>
+    <div class="bank" id="bank" role="group" aria-label="Labels"></div>
+    <svg id="sv" class="stage" viewBox="0 0 600 300" role="img" aria-label="Figure with numbered markers to label"></svg>
+    <ol class="slots" id="slots"></ol>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="sol" id="sol" style="display:none" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In both figures there is one horizontal distance d that belongs to both right triangles. Once you label it, the second triangle only needs that same d.</li>
+      <li>In Figure 1 the flagstaff top is higher than the building top, so its angle is the bigger one, and the flagstaff length is the difference of the two heights.</li>
+      <li>In Figure 2 the angles are taken at different feet, so the two ground angles sit at opposite ends of d.</li>
+      <li>Press New numbers: the heights change, but the way you set up the two equations does not.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv"),R=Math.PI/180,GY=260;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function T(x){return Math.tan(x*R);}
+var fig=1,M=null,placed={},pendChip=null,pendSlot=null,focusIdx=-1;
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function make(){
+  if(fig===1){
+    var ab=pick([[30,45],[30,60],[45,60]]),h=pick([20,30,40,50]);
+    var d=h/T(ab[0]),f=d*T(ab[1])-h;
+    M={fig:1,a:ab[0],b:ab[1],h:h,d:d,f:f,
+      prob:"A flagstaff stands on a building "+h+" m high. From a point P on the ground the angle of elevation of the top of the building is "+ab[0]+" degrees and of the top of the flagstaff is "+ab[1]+" degrees. (Illustrative numbers.)",
+      slots:[
+       {id:"d",desc:"the ground segment from P to the foot of the building",short:"d",chip:"d: horizontal distance shared by both triangles",why:"the ground distance from P to the wall is the same for the building triangle and the flagstaff triangle"},
+       {id:"h",desc:"the wall of the building",short:h+" m",chip:h+" m: height of the building (known)",why:"the building height is the known vertical side of the first triangle"},
+       {id:"f",desc:"the flagstaff on the roof",short:"f = ?",chip:"f: length of the flagstaff (unknown)",why:"the flagstaff is the part of the vertical above the building top"},
+       {id:"a",desc:"the smaller angle at P",short:ab[0]+"°",chip:ab[0]+" degrees: elevation of the building top",why:"the building top is lower, so its line of sight has the smaller angle"},
+       {id:"b",desc:"the bigger angle at P",short:ab[1]+"°",chip:ab[1]+" degrees: elevation of the flagstaff top",why:"the flagstaff top is higher, so its line of sight has the bigger angle"}],
+      sol:"Triangle 1 (building): tan "+ab[0]+" = "+h+" / d, so d = "+h+" / "+f2(T(ab[0]))+" = "+f2(d)+" m.<br>Triangle 2 (top of flagstaff, same d): tan "+ab[1]+" = ("+h+" + f) / d, so "+h+" + f = "+f2(d)+" x "+f2(T(ab[1]))+" = "+f2(d*T(ab[1]))+".<br><b>Flagstaff f = "+f2(f)+" m.</b>"};
+  } else {
+    var ab2=pick([[30,45],[30,60],[45,60]]),hb=pick([20,30,40]);
+    var d2=hb/T(ab2[0]),H=d2*T(ab2[1]);
+    M={fig:2,a:ab2[0],b:ab2[1],h:hb,d:d2,H:H,
+      prob:"From the foot of a tower the angle of elevation of the top of a building "+hb+" m high is "+ab2[0]+" degrees. From the foot of the building the angle of elevation of the top of the tower is "+ab2[1]+" degrees. (Illustrative numbers.)",
+      slots:[
+       {id:"d",desc:"the ground segment between the two feet",short:"d",chip:"d: distance between the tower and the building (shared)",why:"the gap between the two feet is the base of both right triangles"},
+       {id:"h",desc:"the building",short:hb+" m",chip:hb+" m: height of the building (known)",why:"the building height is the known vertical side of the first triangle"},
+       {id:"H",desc:"the tower",short:"H = ?",chip:"H: height of the tower (unknown)",why:"the tower is the tall vertical whose height we want"},
+       {id:"a",desc:"the angle at the foot of the tower",short:ab2[0]+"°",chip:ab2[0]+" degrees: elevation of the building top from the tower foot",why:"this angle is taken at the tower foot, looking at the building top"},
+       {id:"b",desc:"the angle at the foot of the building",short:ab2[1]+"°",chip:ab2[1]+" degrees: elevation of the tower top from the building foot",why:"this angle is taken at the building foot, looking at the tower top"}],
+      sol:"Triangle 1 (building seen from tower foot): tan "+ab2[0]+" = "+hb+" / d, so d = "+hb+" / "+f2(T(ab2[0]))+" = "+f2(d2)+" m.<br>Triangle 2 (tower seen from building foot, same d): tan "+ab2[1]+" = H / d, so H = "+f2(d2)+" x "+f2(T(ab2[1]))+" = <b>"+f2(H)+" m</b>."};
+  }
+  placed={};pendChip=null;pendSlot=null;
+  $("prob").textContent=M.prob;$("sol").style.display="none";$("msg").textContent="";
+  bank();list();draw();
+}
+function bank(){
+  var b=$("bank");b.innerHTML="";
+  M.slots.slice().sort(function(x,y){return x.chip.length%7-y.chip.length%7;}).forEach(function(s){
+    var c=document.createElement("button");c.className="chip"+(placed[s.id]?" used":"");c.textContent=s.chip;
+    c.setAttribute("aria-pressed",pendChip===s.id?"true":"false");
+    if(placed[s.id])c.disabled=true;
+    c.onclick=function(){pendChip=s.id;bank();try1();};
+    b.appendChild(c);
+  });
+}
+function list(){
+  var o=$("slots");o.innerHTML="";
+  M.slots.forEach(function(s,i){var li=document.createElement("li");li.textContent="Marker "+(i+1)+": "+s.desc;o.appendChild(li);});
+}
+function try1(){
+  if(pendChip===null||pendSlot===null)return;
+  var c=M.slots.filter(function(s){return s.id===pendChip;})[0],t=M.slots.filter(function(s){return s.id===pendSlot;})[0];
+  if(c.id===t.id){
+    placed[c.id]=true;focusIdx=-1;$("msg").innerHTML="<b style='color:var(--ok)'>Correct.</b> "+c.why.charAt(0).toUpperCase()+c.why.slice(1)+".";
+    pendChip=null;pendSlot=null;bank();draw();
+    if(Object.keys(placed).length===5){$("sol").style.display="block";$("sol").innerHTML="<b>All labelled. Now solve it with your labels.</b><br>"+M.sol;}
+  } else {
+    $("msg").innerHTML="<b style='color:var(--bad)'>Not there.</b> The label \""+c.chip.split(":")[0]+"\" does not go on marker "+(M.slots.indexOf(t)+1)+" ("+t.desc+"). That label belongs on a different marker, because "+c.why+".";
+    pendChip=null;pendSlot=null;bank();draw();
+  }
+}
+function slotPos(){
+  var sc,p={};
+  if(M.fig===1){
+    var tot=M.h+M.f;sc=Math.min(330/M.d,200/tot);var px0=50,bx=px0+M.d*sc,hh=M.h*sc,ft=tot*sc;
+    p={sc:sc,px:px0,bx:bx,
+     d:[(px0+bx)/2,GY+22,"middle"],h:[bx+100,GY-hh/2,"start"],f:[bx+12,GY-hh-(ft-hh)/2,"start"],
+     a:[px0+86*Math.cos(M.a*R/2)-14,GY-86*Math.sin(M.a*R/2),"start"],
+     b:[px0+122*Math.cos((M.a+M.b)*R/2)-14,GY-122*Math.sin((M.a+M.b)*R/2),"start"]};
+  } else {
+    sc=Math.min(300/M.d,200/M.H);var tx=120,bx2=tx+M.d*sc;
+    p={sc:sc,px:tx,bx:bx2,
+     d:[(tx+bx2)/2,GY+22,"middle"],h:[bx2+80,GY-M.h*sc/2,"start"],H:[tx-34,GY-M.H*sc/2,"end"],
+     a:[tx+78*Math.cos(M.a*R/2),GY-78*Math.sin(M.a*R/2),"start"],b:[bx2-78*Math.cos(M.b*R/2),GY-78*Math.sin(M.b*R/2),"end"]};
+  }
+  return p;
+}
+function draw(){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn");
+  el("rect",{x:0,y:0,width:600,height:300,fill:css("--card")},sv);
+  el("rect",{x:0,y:GY,width:600,height:40,fill:mut,"fill-opacity":.3},sv);
+  var p=slotPos(),sc=p.sc;
+  if(M.fig===1){
+    var hh=M.h*sc,tot=(M.h+M.f)*sc;
+    el("rect",{x:p.bx,y:GY-hh,width:90,height:hh,fill:acc,"fill-opacity":.25,stroke:ink,"stroke-width":2},sv);
+    el("line",{x1:p.bx,y1:GY-hh,x2:p.bx,y2:GY-tot,stroke:ink,"stroke-width":4},sv);
+    el("polygon",{points:p.bx+","+(GY-tot)+" "+(p.bx+22)+","+(GY-tot+7)+" "+p.bx+","+(GY-tot+14),fill:warn},sv);
+    el("line",{x1:p.px,y1:GY,x2:p.bx,y2:GY-hh,stroke:ok,"stroke-width":3},sv);
+    el("line",{x1:p.px,y1:GY,x2:p.bx,y2:GY-tot,stroke:warn,"stroke-width":3},sv);
+    el("line",{x1:p.px,y1:GY,x2:p.bx,y2:GY,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 4"},sv);
+    el("path",{d:"M"+(p.px+70)+","+GY+" A70,70 0 0 0 "+(p.px+70*Math.cos(M.a*R))+","+(GY-70*Math.sin(M.a*R)),fill:"none",stroke:ok,"stroke-width":3},sv);
+    el("path",{d:"M"+(p.px+100)+","+GY+" A100,100 0 0 0 "+(p.px+100*Math.cos(M.b*R))+","+(GY-100*Math.sin(M.b*R)),fill:"none",stroke:warn,"stroke-width":3},sv);
+    el("circle",{cx:p.px,cy:GY,r:6,fill:ink},sv);
+    var t=el("text",{x:p.px-4,y:GY+18,"font-size":14,"font-weight":700,fill:ink,"text-anchor":"end"},sv);t.textContent="P";
+  } else {
+    var hb=M.h*sc,HH=M.H*sc;
+    el("rect",{x:p.px-26,y:GY-HH,width:26,height:HH,fill:warn,"fill-opacity":.3,stroke:ink,"stroke-width":2},sv);
+    el("rect",{x:p.bx,y:GY-hb,width:70,height:hb,fill:acc,"fill-opacity":.25,stroke:ink,"stroke-width":2},sv);
+    el("line",{x1:p.px,y1:GY,x2:p.bx,y2:GY-hb,stroke:ok,"stroke-width":3},sv);
+    el("line",{x1:p.bx,y1:GY,x2:p.px,y2:GY-HH,stroke:warn,"stroke-width":3},sv);
+    el("line",{x1:p.px,y1:GY,x2:p.bx,y2:GY,stroke:ink,"stroke-width":2,"stroke-dasharray":"6 4"},sv);
+    el("path",{d:"M"+(p.px+60)+","+GY+" A60,60 0 0 0 "+(p.px+60*Math.cos(M.a*R))+","+(GY-60*Math.sin(M.a*R)),fill:"none",stroke:ok,"stroke-width":3},sv);
+    el("path",{d:"M"+(p.bx-60)+","+GY+" A60,60 0 0 1 "+(p.bx-60*Math.cos(M.b*R))+","+(GY-60*Math.sin(M.b*R)),fill:"none",stroke:warn,"stroke-width":3},sv);
+  }
+  M.slots.forEach(function(s,i){
+    var pos=p[s.id],g=el("g",{"class":"slot",tabindex:0,role:"button","aria-label":"Marker "+(i+1)+": "+s.desc+(placed[s.id]?", labelled "+s.short:"")},sv);
+    if(placed[s.id]){
+      var w=Math.max(46,s.short.length*10+16);
+      var x=pos[2]==="start"?pos[0]:(pos[2]==="end"?pos[0]-w:pos[0]-w/2);
+      el("rect",{"class":"sb",x:x,y:pos[1]-14,width:w,height:26,rx:7,fill:css("--okbg"),stroke:ok,"stroke-width":2},g);
+      var tt=el("text",{x:x+w/2,y:pos[1]+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:ink},g);tt.textContent=s.short;
+    } else {
+      var cx=pos[2]==="start"?pos[0]+14:(pos[2]==="end"?pos[0]-14:pos[0]);
+      el("circle",{"class":"sb",cx:cx,cy:pos[1],r:15,fill:pendSlot===s.id?acc:css("--card"),stroke:pendSlot===s.id?acc:ink,"stroke-width":2.5},g);
+      tt=el("text",{x:cx,y:pos[1]+5,"text-anchor":"middle","font-size":15,"font-weight":800,fill:pendSlot===s.id?css("--accent-ink"):ink},g);tt.textContent=i+1;
+      var act=function(id,k){return function(){pendSlot=id;focusIdx=k;draw();try1();};}(s.id,i);
+      if(focusIdx===i)setTimeout(function(){g.focus();},0);
+      g.addEventListener("click",act);
+      g.addEventListener("keydown",function(a){return function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();a();}};}(act));
+    }
+  });
+}
+function setFig(n){fig=n;$("t1").setAttribute("aria-pressed",n===1);$("t2").setAttribute("aria-pressed",n===2);make();}
+$("t1").onclick=function(){setFig(1);};
+$("t2").onclick=function(){setFig(2);};
+$("rnd").onclick=make;
+$("rs").onclick=function(){placed={};pendChip=null;pendSlot=null;$("sol").style.display="none";$("msg").textContent="";bank();draw();};
+make();
+quiz([
+ {q:"A flagstaff stands on a 20 m building. From a ground point the elevation of the building top is 45 degrees and of the flagstaff top is 60 degrees. What is the shared distance d?", opts:["20 m","20 x 1.732 = 34.64 m","20 / 1.732 = 11.55 m","14.64 m"], ans:0, why:"tan 45 = 20 / d, and tan 45 = 1, so d = 20 m; that same d is then used for the 60 degree triangle."},
+ {q:"In that problem, which equation finds the flagstaff length f?", opts:["tan 60 = f / d","tan 60 = (20 + f) / d","tan 45 = (20 + f) / d","sin 60 = f / 20"], ans:1, why:"The 60 degree line of sight goes to the top of the flagstaff, so the vertical side is the whole height 20 + f."},
+ {q:"A 30 m building is seen at 30 degrees from the tower foot, and the tower top at 60 degrees from the building foot. What is the tower height?", opts:["30 m","60 m","90 m","51.96 m"], ans:2, why:"d = 30 / tan 30 = 30 x 1.732 = 51.96 m and H = d tan 60 = 51.96 x 1.732 = 90 m, three times the building."}
+]);
+</script>
+</body>
+</html>

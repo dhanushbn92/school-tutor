@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decide Like Ausable</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .sit{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.93rem}
+  .role{font-weight:700;color:var(--accent)}
+  .th{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.86rem;margin-top:8px}
+  .th .on{color:var(--ok);font-weight:700}
+  .bar{height:8px;border-radius:5px;background:var(--line);margin-bottom:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Decide Like Ausable</h1>
+  <p class="goal" id="goal">Make five choices as Fowler and Ausable and watch the story's themes light up from your decisions.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">Play five moments of the story. Choose what you would do; the consequence follows the story's facts. Your good choices light up the themes.</p>
+    <div class="sit"><div id="rl" class="role"></div><div id="sn"></div></div>
+    <div class="opts" id="op"></div>
+    <p class="fb" id="f4" aria-live="polite" style="min-height:3em"></p>
+    <div class="row"><button class="primary" id="nx" disabled>Next moment</button><button id="rs">Restart</button><span class="readout" id="pg"></span></div>
+    <div class="th" id="th" aria-live="polite"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A wrong option does not end the game: it shows its consequence so you can see why it fails.</li>
+      <li>Only a first-try good choice lights up a theme.</li>
+      <li>Each theme is tied to one moment, so you can quote evidence for it in an exam answer.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var TH=["Appearances can deceive","Brain over brawn","Presence of mind","Illusion and reality","Romance versus reality"];
+var D=[
+ {r:"You are Fowler",s:"You have come to meet a real secret agent. The man in the armchair is stout, slow and untidy. What do you conclude?",th:0,o:[
+  ["He cannot be much of a spy. His looks say it all.",0,"That is exactly Fowler's mistake. He judged Ausable by body and manner and got him wrong; outward looks cannot be trusted."],
+  ["I am disappointed, but I will watch what he does before I judge.",1,"Good. Fowler is soon proved wrong; waiting to see action shows that appearances can deceive."],
+  ["He looks so ordinary that he must be the most dangerous man alive.",0,"There is no evidence for that either. The lesson is not to guess from looks in either direction, but to watch what a person does."]]},
+ {r:"You are Ausable",s:"Max is in your room holding a pistol and demands the report. You have no weapon. What do you do?",th:1,o:[
+  ["Rush at Max and try to overpower him.",0,"A stout, unarmed man cannot beat a pistol by force. Ausable never fights Max; he uses only words."],
+  ["Stay calm and begin to talk.",1,"Right. Brain over brawn: Ausable's weapon is talk, and his victory is intellectual, not physical."],
+  ["Hand over the report at once.",0,"That gives up the report. Ausable's whole plan is to keep it by thinking faster than the armed man."]]},
+ {r:"You are Ausable",s:"You decide to bluff. What do you tell Max?",th:3,o:[
+  ["Something vague, like 'you will be sorry'.",0,"A vague threat gives Max nothing to believe. Specific details make a story sound true."],
+  ["A concrete tale: a second intruder came by the balcony, and the police are on their way.",1,"Yes. The balcony exists only in words, yet it is more real to Max than the true drop outside: illusion shapes what he does."],
+  ["Admit you have no plan.",0,"A frightened or honest-to-a-fault man would not be believed. Confidence is what makes a lie work."]]},
+ {r:"You are Ausable",s:"There is a knock at the door. How do you react?",th:2,o:[
+  ["Say at once that it must be the police.",1,"Right. Quick thinking turns Max's vague fear into certainty. This is presence of mind: using a surprise to your advantage."],
+  ["Pretend not to hear it.",0,"That wastes the moment. The knock must be tied to the bluff right away."],
+  ["Look nervous and apologise.",0,"A frightened man would not be believed; a calm man convinces his listener that help is near."]]},
+ {r:"You are Fowler, at the end",s:"Max is gone and Henry the waiter has come in with wine and two glasses. What do you now believe a secret agent needs?",th:4,o:[
+  ["A fast car, a dark coat and a daring chase.",0,"That is the romance Fowler brought from stories. The story suggests the real work is quiet, patient and thoughtful."],
+  ["Calm, patient thinking when things are at their worst.",1,"Yes. The real excitement comes from mind, not from chases: romance gives way to reality."],
+  ["A bigger pistol than the rival's.",0,"Max had the weapon and lost. Force was not what decided this night."]]}];
+var i=0, got=[], tried=false, first=true;
+function paint(){var h="";TH.forEach(function(t,k){var on=got.indexOf(k)>=0;h+='<span>'+t+'</span><span class="'+(on?"on":"")+'">'+(on?"✓ shown":"not yet")+'</span>';});$("th").innerHTML=h;}
+function show(){var d=D[i];first=true;$("rl").textContent=d.r;$("sn").textContent=d.s;$("pg").textContent="Moment "+(i+1)+" of "+D.length;
+ var op=$("op");op.innerHTML="";$("f4").className="fb";$("f4").textContent="Choose an option.";$("nx").disabled=true;$("nx").textContent=(i===D.length-1)?"See result":"Next moment";
+ d.o.forEach(function(o){var b=document.createElement("button");b.className="opt";b.textContent=o[0];
+  b.onclick=function(){var f=$("f4");if(o[1]){b.classList.add("right");f.className="fb ok";f.textContent="Good choice. "+o[2];
+    if(first&&got.indexOf(d.th)<0)got.push(d.th);$("nx").disabled=false;paint();
+    Array.prototype.forEach.call(op.children,function(c){c.disabled=true;});}
+   else{b.classList.add("wrong");b.disabled=true;first=false;f.className="fb no";f.textContent="Consequence: "+o[2]+" Try another option.";}};
+  op.appendChild(b);});paint();}
+$("nx").onclick=function(){if(i<D.length-1){i++;show();}else{$("op").innerHTML="";$("rl").textContent="Result";$("sn").textContent="You lit "+got.length+" of 5 themes with your first choices. Each theme matches a moment: looks vs action, talk vs pistol, the invented balcony, the knock, and Fowler's changed picture of a spy.";$("nx").disabled=true;$("f4").textContent="";}};
+$("rs").onclick=function(){i=0;got=[];show();};
+show();
+
+quiz([
+ {q:"Which event best shows 'brain over brawn'?", opts:["Max pointing a pistol","Ausable defeating an armed rival using only words","Fowler being frightened","Henry carrying wine"], ans:1, why:"Max has the weapon, Ausable the better mind; intelligence, planning and calm are stronger than force."},
+ {q:"The theme 'illusion and reality' is shown by...", opts:["a balcony that exists only in words yet is believed by Max","a real balcony Max climbs along","Fowler's notebook","the street below the window"], ans:0, why:"A believable lie told with confidence can shape what another person sees and does."},
+ {q:"Which real-life act shows presence of mind?", opts:["Panicking and running without looking","Staying calm in a sudden emergency and thinking clearly before acting","Waiting for someone else to decide","Judging a stranger by clothes"], ans:1, why:"Presence of mind is staying calm and acting sensibly in a crisis, as Ausable does."}
+]);
+</script>
+</body>
+</html>

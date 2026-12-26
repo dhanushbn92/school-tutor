@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow a pesticide up the chain</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .cap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.92rem;min-height:4.4em;margin:8px 0}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .note{font-size:.82rem;color:var(--muted);margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow a pesticide up the chain</h1>
+  <p class="goal" id="goal">Step a pesticide through a pond food chain and compare how its concentration rises at each level while the available energy falls.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row" role="group" aria-label="Type of chemical">
+      <button id="nb" aria-pressed="true">Non-biodegradable pesticide</button>
+      <button id="bd" aria-pressed="false">Biodegradable substance</button>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 600 330" role="img" aria-label="Two bar charts for a pond food chain: pesticide concentration and energy available"></svg>
+    <p class="note">All numbers are illustrative figures, not measured data. Pesticide bars use a log scale because the numbers grow tenfold at each step; energy bars are drawn to scale.</p>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="row"><button id="play" class="primary">Play</button><button id="pause">Pause</button><button id="step">Step</button><button id="rs">Reset</button></div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>With the non-biodegradable pesticide the number grows tenfold at every step, and the fish-eating bird at the top ends with the most.</li>
+      <li>Switch to a biodegradable substance and run again: micro-organisms break it down, so nothing builds up along the chain.</li>
+      <li>Look at the two charts together: energy falls at each step (ten per cent law) while the harmful chemical rises. They are different ideas.</li>
+      <li>Humans are at the top of many food chains, so we can accumulate the greatest amount of such chemicals in our bodies.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", s=0, timer=null, nonbio=true;
+var LV=[{n:"Water of the pond",c:1,e:null},{n:"Plankton",c:10,e:10000},{n:"Small fish",c:100,e:1000},{n:"Large fish",c:1000,e:100},{n:"Fish-eating bird",c:10000,e:10}];
+var CAP=[
+ "Step 1: A farmer sprays a pesticide on crops. Part of it is washed into the pond, where the water holds 1 unit of it (illustrative).",
+ "Step 2: Plankton, the producers, take up the chemical from the water. They cannot break it down, so it stays in their bodies: 10 units. Energy fixed: 10,000 J.",
+ "Step 3: Small fish eat lots of plankton and receive all the chemical stored in them: 100 units. Only 10 per cent of the energy passes on: 1,000 J.",
+ "Step 4: Large fish eat many small fish and collect their accumulated chemical: 1,000 units. Energy falls to 100 J.",
+ "Step 5: The fish-eating bird at the top has the maximum concentration: 10,000 units, but only 10 J of energy. This progressive increase along the food chain is biological magnification."
+];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(g,x,y,t,sz,anchor,fill,w){var e=el("text",{x:x,y:y,"font-size":sz||13,"text-anchor":anchor||"start",fill:fill||"currentColor","font-weight":w||400},g);e.textContent=t;return e;}
+function conc(i){ if(nonbio) return LV[i].c; return i===0?1:0; }
+function draw(){
+  var g=$("stage"); g.innerHTML=""; var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e";
+  tx(g,145,18,"Pesticide in the body (units, illustrative)",13,"middle",ink,700); tx(g,450,18,"Energy available (J, illustrative)",13,"middle",ink,700);
+  for(var i=0;i<5;i++){
+    var y=34+i*58, show=i<=s;
+    tx(g,4,y+22,LV[i].n,13,"start",ink,show?700:400);
+    el("rect",{x:4,y:y+28,width:290,height:18,rx:4,fill:"none",stroke:ink,"stroke-opacity":.2},g);
+    if(show){
+      var c=conc(i), w=c>0?Math.max(5,290*Math.log(c)/Math.log(10000)):0;
+      if(c===1) w=6;
+      if(w>0) el("rect",{x:4,y:y+28,width:w,height:18,rx:4,fill:"#b42318"},g);
+      if(nonbio||i===0) tx(g,Math.min(4+w+6,200),y+42,c.toLocaleString("en-IN")+" units",12,"start",w>150?"#fff":ink);
+      if(!nonbio&&i>0) tx(g,6,y+42,"0 units - broken down by micro-organisms",12,"start",ink);
+    }
+    var e=LV[i].e;
+    if(i===0){ tx(g,310,y+22,"(no energy bar: the chemical is not food)",12,"start",ink); continue; }
+    tx(g,310,y+22,LV[i].n,13,"start",ink,show?700:400);
+    el("rect",{x:310,y:y+28,width:280,height:18,rx:4,fill:"none",stroke:ink,"stroke-opacity":.2},g);
+    if(show){ el("rect",{x:310,y:y+28,width:Math.max(4,280*e/10000),height:18,rx:4,fill:"#16a34a"},g); tx(g,Math.min(310+Math.max(4,280*e/10000)+6,520),y+42,e.toLocaleString("en-IN")+" J",12,"start",e>5000?"#fff":ink); }
+  }
+  var cap=CAP[s];
+  if(!nonbio&&s>0) cap="Step "+(s+1)+": This substance is biodegradable, so bacteria and fungi break it down. The concentration does not build up in "+LV[s].n.toLowerCase()+". (Energy still falls by about 90 per cent at each step: "+(LV[s].e||0).toLocaleString("en-IN")+" J.)";
+  $("cap").textContent=cap;
+  $("nb").setAttribute("aria-pressed",nonbio);$("bd").setAttribute("aria-pressed",!nonbio);
+  $("step").disabled=s>=4;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+function adv(){if(s<4){s++;draw();} if(s>=4) stop();}
+$("play").onclick=function(){if(timer)return; if(s>=4){s=0;draw();} timer=setInterval(adv,1600);};
+$("pause").onclick=stop;
+$("step").onclick=function(){stop();adv();};
+$("rs").onclick=function(){stop();s=0;draw();};
+$("nb").onclick=function(){nonbio=true;stop();s=0;draw();};
+$("bd").onclick=function(){nonbio=false;stop();s=0;draw();};
+draw();
+quiz([
+  {q:"In the pond chain, which organism has the highest concentration of the pesticide?", opts:["Plankton","Small fish","Large fish","The fish-eating bird at the top"], ans:3, why:"The concentration of a non-biodegradable chemical becomes greater at each higher trophic level, so it is greatest in the top consumer."},
+  {q:"Why does the chemical keep building up in the animals' bodies?", opts:["Animals like to store it","It cannot be broken down or excreted","It is food","It evaporates from the water"], ans:1, why:"Non-biodegradable substances cannot be broken down by organisms, so they accumulate in tissues and are passed on to the next consumer."},
+  {q:"How is biological magnification different from the ten per cent law?", opts:["They are the same thing","Magnification: a harmful chemical increases up the chain; ten per cent law: energy decreases","Magnification is about energy, the law is about chemicals","Neither applies to ponds"], ans:1, why:"The law says only about 10% of energy passes to the next level; magnification says the concentration of a non-degradable chemical rises at each level."}
+]);
+</script>
+</body>
+</html>

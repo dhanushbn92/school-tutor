@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water lab: drop, hollow, flow</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Water lab: drop, hollow, flow</h1>
+  <p class="goal" id="goal">Run three experiments: drop a ball into a vessel, measure the metal in a hollow solid, and fill a tank from a pipe, using volume = cross-section x length.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Choose an experiment">
+      <button id="t1" aria-pressed="true">1. Drop a ball</button><button id="t2" aria-pressed="false">2. Hollow solid</button><button id="t3" aria-pressed="false">3. Fill a tank</button>
+    </div>
+    <div id="j1">
+      <p class="goal" style="margin:8px 0 4px">A cylindrical vessel (30 cm tall) holds water 14 cm deep (illustrative). Choose the vessel and the ball, then press Drop. Pi = 22/7.</p>
+      <div class="two"><div>
+        <label for="vr">Vessel radius R = <span class="readout" id="vrv">12</span> cm</label><input id="vr" type="range" min="6" max="15" step="1" value="12" aria-label="Vessel radius in centimetres">
+        <label for="br">Ball radius = <span class="readout" id="brv">6</span> cm</label><input id="br" type="range" min="1" max="7" step="1" value="6" aria-label="Ball radius in centimetres">
+        <div class="row" style="margin-top:8px"><button id="drop" class="primary">Drop the ball</button><button id="lift">Lift it out</button></div>
+      </div><svg id="pad1" class="stage" viewBox="0 0 260 260" role="img" aria-label="Vessel with water and a ball being dropped in" style="max-width:300px"></svg></div>
+      <div class="calc" id="c1" aria-live="polite"></div>
+    </div>
+    <div id="j2" hidden>
+      <div class="row seg" role="group" aria-label="Hollow shape"><button id="hc" aria-pressed="true">Hollow cylinder (pipe)</button><button id="hs" aria-pressed="false">Hollow sphere (ball)</button></div>
+      <div class="two"><div>
+        <label for="ro">Outer radius R = <span class="readout" id="rov">5</span> cm</label><input id="ro" type="range" min="2" max="10" step="1" value="5" aria-label="Outer radius">
+        <label for="ri">Inner radius r = <span class="readout" id="riv">4</span> cm</label><input id="ri" type="range" min="1" max="9" step="1" value="4" aria-label="Inner radius">
+        <div id="lenW"><label for="ln">Length h = <span class="readout" id="lnv">20</span> cm</label><input id="ln" type="range" min="1" max="50" step="1" value="20" aria-label="Length of the pipe"></div>
+      </div><svg id="pad2" class="stage" viewBox="0 0 260 220" role="img" aria-label="Cross-section of the hollow solid" style="max-width:300px"></svg></div>
+      <div class="calc" id="c2" aria-live="polite"></div>
+    </div>
+    <div id="j3" hidden>
+      <p class="goal" style="margin:8px 0 4px">Water runs through a pipe into a cylindrical tank of radius 1.4 m and height 2 m (illustrative). Pi = 22/7.</p>
+      <div class="two"><div>
+        <label for="pd">Pipe internal diameter = <span class="readout" id="pdv">14</span> cm</label><input id="pd" type="range" min="7" max="28" step="1" value="14" aria-label="Pipe diameter in centimetres">
+        <label for="sp">Water speed = <span class="readout" id="spv">2.5</span> m/s</label><input id="sp" type="range" min="0.5" max="5" step="0.5" value="2.5" aria-label="Water speed in metres per second">
+        <div class="row" style="margin-top:8px"><button id="run" class="primary">Run the pipe</button><button id="rst">Empty the tank</button></div>
+      </div><svg id="pad3" class="stage" viewBox="0 0 260 220" role="img" aria-label="Pipe filling a tank" style="max-width:300px"></svg></div>
+      <div class="calc" id="c3" aria-live="polite"></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Drop the ball: the level rises by the ball's volume divided by the vessel's cross-section area, pi R squared. A wider vessel gives a smaller rise.</li><li>Choose a large ball in a narrow vessel: the ball may not be fully covered, or the water may overflow, and the formula needs the ball fully under water.</li><li>For a pipe, the metal volume is the ring area pi (R squared - r squared) times the length; for a hollow ball it is the difference of two spheres.</li><li>Flow: the water in one second is a cylinder with the pipe's cross-section and a length equal to the speed.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,hollowSphere=false,dropped=false,filled=0,timer=null;
+function f(x){return (Math.round(x*100)/100).toString();}
+function tab(a){[1,2,3].forEach(function(i){$("j"+i).hidden=i!==a;$("t"+i).setAttribute("aria-pressed",i===a);});stopT();if(a===1)d1();if(a===2)d2();if(a===3)d3();}
+$("t1").onclick=function(){tab(1);};$("t2").onclick=function(){tab(2);};$("t3").onclick=function(){tab(3);};
+/* ---- 1 immersion ---- */
+function d1(){
+  var R=+$("vr").value,r=+$("br").value;$("vrv").textContent=R;$("brv").textContent=r;
+  var svg=$("pad1");clear(svg);var acc=cv("--accent"),ink=cv("--ink"),warn=cv("--warn"),card=cv("--card");
+  var depth=14,H=30,V=4/3*PI*r*r*r,rise=V/(PI*R*R),nl=depth+rise,s=7,cx=130,yb=240;
+  var lvl=dropped?nl:depth,fit=r<=R,cover=(2*r<=nl+1e-9),over=nl>H+1e-9;
+  var drawLvl=Math.min(lvl,H);
+  el("rect",{x:cx-R*s*0.6,y:yb-drawLvl*s,width:2*R*s*0.6,height:drawLvl*s,fill:acc,"fill-opacity":.3},svg);
+  el("path",{d:"M"+(cx-R*s*0.6)+","+(yb-H*s)+" L"+(cx-R*s*0.6)+","+yb+" L"+(cx+R*s*0.6)+","+yb+" L"+(cx+R*s*0.6)+","+(yb-H*s),fill:"none",stroke:ink,"stroke-width":3},svg);
+  var rr=r*s*0.6,by=dropped?yb-rr:yb-H*s-rr-4;
+  if(!fit)by=yb-H*s-rr-4;
+  el("circle",{cx:cx,cy:by,r:rr,fill:warn,"fill-opacity":.7,stroke:ink,"stroke-width":2},svg);
+  if(dropped&&fit){el("line",{x1:cx-R*s*0.6-8,y1:yb-depth*s,x2:cx+R*s*0.6+8,y2:yb-depth*s,stroke:ink,"stroke-dasharray":"5 4"},svg);var t=el("text",{x:cx+R*s*0.6+10,y:yb-depth*s+4,"font-size":11,fill:ink},svg);t.textContent="old 14";}
+  var h="Volume of the ball = (4/3) pi r&sup3; = "+f(V)+" cm&sup3;<br>Vessel cross-section = pi R&sup2; = "+f(PI*R*R)+" cm&sup2;<br>Rise = V / (pi R&sup2;) = <b>"+f(rise)+" cm</b>; new depth would be "+f(nl)+" cm";
+  if(!fit)h+="<br><b style=\"color:var(--bad)\">The ball (radius "+r+") is wider than the vessel (radius "+R+"), so it cannot go in.</b>";
+  else if(dropped){
+    if(over)h+="<br><b style=\"color:var(--bad)\">Overflow: the vessel is only 30 cm tall, so water spills out.</b>";
+    else if(!cover)h+="<br><b style=\"color:var(--bad)\">The ball is not fully under water (needs depth "+(2*r)+" cm, level is "+f(nl)+" cm): the displaced volume is then less than the whole ball.</b>";
+    else h+="<br><b style=\"color:var(--ok)\">The ball is fully submerged, so displaced water = ball volume. Water level is now "+f(nl)+" cm.</b>";
+  }else h+="<br>Press Drop the ball to see the water level move.";
+  $("c1").innerHTML=h;
+}
+$("drop").onclick=function(){dropped=true;d1();};$("lift").onclick=function(){dropped=false;d1();};
+$("vr").addEventListener("input",d1);$("br").addEventListener("input",d1);
+/* ---- 2 hollow ---- */
+function d2(){
+  var R=+$("ro").value,ri=$("ri");ri.max=R-1;if(+ri.value>R-1)ri.value=R-1;var r=+ri.value,L=+$("ln").value;
+  $("rov").textContent=R;$("riv").textContent=r;$("lnv").textContent=L;$("lenW").style.display=hollowSphere?"none":"block";
+  var svg=$("pad2");clear(svg);var acc=cv("--accent"),ink=cv("--ink"),card=cv("--card"),s=100/Math.max(R,1);
+  el("circle",{cx:130,cy:105,r:R*s,fill:acc,"fill-opacity":.4,stroke:ink,"stroke-width":2.5},svg);
+  el("circle",{cx:130,cy:105,r:r*s,fill:card,stroke:ink,"stroke-width":2.5},svg);
+  var t=el("text",{x:130,y:208,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent=hollowSphere?"cross-section through the centre of the ball":"end view of the pipe";
+  var h;
+  if(hollowSphere){var Vm=4/3*PI*(R*R*R-r*r*r);h="Metal = (4/3) pi (R&sup3; - r&sup3;) = (4/3)(22/7)("+(R*R*R)+" - "+(r*r*r)+") = <b>"+f(Vm)+" cm&sup3;</b><br>Outer surface = 4 pi R&sup2; = "+f(4*PI*R*R)+" cm&sup2;; inner surface = 4 pi r&sup2; = "+f(4*PI*r*r)+" cm&sup2;";}
+  else{var ring=PI*(R*R-r*r);h="Ring area = pi (R&sup2; - r&sup2;) = "+f(ring)+" cm&sup2;<br>Metal = pi h (R&sup2; - r&sup2;) = ring x "+L+" = <b>"+f(ring*L)+" cm&sup3;</b><br>Outer curved surface = 2 pi R h = "+f(2*PI*R*L)+" cm&sup2;; inner = 2 pi r h = "+f(2*PI*r*L)+" cm&sup2;";}
+  $("c2").innerHTML=h;
+}
+["ro","ri","ln"].forEach(function(i){$(i).addEventListener("input",d2);});
+$("hc").onclick=function(){hollowSphere=false;$("hc").setAttribute("aria-pressed","true");$("hs").setAttribute("aria-pressed","false");d2();};
+$("hs").onclick=function(){hollowSphere=true;$("hs").setAttribute("aria-pressed","true");$("hc").setAttribute("aria-pressed","false");d2();};
+/* ---- 3 flow ---- */
+function stopT(){if(timer){clearInterval(timer);timer=null;}}
+function d3(){
+  var d=+$("pd").value,v=+$("sp").value;$("pdv").textContent=d;$("spv").textContent=v;
+  var a=PI*(d/200)*(d/200),q=a*v,Vt=PI*1.4*1.4*2,T=q>0?Vt/q:Infinity;
+  var svg=$("pad3");clear(svg);var acc=cv("--accent"),ink=cv("--ink");
+  var fr=Math.min(1,filled);
+  el("rect",{x:90,y:170-140*fr,width:120,height:140*fr,fill:acc,"fill-opacity":.4},svg);
+  el("path",{d:"M90,30 L90,170 L210,170 L210,30",fill:"none",stroke:ink,"stroke-width":3},svg);
+  el("rect",{x:10,y:50,width:80,height:10,fill:acc,"fill-opacity":.7,stroke:ink},svg);
+  var t=el("text",{x:14,y:44,"font-size":12,fill:ink},svg);t.textContent="pipe";
+  t=el("text",{x:150,y:196,"text-anchor":"middle","font-size":12,fill:ink},svg);t.textContent="tank "+f(fr*Vt)+" of "+f(Vt)+" m³";
+  $("c3").innerHTML="Cross-section = pi (d/2)&sup2; = pi ("+f(d/200)+")&sup2; = "+(Math.round(a*100000)/100000)+" m&sup2;<br>Flow per second = cross-section x speed = "+(Math.round(q*100000)/100000)+" m&sup3;/s (length of water per second = "+v+" m)<br>Tank volume = pi (1.4)&sup2; (2) = "+f(Vt)+" m&sup3;<br>Time to fill = "+f(Vt)+" / "+(Math.round(q*100000)/100000)+" = <b>"+f(T)+" seconds</b> = "+f(T/60)+" minutes";
+}
+function stepFill(){var d=+$("pd").value,v=+$("sp").value,a=PI*(d/200)*(d/200),T=PI*1.96*2/(a*v);filled+=Math.max(0.01,(1/T)*60);if(filled>=1){filled=1;stopT();}d3();}
+$("run").onclick=function(){stopT();if(filled>=1)filled=0;timer=setInterval(stepFill,100);};
+$("rst").onclick=function(){stopT();filled=0;d3();};
+$("pd").addEventListener("input",function(){filled=0;d3();});$("sp").addEventListener("input",function(){filled=0;d3();});
+tab(1);
+quiz([
+ {q:"A sphere of radius 6 cm is dropped into a cylindrical vessel of radius 12 cm. By how much does the water rise (pi = 22/7)?",opts:["1 cm","2 cm","4 cm","6 cm"],ans:1,why:"Volume 288 pi divided by the vessel's cross-section pi x 144 gives 2 cm."},
+ {q:"What is the metal volume of a hollow cylinder with outer radius R, inner radius r and length h?",opts:["pi h (R - r) squared","pi h (R squared - r squared)","pi (R squared - r squared)","2 pi h (R - r)"],ans:1,why:"Metal = pi R squared h minus the hollow pi r squared h; the ring area is pi (R squared - r squared), not pi (R - r) squared."},
+ {q:"Water flows at 2.5 m/s through a pipe of cross-section 0.0154 m2. Volume per second is",opts:["0.0154 m3","0.0385 m3","0.385 m3","2.5 m3"],ans:1,why:"Volume per second = cross-section x speed = 0.0154 x 2.5 = 0.0385 m3."}
+]);
+
+</script>
+</body>
+</html>

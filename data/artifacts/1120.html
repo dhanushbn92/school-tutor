@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run the household: power, heat and bill</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .apps{width:100%;border-collapse:collapse;font-size:.85rem}
+  .apps td,.apps th{border-bottom:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:middle}
+  .apps input[type=range]{min-width:90px}
+  .apps input[type=checkbox]{width:22px;height:22px}
+  .meter{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0}
+  .meter div{height:100%;background:var(--accent)}
+  .meter.over div{background:var(--bad)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Run the household: power, heat and bill</h1>
+  <p class="goal" id="goal">Decide how long to run each appliance and which fuse to fit, and see the power, heat, energy in kWh and the bill follow from P = VI, H = I^2 R t and E = P t.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="vs">Supply voltage</label><br><select id="vs" aria-label="Supply voltage"><option value="220">220 V (normal)</option><option value="110">110 V (low)</option></select></div>
+      <div><label for="rate">Price of one unit (kWh): <span class="readout" id="ratev">Rs 6</span></label>
+        <input id="rate" type="range" min="3" max="12" step="1" value="6" aria-label="Price per unit in rupees"></div>
+    </div>
+    <div style="overflow-x:auto"><table class="apps" aria-label="Appliances"><thead><tr><th>Appliance</th><th>Rated power</th><th>Hours per day</th><th>On now?</th><th>Current now</th><th>kWh in 30 days</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="meter" id="mt" role="img" aria-label="Bill compared with the budget"><div id="mtb"></div></div>
+    <p class="info" id="bill" aria-live="polite"></p>
+    <div class="row" style="margin-bottom:6px"><button id="ex">Load the chapter example (geyser 2 h, fan 10 h)</button><button id="rst">All appliances off</button></div>
+    <h2 style="margin-top:10px">Choose a fuse for the lines that are on now</h2>
+    <div class="row" id="fuses" role="group" aria-label="Fuse rating"></div>
+    <p class="info" id="fuseinfo" aria-live="polite"></p>
+    <h2 style="margin-top:10px">Where does the heat come from? (Joule's law)</h2>
+    <div class="ctl">
+      <div><label for="ja">Appliance</label><br><select id="ja" aria-label="Appliance for the heating calculation"></select></div>
+      <div><label for="jt">Time on: <span class="readout" id="jtv">10 min</span></label><input id="jt" type="range" min="1" max="120" step="1" value="10" aria-label="Minutes"></div>
+    </div>
+    <table class="tbl" aria-label="Joule heating"><tr><td>Current I = P / V</td><td class="readout" id="j1"></td><td>Resistance R = V<sup>2</sup> / P</td><td class="readout" id="j2"></td></tr>
+      <tr><td>H = I<sup>2</sup> R t</td><td class="readout" id="j3"></td><td>H = V I t</td><td class="readout" id="j4"></td></tr>
+      <tr><td>Heat in kWh (1 kWh = 3.6 x 10<sup>6</sup> J)</td><td class="readout" id="j5" colspan="3"></td></tr></table>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Heat H = I^2 R t, V I t and V^2 t / R all give the same joules. Change the appliance and time: the three forms always agree, and 3.6 x 10^6 J is 1 kWh.</li>
+      <li>The geyser is a small number of hours but a big power, so it dominates the bill. Energy = power x time, so a small fan on for long can still add up.</li>
+      <li>Switch the supply to 110 V: with the same resistance the power drops to a quarter, because P = V^2 / R.</li>
+      <li>A good fuse rating is only a little above the normal current of the lines on. Too low and it melts needlessly; far too high and it will not protect.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var APP=[["Bulb",60,0],["Fan",40,10],["TV",100,0],["Geyser",1500,2],["Iron",1000,0]];
+var H=APP.map(function(a){return a[2];}), ON=[false,true,false,true,false], fuse=10;
+var FUSES=[2,5,10,15,20,32];
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function volts(){return +$("vs").value;}
+function power(i){var f=volts()/220; return APP[i][1]*f*f;} // constant resistance R = 220^2 / rated P
+function build(){
+  var t=$("rows");t.innerHTML="";
+  APP.forEach(function(a,i){
+    var tr=document.createElement("tr");
+    tr.innerHTML='<td>'+a[0]+'</td><td>'+a[1]+' W</td><td><input id="h'+i+'" type="range" min="0" max="12" step="0.5" value="'+H[i]+'" aria-label="Hours per day for '+a[0]+'"> <span class="readout" id="hv'+i+'"></span></td><td><input id="on'+i+'" type="checkbox" aria-label="'+a[0]+' is on now"></td><td class="readout" id="ci'+i+'"></td><td class="readout" id="ek'+i+'"></td>';
+    t.appendChild(tr);
+    $("h"+i).addEventListener("input",function(){H[i]=+$("h"+i).value;draw();});
+    $("on"+i).addEventListener("change",function(){ON[i]=$("on"+i).checked;draw();});
+  });
+  var f=$("fuses");
+  FUSES.forEach(function(r){var b=document.createElement("button");b.textContent=r+" A";b.id="fz"+r;b.onclick=function(){fuse=r;draw();};f.appendChild(b);});
+  APP.forEach(function(a,i){var o=document.createElement("option");o.value=i;o.textContent=a[0]+" ("+a[1]+" W)";$("ja").appendChild(o);});
+  $("ja").value="3";
+}
+function draw(){
+  var rate=+$("rate").value, V=volts(), kwh=0, itot=0;
+  $("ratev").textContent="Rs "+rate;
+  APP.forEach(function(a,i){
+    var p=power(i), e=p/1000*H[i]*30; kwh+=e;
+    $("h"+i).value=H[i]; $("hv"+i).textContent=H[i]+" h"; $("on"+i).checked=ON[i];
+    var I=p/V; $("ci"+i).textContent=ON[i]?f2(I)+" A":"-"; $("ek"+i).textContent=f2(e);
+    if(ON[i]) itot+=I;
+  });
+  var bill=kwh*rate, budget=500;
+  $("mtb").style.width=Math.min(100,bill/budget*100)+"%"; $("mt").className="meter"+(bill>budget?" over":"");
+  $("bill").textContent="Energy in 30 days = "+f2(kwh)+" kWh ("+f2(kwh/30)+" units a day). Bill = "+f2(kwh)+" x Rs "+rate+" = Rs "+Math.round(bill)+". Challenge: keep it under Rs "+budget+" "+(bill<=budget?"- achieved!":"- over by Rs "+Math.round(bill-budget)+". Cut the hours of the biggest user first.");
+  FUSES.forEach(function(r){var b=$("fz"+r); b.className=fuse===r?"sel":""; b.setAttribute("aria-pressed",fuse===r);});
+  var msg;
+  if(itot<=0) msg="Switch some appliances on (tick the boxes) to decide on a fuse.";
+  else if(fuse<itot) msg="Total current now = "+f2(itot)+" A, more than the "+fuse+" A fuse: the fuse wire heats up, melts and breaks the circuit. It protected the wiring, but your appliances stopped. Choose a rating a little above "+f2(itot)+" A.";
+  else if(fuse<=1.6*itot) msg="Total current now = "+f2(itot)+" A. A "+fuse+" A fuse is only a little above the normal current: it carries the normal load but will melt on a short circuit or overload. Good choice.";
+  else msg="Total current now = "+f2(itot)+" A. A "+fuse+" A fuse is far above the normal current: an overload could pass for too long and heat the wires before it melts. Pick a smaller rating.";
+  $("fuseinfo").textContent=msg;
+  // joule
+  var j=+$("ja").value, mn=+$("jt").value, p2=power(j), t=mn*60, I2=p2/V, R=APP[j][1]>0?220*220/APP[j][1]:0;
+  $("jtv").textContent=mn+" min";
+  var Ha=I2*I2*R*t, Hb=V*I2*t, Hc=V*V*t/R;
+  $("j1").textContent=f2(I2)+" A"; $("j2").textContent=f2(R)+" ohm";
+  $("j3").textContent=Math.round(Ha)+" J"; $("j4").textContent=Math.round(Hb)+" J"; $("j5").textContent=(Hc/3.6e6).toFixed(4)+" kWh  (V²t/R = "+Math.round(Hc)+" J)";
+}
+["vs","rate","ja","jt"].forEach(function(id){$(id).addEventListener("input",draw);$(id).addEventListener("change",draw);});
+$("ex").onclick=function(){H=[0,10,0,2,0];ON=[true,true,false,true,false];draw();};
+$("rst").onclick=function(){H=[0,0,0,0,0];ON=[false,false,false,false,false];fuse=10;draw();};
+build();draw();
+quiz([
+ {q:"A 1500 W geyser is used 2 hours daily and a 40 W fan 10 hours daily. At Rs 6 per unit, what is the bill for 30 days?", opts:["Rs 102","Rs 306","Rs 612","Rs 3400"], ans:2, why:"Energy per day = 1.5 x 2 + 0.04 x 10 = 3.4 kWh; in 30 days 102 kWh; 102 x 6 = Rs 612."},
+ {q:"A 100 W bulb rated for 220 V is run on 110 V. Assuming constant resistance, its power becomes about...", opts:["50 W","25 W","100 W","12.5 W"], ans:1, why:"P = V^2/R, so halving V gives (1/2)^2 = 1/4 of the power: 25 W."},
+ {q:"A heater of resistance 50 ohm draws 4 A. How much heat does it produce in 10 s?", opts:["2000 J","800 J","8000 J","200 J"], ans:2, why:"H = I^2 R t = 16 x 50 x 10 = 8000 J (and 1 kWh = 3.6 x 10^6 J)."}
+]);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ore, manganese and steel planner</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  h3{font-size:.9rem;margin:0 0 6px}
+  select{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .belts{font-size:.82rem;margin:0;padding-left:18px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Ore, manganese and steel planner</h1>
+  <p class="goal" id="goal">Work out how much manganese a steel order needs and see how distance to ore, coal and limestone changes a steel plant's transport cost.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="grid2">
+     <div>
+      <h3>1. How much manganese for a steel order?</h3>
+      <label for="st">Steel to make: <span class="readout" id="stv">200</span> tonnes</label>
+      <input id="st" type="range" min="0" max="1000" step="10" value="200">
+      <p>Manganese needed = steel tonnes x 10 kg = <span class="readout" id="mn"></span> kg = <span class="readout" id="mnt"></span> tonnes.</p>
+      <label for="ore">Ore used: </label><select id="ore" aria-label="Ore type"><option value="70">Magnetite (up to 70% iron)</option><option value="60">Hematite, rich end (60% iron)</option><option value="50">Hematite, lean end (50% iron)</option></select>
+      <p>Illustrative: if all the iron came from ore and nothing was lost, ore needed is about <span class="readout" id="oreq"></span> tonnes.</p>
+     </div>
+     <div>
+      <h3>2. Where should the steel plant stand? (illustrative cost per tonne of steel)</h3>
+      <label for="d1">Distance to iron ore: <span class="readout" id="d1v">50</span> km</label>
+      <input id="d1" type="range" min="0" max="1000" step="10" value="50">
+      <label for="d2">Distance to coal: <span class="readout" id="d2v">100</span> km</label>
+      <input id="d2" type="range" min="0" max="1000" step="10" value="100">
+      <label for="d3">Distance to limestone: <span class="readout" id="d3v">100</span> km</label>
+      <input id="d3" type="range" min="0" max="1000" step="10" value="100">
+      <svg class="stage" id="cost" viewBox="0 0 420 130" role="img" aria-label="Bars of transport cost for ore, coal and limestone"></svg>
+      <p>Total transport cost: <span class="readout" id="tot"></span> units per tonne of steel (illustrative).</p>
+      <div class="row"><button id="p1">Ore and coal close (Odisha-Jharkhand style)</button><button id="p2">Big port city, far from all three</button><button id="reset">Reset</button></div>
+     </div>
+    </div>
+    <h3>Iron ore belts</h3>
+    <ul class="belts"><li>Odisha-Jharkhand: Badampahar (Mayurbhanj, Kendujhar), Gua and Noamundi (Singhbhum)</li><li>Durg-Bastar-Chandrapur: Bailadila hills in Bastar, very high-grade hematite</li><li>Ballari-Chitradurga-Chikkamagaluru-Tumakuru: Kudremukh deposits</li><li>Maharashtra-Goa: lower quality ore, exported through Marmagao</li></ul>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Manganese needed grows in a straight line with steel: 10 kg for each tonne.</li>
+      <li>A lean ore needs more tonnes than a rich one for the same iron (illustrative, ignoring losses).</li>
+      <li>Cost bars grow as distance grows; ore is the largest bar because the plant needs the most of it.</li>
+      <li>The Odisha-Jharkhand preset gives a far lower total than the distant port city.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var NS="http://www.w3.org/2000/svg";
+/* illustrative: tonnes of each input needed per tonne of steel, and cost per tonne-km */
+var Q={ore:1.6,coal:0.8,lime:0.4}, RATE=0.01;
+function el(n,a,t){var e=document.createElementNS(NS,n); for(var k in a)e.setAttribute(k,a[k]); if(t!==undefined)e.textContent=t; return e;}
+function upd(){
+  var st=+$("st").value, g=+$("ore").value;
+  $("stv").textContent=st; $("mn").textContent=(st*10).toLocaleString("en-IN"); $("mnt").textContent=(st*10/1000).toFixed(2);
+  $("oreq").textContent=g>0?Math.round(st/(g/100)).toLocaleString("en-IN"):"0";
+  var d=[+$("d1").value,+$("d2").value,+$("d3").value]; ["d1v","d2v","d3v"].forEach(function(id,i){$(id).textContent=d[i];});
+  var c=[Q.ore*d[0]*RATE,Q.coal*d[1]*RATE,Q.lime*d[2]*RATE], tot=c[0]+c[1]+c[2];
+  $("tot").textContent=tot.toFixed(1);
+  var s=$("cost"); s.innerHTML=""; var sc=380/Math.max(20,tot,c[0],c[1],c[2]);
+  [["Ore",c[0],"#b45309"],["Coal",c[1],"#374151"],["Limestone",c[2],"#0891b2"]].forEach(function(r,i){
+    s.appendChild(el("rect",{x:10,y:8+i*38,width:Math.max(r[1]*sc,2),height:26,fill:r[2]}));
+    s.appendChild(el("text",{x:14,y:26+i*38,"font-size":13,"font-weight":700,fill:"#fff"},r[0]+" "+r[1].toFixed(1)));
+  });
+}
+function set(a,b,c){$("d1").value=a;$("d2").value=b;$("d3").value=c;upd();}
+$("p1").onclick=function(){set(30,60,80);};
+$("p2").onclick=function(){set(900,800,600);};
+$("reset").onclick=function(){$("st").value=200;$("ore").value=70;set(50,100,100);};
+["st","d1","d2","d3"].forEach(function(id){$(id).addEventListener("input",upd);});
+$("ore").addEventListener("change",upd);
+upd();
+
+quiz([
+ {q:"About 10 kg of manganese goes into one tonne of steel. How much manganese do 200 tonnes of steel need?", opts:["20 kg","200 kg","2,000 kg (2 tonnes)","20,000 kg"], ans:2, why:"200 x 10 = 2,000 kg, which is 2 tonnes."},
+ {q:"Which statement about iron ores is correct?", opts:["Hematite has more iron than magnetite","Magnetite has up to 70 per cent iron, but hematite is mined in the largest quantity","Both have about 30 per cent iron","Magnetite is not magnetic"], ans:1, why:"Magnetite is the richest (up to 70%) and strongly magnetic; hematite has 50-60% iron but is the most important in industry."},
+ {q:"Why are steel plants sited near ore and coal fields, as in Odisha, Jharkhand and Chhattisgarh?", opts:["Because workers prefer mines","Ore, coal and limestone are bulky and lose weight in processing, so carrying them far costs a lot","Because steel is perishable","Because there are no railways elsewhere"], ans:1, why:"Moving heavy, weight-losing raw materials over long distances is costly, so plants stand close to them."}
+]);
+</script>
+</body>
+</html>

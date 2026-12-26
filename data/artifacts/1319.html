@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort activities into sectors</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+  .bin{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:90px;font-size:.82rem}
+  .bin b{display:block;margin-bottom:4px}
+  .bin span{display:inline-block;background:var(--okbg);border:1px solid var(--ok);border-radius:6px;padding:1px 6px;margin:2px 2px 0 0}
+  .item{font-size:1.1rem;font-weight:700;padding:14px;border:2px dashed var(--accent);border-radius:12px;text-align:center;margin:8px 0}
+  .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+  .node{border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem;min-width:120px;text-align:center}
+  .node.hit{border-color:var(--bad);background:var(--badbg)}
+  .arrow{color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort activities into sectors</h1>
+  <p class="goal" id="goal">Sort everyday activities into primary, secondary and tertiary, and see how the three depend on each other.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.88rem">Part A. Sort each activity. <span class="readout" id="prog">0 of 12 sorted</span></p>
+    <div class="item" id="item" aria-live="polite">Loading</div>
+    <div class="cats" id="cats">
+      <button data-c="P">Primary sector</button>
+      <button data-c="S">Secondary sector</button>
+      <button data-c="T">Tertiary sector</button>
+      <button data-c="N">Not an economic activity</button>
+    </div>
+    <p class="fb" id="sfb" aria-live="polite"></p>
+    <div class="row"><button id="next" class="primary" disabled>Next activity</button><button id="reset">Start again</button></div>
+    <div class="bins" id="bins"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <p style="margin:0 0 6px;font-size:.88rem">Part B. The bread chain. Pick something that goes wrong and see who feels it.</p>
+    <div class="row">
+      <button id="b1">Bad monsoon hurts the wheat</button>
+      <button id="b2">Transporters go on strike</button>
+      <button id="b0">Clear</button>
+    </div>
+    <div class="chain" id="chain">
+      <div class="node" id="n1">Wheat is grown<br><small>Primary</small></div><span class="arrow" aria-hidden="true">&rarr;</span>
+      <div class="node" id="n2">Flour milled<br><small>Secondary</small></div><span class="arrow" aria-hidden="true">&rarr;</span>
+      <div class="node" id="n3">Bread baked<br><small>Secondary</small></div><span class="arrow" aria-hidden="true">&rarr;</span>
+      <div class="node" id="n4">Lorry and shop<br><small>Tertiary</small></div>
+    </div>
+    <p class="fb" id="cfb" aria-live="polite">Nothing has gone wrong yet.</p>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each activity is placed in a box with a reason, including those that are not economic activities at all.</li>
+      <li>Mining sits in the primary sector because minerals come straight from nature.</li>
+      <li>In the bread chain, the highlighted boxes show who feels a problem that starts in one sector.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var ITEMS=[
+ {t:"Growing wheat on a farm",c:"P",w:"Crops come directly from natural resources, so this is primary."},
+ {t:"Catching fish in the sea",c:"P",w:"Fishing takes a product straight from nature: primary."},
+ {t:"Mining coal",c:"P",w:"Minerals are taken directly from nature, so mining is usually placed in the primary sector."},
+ {t:"Spinning cotton into yarn",c:"S",w:"It converts a natural product (cotton) into another form by manufacturing: secondary."},
+ {t:"Baking bread from wheat flour",c:"S",w:"Making bread from flour is manufacturing: secondary."},
+ {t:"Building a house",c:"S",w:"Construction belongs to the secondary (industrial) sector."},
+ {t:"A lorry carrying cloth to a shop",c:"T",w:"Transport produces a service, not a good: tertiary."},
+ {t:"A teacher in a school",c:"T",w:"Education is a service that trains future workers: tertiary."},
+ {t:"A bank lending to a farmer",c:"T",w:"Banking is a service that helps farming and industry: tertiary."},
+ {t:"Writing software for a customer abroad",c:"T",w:"Software is a modern information-technology service: tertiary."},
+ {t:"Cooking dinner at home for your family",c:"N",w:"It is done for love and duty, not for income, so it is a non-economic activity."},
+ {t:"Helping a neighbour's child with homework, unpaid",c:"N",w:"Unpaid help for love or duty is non-economic, even though it is useful."}
+];
+var NAMES={P:"Primary",S:"Secondary",T:"Tertiary",N:"Not economic"};
+var order=[],idx=0,placed={P:[],S:[],T:[],N:[]},answered=false,right=0;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function renderBins(){
+  var h="";
+  ["P","S","T","N"].forEach(function(k){
+    h+='<div class="bin"><b>'+NAMES[k]+' ('+placed[k].length+')</b>'+placed[k].map(function(t){return "<span>"+t+"</span>";}).join("")+'</div>';
+  });
+  $("bins").innerHTML=h;
+}
+function show(){
+  var done=idx>=order.length;
+  document.querySelectorAll("#cats button").forEach(function(b){b.disabled=done||answered;});
+  $("next").disabled=!answered||done;
+  $("prog").textContent=Math.min(idx+(answered?1:0),order.length)+" of "+order.length+" sorted";
+  if(done){$("item").textContent="All sorted. You got "+right+" of "+order.length+" on the first try.";return;}
+  $("item").textContent=ITEMS[order[idx]].t;
+}
+function startOver(){
+  order=shuffle(ITEMS.map(function(_,i){return i;}));idx=0;answered=false;right=0;
+  placed={P:[],S:[],T:[],N:[]};$("sfb").textContent="";$("sfb").className="fb";renderBins();show();
+}
+document.querySelectorAll("#cats button").forEach(function(b){
+  b.onclick=function(){
+    if(answered||idx>=order.length) return;
+    var it=ITEMS[order[idx]],k=b.getAttribute("data-c"),ok=(k===it.c);
+    answered=true;if(ok) right++;
+    placed[it.c].push(it.t);
+    $("sfb").className="fb "+(ok?"ok":"no");
+    $("sfb").textContent=(ok?"Correct. ":"Not quite - it goes under "+NAMES[it.c]+". ")+it.w;
+    renderBins();
+    if(idx===order.length-1){idx++;show();$("next").disabled=true;}
+    else show();
+  };
+});
+$("next").onclick=function(){idx++;answered=false;$("sfb").textContent="";$("sfb").className="fb";show();};
+$("reset").onclick=startOver;
+function chain(mode){
+  ["n1","n2","n3","n4"].forEach(function(id){$(id).classList.remove("hit");});
+  var m=$("cfb");
+  if(mode===1){["n1","n2","n3","n4"].forEach(function(id){$(id).classList.add("hit");});
+    m.textContent="Less wheat means less flour, less bread to bake, and less to carry and sell. A primary-sector problem is felt by the secondary and tertiary sectors too.";}
+  else if(mode===2){["n4","n1"].forEach(function(id){$(id).classList.add("hit");});
+    m.textContent="Bread and wheat cannot move. Shops run short and farmers cannot sell. A tertiary-sector problem hurts the primary sector too.";}
+  else m.textContent="Nothing has gone wrong yet.";
+}
+$("b1").onclick=function(){chain(1);};$("b2").onclick=function(){chain(2);};$("b0").onclick=function(){chain(0);};
+startOver();
+
+quiz([
+ {
+  "q": "A fisher in Kerala sells fish at the harbour. Which sector is the fishing itself in?",
+  "opts": [
+   "Primary",
+   "Secondary",
+   "Tertiary",
+   "Not an economic activity"
+  ],
+  "ans": 0,
+  "why": "Fishing takes goods directly from natural resources, which is the primary sector."
+ },
+ {
+  "q": "Why is the secondary sector called 'secondary'?",
+  "opts": [
+   "It is less important than the others",
+   "It depends on the primary sector for its raw material",
+   "It only provides services",
+   "It is owned by the government"
+  ],
+  "ans": 1,
+  "why": "Cotton, sugarcane and wheat come from the primary sector; the secondary sector turns them into other forms."
+ },
+ {
+  "q": "A strike by transporters leaves farmers unable to sell vegetables. What does this show?",
+  "opts": [
+   "Transport is a primary activity",
+   "The sectors are independent",
+   "The sectors are interdependent",
+   "Farmers do not need services"
+  ],
+  "ans": 2,
+  "why": "A problem in a tertiary service (transport) hurt the primary sector, so the three sectors depend on one another."
+ }
+]);
+</script>
+</body>
+</html>

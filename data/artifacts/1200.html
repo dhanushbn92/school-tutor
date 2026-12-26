@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The optician's power puzzle</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.92rem;min-height:3.2em;margin:6px 0}
+  .tray{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  @media(min-width:640px){.tray{grid-template-columns:repeat(6,1fr)}}
+  .tray button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .goal2{font-weight:700;font-size:1rem;margin:6px 0}
+  .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:6px 0}
+  input[type=number]{font:inherit;min-height:40px;width:110px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  #bonus{border:1px dashed var(--accent);border-radius:10px;padding:8px 10px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">The optician's power puzzle</h1>
+  <p class="goal" id="goal">Combine lenses in contact to reach each target power, convert between focal length and dioptres, then use the lens formula to find where the image forms.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="stats"><span>Round <b class="readout" id="rn">1</b> of 5</span><span>Score: <b class="readout" id="sc">0</b></span></div>
+    <div class="goal2" id="goal2" aria-live="polite"></div>
+    <p style="margin:0;font-size:.85rem;color:var(--muted)">Power P = 1/f (f in metres), in dioptres (D). Lenses in contact: P = P1 + P2 + ... Select lenses from the tray to add them to the stack.</p>
+    <div class="tray" id="tray" role="group" aria-label="Tray of lenses"></div>
+    <svg id="stage" class="stage" viewBox="0 0 900 160" role="img" aria-label="The stack of lenses in contact and the net power"></svg>
+    <div class="stats"><span>Net power P = <b class="readout" id="np">0</b> D</span><span>Net focal length f = <b class="readout" id="nf">-</b></span><span id="kind"></span></div>
+    <div class="row"><button class="primary" id="chk">Check my combination</button><button id="clr">Clear tray</button><button id="restart">Restart game</button></div>
+    <div id="bonus" hidden>
+      <div id="bq"></div>
+      <div class="row" style="margin-top:6px"><label for="vin">v =</label><input id="vin" type="number" step="0.1" inputmode="decimal" aria-label="Image distance v in centimetres"><span>cm</span><button id="vgo" class="primary">Check v</button><button id="skip">Skip bonus</button></div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <button id="next" hidden>Next round</button>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Convex lenses have positive power and concave lenses negative power; adding a concave lens to a convex one reduces the net power.</li><li>Power and focal length are reciprocals: a short focal length means a strong lens. f = 25 cm = 0.25 m gives P = +4 D.</li><li>Net power is a plain algebraic sum, so +2 D and -0.5 D together make +1.5 D. Watch the net focal length change as you add lenses.</li><li>The bonus uses the lens formula 1/v - 1/u = 1/f with the sign convention (u negative); m = v/u tells whether the image is real and inverted or virtual and erect.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var POW=[0.5,1,1.5,2,2.5,3,-0.5,-1,-1.5,-2,-2.5,-3];
+var ROUNDS=[
+ {g:"Make a combination of net power +2.5 D.",P:2.5,pre:[],u:60},
+ {g:"Make a combination of net power -1.5 D.",P:-1.5,pre:[],u:40},
+ {g:"An optician needs a lens of focal length +25 cm. First convert to dioptres (f in metres), then build it.",P:4,pre:[],u:50},
+ {g:"A concave lens of focal length -40 cm is needed. What power is that? Build it.",P:-2.5,pre:[],u:40},
+ {g:"A +3 D lens is already fixed in the stack. Add lenses to bring the net power down to +1 D.",P:1,pre:[3],u:150}];
+var ri=0,score=0,pick={},phase="build",wr=0;
+function net(){var s=0;ROUNDS[ri].pre.forEach(function(p){s+=p;});POW.forEach(function(p,i){if(pick[i])s+=p;});return Math.round(s*1000)/1000;}
+function fmt(p){return (p>0?"+":"")+p;}
+function lensSVG(x,p,fixed){var cx=x,h='';
+  if(p>0)h+='<path d="M'+cx+' 20 Q'+(cx+22)+' 70 '+cx+' 120 Q'+(cx-22)+' 70 '+cx+' 20Z" fill="rgba(56,189,248,0.3)" stroke="#0369a1" stroke-width="2"/>';
+  else h+='<path d="M'+(cx-12)+' 20 Q'+(cx+4)+' 70 '+(cx-12)+' 120 L'+(cx+12)+' 120 Q'+(cx-4)+' 70 '+(cx+12)+' 20Z" fill="rgba(251,146,60,0.3)" stroke="#c2410c" stroke-width="2"/>';
+  return h+'<text x="'+cx+'" y="145" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">'+fmt(p)+' D'+(fixed?' (fixed)':'')+'</text>';}
+function draw(){
+  var R=ROUNDS[ri],h='',lenses=[];
+  R.pre.forEach(function(p){lenses.push([p,true]);});POW.forEach(function(p,i){if(pick[i])lenses.push([p,false]);});
+  if(!lenses.length)h='<text x="450" y="80" text-anchor="middle" font-size="16" fill="currentColor">Stack is empty (no lens)</text>';
+  lenses.forEach(function(l,k){h+=lensSVG(60+k*Math.min(120,780/Math.max(1,lenses.length)),l[0],l[1]);});
+  $("stage").innerHTML=h;
+  var P=net();$("np").textContent=fmt(P);
+  if(Math.abs(P)<1e-9){$("nf").textContent="infinite (no net focusing)";$("kind").textContent="Acts like a plain glass plate.";}
+  else{var fc=100/P;$("nf").textContent=fmt(+fc.toFixed(1))+" cm";$("kind").textContent=P>0?"Net: converging (convex) combination":"Net: diverging (concave) combination";}
+  $("rn").textContent=ri+1;$("sc").textContent=score;$("goal2").textContent=R.g;
+  var t=$("tray");POW.forEach(function(p,i){var b=t.children[i];if(b)b.setAttribute("aria-pressed",pick[i]?"true":"false");});
+}
+var tray=$("tray");POW.forEach(function(p,i){var b=document.createElement("button");b.textContent=fmt(p)+" D";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Lens of power "+fmt(p)+" dioptres");
+  b.onclick=function(){if(phase!=="build")return;pick[i]=!pick[i];draw();};tray.appendChild(b);});
+function startRound(){pick={};phase="build";wr=0;$("bonus").hidden=true;$("next").hidden=true;$("msg").textContent="Build the combination, then press Check.";draw();}
+$("clr").onclick=function(){if(phase!=="build")return;pick={};draw();};
+$("chk").onclick=function(){
+  if(phase!=="build")return;
+  var R=ROUNDS[ri],P=net(),d=P-R.P;
+  if(Math.abs(d)<1e-6){
+    var pts=Math.max(4,10-wr*2);score+=pts;phase="bonus";
+    var f=100/R.P,u=-R.u,v=1/(1/f+1/u),m=v/u;R.v=v;R.m=m;R.f=f;
+    $("msg").textContent="Correct! Net power "+fmt(R.P)+" D means f = 1/P = "+(1/R.P).toFixed(3)+" m = "+fmt(+f.toFixed(1))+" cm. +"+pts+" points.";
+    $("bq").textContent="Bonus (+5): an object is placed "+R.u+" cm from this combination (u = -"+R.u+" cm, f = "+fmt(+f.toFixed(1))+" cm). Use 1/v - 1/u = 1/f to find v in cm (with sign).";
+    $("vin").value="";$("bonus").hidden=false;draw();
+  } else{
+    wr++;
+    $("msg").textContent="Not yet: your net power is "+fmt(P)+" D but the target is "+fmt(R.P)+" D. You need "+(d<0?"more convex (positive)":"more concave (negative)")+" power, about "+fmt(+(-d).toFixed(2))+" D more.";
+  }
+};
+function finishBonus(){
+  $("bonus").hidden=true;$("next").hidden=false;$("next").textContent=ri<ROUNDS.length-1?"Next round":"See final score";
+}
+$("vgo").onclick=function(){
+  if(phase!=="bonus")return;var R=ROUNDS[ri],x=$("vin").value;if(x===""){$("msg").textContent="Type v with its sign.";return;}x=+x;
+  if(Math.abs(x-R.v)<=Math.max(0.5,0.02*Math.abs(R.v))){score+=5;
+    $("msg").textContent="Correct: v = "+fmt(+R.v.toFixed(1))+" cm, m = v/u = "+fmt(+R.m.toFixed(2))+": "+(R.v>0?"a real image on the other side of the lens":"a virtual image on the object's side")+", "+(R.m<0?"inverted":"erect")+" and "+(Math.abs(R.m)>1?"enlarged":"diminished")+". +5 points.";
+  } else $("msg").textContent="Not quite. Answer: 1/v = 1/f + 1/u = 1/("+fmt(+R.f.toFixed(1))+") + 1/(-"+R.u+") so v = "+fmt(+R.v.toFixed(1))+" cm, m = "+fmt(+R.m.toFixed(2))+".";
+  phase="done";finishBonus();draw();
+};
+$("skip").onclick=function(){if(phase!=="bonus")return;phase="done";finishBonus();$("msg").textContent="Bonus skipped.";};
+$("next").onclick=function(){
+  if(ri<ROUNDS.length-1){ri++;startRound();}
+  else{$("next").hidden=true;$("msg").textContent="Game over. Final score: "+score+" out of a possible 75. Press Restart game to play again.";}
+};
+$("restart").onclick=function(){ri=0;score=0;startRound();};
+startRound();
+quiz([
+ {q:"A lens has focal length -25 cm. What is its power?", opts:["+4 D","-4 D","-0.25 D","+0.25 D"], ans:1, why:"P = 1/f = 1/(-0.25 m) = -4 D, negative because it is a concave lens."},
+ {q:"A +2 D lens is placed in contact with a -0.5 D lens. The net power and its nature are:", opts:["+2.5 D, convex","+1.5 D, convex","-1.5 D, concave","-2.5 D, concave"], ans:1, why:"Powers add algebraically: 2 + (-0.5) = +1.5 D, a converging combination."},
+ {q:"A convex lens has f = +20 cm and the object is at u = -30 cm. Using 1/v - 1/u = 1/f, the image is:", opts:["Virtual at -12 cm","Real at +60 cm, m = -2","Real at +12 cm, m = -0.4","Virtual at +60 cm"], ans:1, why:"1/v = 1/20 - 1/30 = 1/60, so v = +60 cm (real). m = v/u = 60/(-30) = -2: inverted and twice the size."}
+]);
+</script>
+</body>
+</html>

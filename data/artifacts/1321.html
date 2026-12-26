@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore sector shares</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:6px;text-align:right}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tag{display:inline-block;background:var(--badbg);color:var(--bad);border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700}
+  .leg{font-size:.82rem;margin:4px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Explore sector shares</h1>
+  <p class="goal" id="goal">Switch between output, share and growth, then add employment to see why a falling GDP share can still mean many workers.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 8px;font-size:.88rem"><span class="tag">Illustrative figures</span> A made-up economy (not real data): Year 1 total Rs 1,000 crore, Year 2 total Rs 2,000 crore.</p>
+    <div class="seg" role="group" aria-label="Choose what to show">
+      <button id="vOut" aria-pressed="true">Output (Rs crore)</button>
+      <button id="vSh" aria-pressed="false">Share of GDP (%)</button>
+      <button id="vGr" aria-pressed="false">Growth, Year 1 to 2 (%)</button>
+    </div>
+    <svg id="chart" class="stage" viewBox="0 0 600 270" role="img" aria-label="Bar chart of the three sectors"></svg>
+    <div class="leg" id="leg"></div>
+    <table class="tbl" id="tbl"></table>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <p style="margin:0 0 6px;font-size:.88rem"><b>Now add employment (Year 2).</b> What share of all workers is in the primary sector?</p>
+    <label for="emp">Primary sector employment share: <span class="readout" id="empv">60</span>%</label>
+    <input id="emp" type="range" min="20" max="80" step="1" value="60">
+    <svg id="chart2" class="stage" viewBox="0 0 600 150" role="img" aria-label="Share of GDP compared with share of employment for the primary sector and the other sectors"></svg>
+    <p class="fb" id="ans" aria-live="polite" style="color:var(--ink)"></p>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Output view: every sector rises in Rs crore, even the primary sector.</li>
+      <li>Share view: the primary bar shrinks from 40% to 22.5% because the total doubled.</li>
+      <li>Growth view: tertiary is the tallest bar and primary the shortest.</li>
+      <li>Move the employment slider: the primary workers' bar stays much longer than its GDP bar, so output per worker is below average.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NAME=["Primary","Secondary","Tertiary"],Y1=[400,200,400],Y2=[450,450,1100];
+var T1=1000,T2=2000,view="out";
+function setView(v){view=v;
+  $("vOut").setAttribute("aria-pressed",v==="out");$("vSh").setAttribute("aria-pressed",v==="sh");$("vGr").setAttribute("aria-pressed",v==="gr");draw();}
+function pct(x){return Math.round(x*10)/10;}
+function draw(){
+  var sh1=Y1.map(function(x){return pct(100*x/T1);}),sh2=Y2.map(function(x){return pct(100*x/T2);});
+  var gr=Y2.map(function(x,i){return pct(100*(x-Y1[i])/Y1[i]);});
+  var series,max,unit,labels;
+  if(view==="out"){series=[Y1,Y2];max=1200;unit="";labels=["Year 1","Year 2"];}
+  else if(view==="sh"){series=[sh1,sh2];max=100;unit="%";labels=["Year 1","Year 2"];}
+  else{series=[gr];max=200;unit="%";labels=["Growth"];}
+  var s='<line x1="60" y1="20" x2="60" y2="230" stroke="currentColor"/><line x1="60" y1="230" x2="590" y2="230" stroke="currentColor"/>';
+  var gw=530/3,bw=series.length===2?60:90,cols=["#2563eb","#b45309"];
+  for(var i=0;i<3;i++){
+    for(var k=0;k<series.length;k++){
+      var val=series[k][i],h=210*val/max,x=60+i*gw+(gw-bw*series.length-10*(series.length-1))/2+k*(bw+10);
+      s+='<rect x="'+x+'" y="'+(230-h)+'" width="'+bw+'" height="'+h+'" fill="'+cols[k]+'" opacity="'+(k?1:.55)+'" stroke="'+cols[k]+'"'+(k?'':' stroke-dasharray="4 3"')+'/>';
+      s+='<text x="'+(x+bw/2)+'" y="'+(224-h)+'" font-size="14" text-anchor="middle" fill="currentColor">'+val+unit+'</text>';
+    }
+    s+='<text x="'+(60+i*gw+gw/2)+'" y="252" font-size="14" text-anchor="middle" fill="currentColor">'+NAME[i]+'</text>';
+  }
+  $("chart").innerHTML=s;
+  $("leg").textContent=series.length===2?"Dashed light bar = Year 1, solid bar = Year 2.":"One bar per sector: growth of output from Year 1 to Year 2.";
+  var t='<tr><th>Sector</th><th>Y1 output</th><th>Y2 output</th><th>Y1 share</th><th>Y2 share</th><th>Growth</th></tr>';
+  for(i=0;i<3;i++) t+='<tr><td>'+NAME[i]+'</td><td>'+Y1[i]+'</td><td>'+Y2[i]+'</td><td>'+sh1[i]+'%</td><td>'+sh2[i]+'%</td><td>'+gr[i]+'%</td></tr>';
+  $("tbl").innerHTML=t;
+  emp();
+}
+function emp(){
+  var e=+$("emp").value;$("empv").textContent=e;
+  var g=100*Y2[0]/T2,rest=100-e;
+  var rows=[["Primary: share of GDP",g,"#2563eb"],["Primary: share of workers",e,"#b45309"],["Others: share of GDP",100-g,"#2563eb"],["Others: share of workers",rest,"#b45309"]];
+  var s="";
+  rows.forEach(function(r,i){var y=6+i*35;
+    s+='<text x="4" y="'+(y+17)+'" font-size="12" fill="currentColor">'+r[0]+'</text>';
+    s+='<rect x="190" y="'+y+'" width="'+(r[1]*3.4)+'" height="24" fill="'+r[2]+'" opacity="'+(i%2?1:.55)+'"/>';
+    s+='<text x="'+(194+r[1]*3.4)+'" y="'+(y+17)+'" font-size="12" fill="currentColor">'+(Math.round(r[1]*10)/10)+'%</text>';});
+  $("chart2").innerHTML=s;
+  var ratio=g/e,ratio2=(100-g)/rest;
+  $("ans").textContent="Primary sector: "+(Math.round(g*10)/10)+"% of GDP carried by "+e+"% of workers, so output per worker is "+(Math.round(ratio*100)/100)+" times the economy average. Other sectors: "+(Math.round((100-g)*10)/10)+"% of GDP from "+rest+"% of workers ("+(Math.round(ratio2*100)/100)+" times the average). "+(ratio<1?"Each primary worker produces less than average - a sign of underemployment.":"At this share the primary sector is not below the average.");
+}
+$("vOut").onclick=function(){setView("out");};$("vSh").onclick=function(){setView("sh");};$("vGr").onclick=function(){setView("gr");};
+$("emp").addEventListener("input",emp);
+draw();
+
+quiz([
+ {
+  "q": "In the illustrative table, primary output rises from Rs 400 crore to Rs 450 crore, yet its share of GDP falls from 40% to 22.5%. Why?",
+  "opts": [
+   "Primary output actually fell",
+   "The whole economy grew much faster than the primary sector",
+   "The share is calculated wrongly",
+   "Secondary output fell"
+  ],
+  "ans": 1,
+  "why": "Share = sector / total. The total doubled to Rs 2,000 crore while primary rose only 12.5%, so its share fell."
+ },
+ {
+  "q": "Which sector grew fastest between Year 1 and Year 2 in the illustration?",
+  "opts": [
+   "Primary (12.5%)",
+   "Secondary (125%)",
+   "Tertiary (175%)",
+   "All grew equally"
+  ],
+  "ans": 2,
+  "why": "Tertiary: (1100 - 400)/400 = 175%, the largest of the three growth rates."
+ },
+ {
+  "q": "The primary sector gives 22.5% of GDP but employs 60% of workers. What does this suggest?",
+  "opts": [
+   "Output per worker in primary is below the economy average",
+   "Primary workers are paid the highest",
+   "Primary needs more workers",
+   "The other sectors have no workers"
+  ],
+  "ans": 0,
+  "why": "22.5 / 60 is about 0.38 of the average, so each primary worker produces little - the underemployment the chapter describes."
+ }
+]);
+</script>
+</body>
+</html>

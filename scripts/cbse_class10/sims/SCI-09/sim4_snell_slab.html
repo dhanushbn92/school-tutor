@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bend light through a glass slab</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:3em;margin:6px 0}
+  .grid3{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
+  @media(min-width:640px){.grid3{grid-template-columns:repeat(3,1fr)}}
+  table.nat{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+  table.nat td,table.nat th{border:1px solid var(--line);padding:5px 8px;text-align:left}
+  table.nat th{background:var(--bg);font-weight:600}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Bend light through a glass slab</h1>
+  <p class="goal" id="goal">Change the angle of incidence, the material and the slab thickness, and see Snell's law, the speed of light in the medium and the sideways shift of the emergent ray.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" id="pre" role="group" aria-label="Choose the material of the slab"></div>
+    <div class="grid3">
+      <div><label for="ang">Angle of incidence i: <span class="readout" id="iv">40</span> degrees</label><input id="ang" type="range" min="0" max="85" step="1" value="40" aria-label="Angle of incidence in degrees"></div>
+      <div><label for="nn">Refractive index n of the slab: <span class="readout" id="nv">1.52</span></label><input id="nn" type="range" min="1" max="2.5" step="0.01" value="1.52" aria-label="Refractive index of the slab"></div>
+      <div><label for="tt">Slab thickness: <span class="readout" id="tv">6</span> cm</label><input id="tt" type="range" min="2" max="10" step="1" value="6" aria-label="Thickness of the slab in centimetres"></div>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 900 520" role="img" aria-label="A ray in air meets the top face of a glass slab, bends towards the normal inside, bends away from the normal at the bottom face and leaves parallel to its original direction but shifted sideways."></svg>
+    <table class="nat" id="tab" aria-label="Computed values"></table>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Going from air into glass the ray bends towards the normal (r is smaller than i); leaving the slab it bends away by the same amount, so the emergent angle equals i.</li><li>The emergent ray is parallel to the incident ray but shifted sideways: that shift is the lateral displacement.</li><li>Raise n, thickness or the angle of incidence and the lateral displacement grows. At i = 0 there is no bending and no shift, although the light still slows down.</li><li>sin i / sin r always comes out equal to n (Snell's law), and the speed in the slab is v = c / n: the higher the refractive index, the slower the light.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var C=3.0; /* x 10^8 m/s */
+var MAT=[["Air / vacuum (n = 1.00)",1],["Water (1.33)",1.33],["Crown glass (1.52)",1.52],["Diamond (2.42)",2.42]];
+function rad(a){return a*Math.PI/180;}
+function setN(n){$("nn").value=n;draw();}
+MAT.forEach(function(m,i){var b=document.createElement("button");b.textContent=m[0];b.id="mat"+i;b.onclick=function(){setN(m[1]);};$("pre").appendChild(b);});
+function L(x1,y1,x2,y2,col,w,dash){return '<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';}
+function draw(){
+  var i=+$("ang").value,n=+$("nn").value,t=+$("tt").value;
+  $("iv").textContent=i;$("nv").textContent=n.toFixed(2);$("tv").textContent=t;
+  var si=Math.sin(rad(i)),sr=si/n,r=Math.asin(Math.min(1,sr))*180/Math.PI,rr=rad(r);
+  var disp=t*Math.sin(rad(i)-rr)/Math.cos(rr);
+  var v=C/n;
+  MAT.forEach(function(m,k){$("mat"+k).setAttribute("aria-pressed",Math.abs(m[1]-n)<0.005?"true":"false");});
+  var SC=24,y1=100,y2=y1+SC*t,Ax=430,Ay=y1,tp=SC*t,Bx=Ax+tp*Math.tan(rr),By=y2;
+  var h='<rect x="170" y="'+y1+'" width="520" height="'+tp+'" fill="rgba(56,189,248,0.22)" stroke="#0369a1" stroke-width="2"/>';
+  h+='<text x="190" y="'+(y1+22)+'" font-size="14" fill="currentColor">slab, n = '+n.toFixed(2)+'</text><text x="190" y="'+(y1-8)+'" font-size="14" fill="currentColor">air</text><text x="190" y="'+(y2+22)+'" font-size="14" fill="currentColor">air</text>';
+  h+=L(Ax,30,Ax,y1+tp+40,"#5b6b7d",1.5,"6 5");
+  h+=L(Bx,y1,Bx,y2+70,"#5b6b7d",1.5,"6 5");
+  var dx=si,dy=Math.cos(rad(i));
+  var Sx=Ax-170*dx,Sy=Ay-170*dy;
+  h+=L(Sx,Sy,Ax,Ay,"#b45309",3.5);
+  h+=L(Ax,Ay,Bx,By,"#2563eb",3.5);
+  var Ex=Bx+170*dx,Ey=By+170*dy;
+  h+=L(Bx,By,Ex,Ey,"#16803c",3.5);
+  /* dotted extension of the incident ray */
+  h+=L(Ax,Ay,Ax+(tp+170)*dx,Ay+(tp+170)*dy,"#b45309",1.5,"3 5");
+  /* lateral displacement: perpendicular from B to extension */
+  var wx=Bx-Ax,wy=By-Ay,pr=wx*dx+wy*dy,fx=Ax+dx*pr,fy=Ay+dy*pr;
+  if(disp>0.05)h+=L(Bx,By,fx,fy,"#dc2626",3.5)+'<text x="'+((Bx+fx)/2+8)+'" y="'+((By+fy)/2+18)+'" font-size="14" font-weight="700" fill="#dc2626">d</text>';
+  h+='<text x="'+(Ax+10)+'" y="46" font-size="13" fill="currentColor">normal</text>';
+  /* angle labels */
+  h+='<text x="'+(Ax-72)+'" y="'+(Ay-40)+'" font-size="14" font-weight="700" fill="#b45309">i = '+i+'°</text>';
+  h+='<text x="'+(Ax+12)+'" y="'+(Ay+44)+'" font-size="14" font-weight="700" fill="#2563eb">r = '+r.toFixed(1)+'°</text>';
+  h+='<text x="'+(Bx+14)+'" y="'+(By+52)+'" font-size="14" font-weight="700" fill="#16803c">e = '+i+'°</text>';
+  $("stage").innerHTML=h;
+  var rows=[["sin i",si.toFixed(3)],["sin r = sin i / n",sr.toFixed(3)],["r (angle of refraction)",r.toFixed(1)+" degrees"],["sin i / sin r",sr>1e-9?(si/sr).toFixed(2)+" (= n)":"not defined at i = 0"],["Speed in the slab v = c / n","3 x 10^8 / "+n.toFixed(2)+" = "+v.toFixed(2)+" x 10^8 m/s"],["Emergent angle e",i+" degrees (parallel to the incident ray)"],["Lateral displacement d",disp.toFixed(2)+" cm"]];
+  $("tab").innerHTML=rows.map(function(x){return "<tr><th>"+x[0]+"</th><td>"+x[1]+"</td></tr>";}).join("");
+  var m="";
+  if(i===0)m="The ray falls along the normal, so it goes straight through without bending, though it slows down to "+v.toFixed(2)+" x 10^8 m/s inside.";
+  else if(n<=1.0001)m="With n = 1 the slab is just air: no bending and no shift.";
+  else m="Air to slab: the ray slows down and bends towards the normal ("+i+" to "+r.toFixed(1)+" degrees). At the second face it speeds up and bends away from the normal by the same amount, so it leaves parallel to its original path, shifted sideways by "+disp.toFixed(2)+" cm.";
+  $("msg").textContent=m;
+}
+["ang","nn","tt"].forEach(function(id){$(id).addEventListener("input",draw);});
+draw();
+quiz([
+ {q:"A ray in air meets glass (n = 1.5) at i = 30 degrees. What is the angle of refraction?", opts:["About 19.5 degrees","30 degrees","45 degrees","About 49 degrees"], ans:0, why:"sin r = sin 30 / 1.5 = 0.5 / 1.5 = 0.333, so r = 19.5 degrees: towards the normal."},
+ {q:"The speed of light in a medium is 1.5 x 10^8 m/s. Its refractive index is:", opts:["0.5","1.5","2","4.5"], ans:2, why:"n = c / v = 3 x 10^8 / 1.5 x 10^8 = 2."},
+ {q:"After passing through a rectangular glass slab, the emergent ray is:", opts:["Bent towards the normal compared with the incident ray","Parallel to the incident ray but shifted sideways","Along the same line as the incident ray","Bent away from the incident ray's direction"], ans:1, why:"The two faces are parallel, so the bending at the second face cancels the first; the ray is only displaced sideways."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the mean, row by row</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  td input{width:84px;text-align:center} input.good{border-color:var(--ok);background:var(--okbg)} input.bad{border-color:var(--bad);background:var(--badbg)}
+  .seg button{margin:0 6px 6px 0} .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the mean, row by row</h1>
+  <p class="goal" id="goal">Fill in the class marks, the products f x and the totals yourself, then divide to get the mean of grouped data by the direct method.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose data set" id="sets"></div>
+    <p class="note">Illustrative figures. Class mark x = (lower + upper) / 2. Then f x = f times x. Mean = (sum of f x) / (sum of f).</p>
+    <div class="tw"><table id="tb"></table></div>
+    <div class="row" style="margin-top:10px">
+      <label for="sf">Sum of f (n): </label><input id="sf" type="number" step="any" aria-label="Sum of f">
+      <label for="sfx">Sum of f x: </label><input id="sfx" type="number" step="any" aria-label="Sum of f x">
+      <label for="mn">Mean: </label><input id="mn" type="number" step="any" aria-label="Mean">
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="chk">Check my work</button><button id="hint">Show the next missing value</button><button id="rst">Reset</button></div>
+    <div class="box" id="msg" aria-live="polite">Fill the white boxes, then press Check my work.</div>
+    <div class="box" id="mis"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each f x box checks itself against the class mark you typed: fix the class mark first and the row becomes right.</li>
+      <li>The mean always lands between the smallest and largest class mark, and usually near the class with the biggest frequency.</li>
+      <li>The box at the bottom shows what happens if you wrongly use the lower limit instead of the class mark: the answer is too small by about half a class width.</li>
+      <li>The same classes give a different mean when the frequencies change, because heavier classes pull the mean towards their class mark.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var SETS=[
+ {name:"Text messages, 40 students",cls:[[0,10,4],[10,20,8],[20,30,14],[30,40,9],[40,50,5]]},
+ {name:"Electricity bills (Rs), 50 homes",cls:[[300,400,6],[400,500,11],[500,600,17],[600,700,10],[700,800,6]]},
+ {name:"Metro commute (minutes), 70 people",cls:[[10,20,5],[20,30,9],[30,40,16],[40,50,24],[50,60,12],[60,70,4]]}];
+var cur=0, xin=[], pin=[];
+function truth(){
+  var c=SETS[cur].cls, n=0, sfx=0, sfl=0;
+  c.forEach(function(r){n+=r[2];sfx+=r[2]*(r[0]+r[1])/2;sfl+=r[2]*r[0];});
+  return {n:n,sfx:sfx,mean:sfx/n,lowMean:sfl/n};
+}
+function build(){
+  var c=SETS[cur].cls, h='<thead><tr><th>Class</th><th>f</th><th>x (class mark)</th><th>f x</th></tr></thead><tbody>';
+  c.forEach(function(r,i){h+='<tr><td>'+r[0]+' - '+r[1]+'</td><td>'+r[2]+'</td><td><input type="number" step="any" data-k="x" data-i="'+i+'" aria-label="Class mark of '+r[0]+' to '+r[1]+'"></td><td><input type="number" step="any" data-k="p" data-i="'+i+'" aria-label="f times x for '+r[0]+' to '+r[1]+'"></td></tr>';});
+  $("tb").innerHTML=h+'</tbody>';
+  ["sf","sfx","mn"].forEach(function(id){$(id).value="";$(id).className="";});
+  $("msg").textContent="Fill the white boxes, then press Check my work.";
+  $("mis").textContent="";
+}
+function setc(el,ok){el.className=ok?"good":"bad";}
+function check(){
+  var c=SETS[cur].cls, t=truth(), bad=0, empty=0, ins=$("tb").querySelectorAll("input");
+  var xs=[];
+  Array.prototype.forEach.call(ins,function(el){
+    var i=+el.getAttribute("data-i"), k=el.getAttribute("data-k");
+    if(el.value===""){empty++;el.className="";return;}
+    var v=+el.value, x=(c[i][0]+c[i][1])/2, okv;
+    if(k==="x"){okv=Math.abs(v-x)<1e-9;xs[i]=v;}
+    else{okv=Math.abs(v-c[i][2]*x)<1e-9; }
+    if(!okv)bad++; setc(el,okv);
+  });
+  var tot=[["sf",t.n],["sfx",t.sfx],["mn",t.mean]];
+  tot.forEach(function(p){var el=$(p[0]);if(el.value===""){empty++;el.className="";return;}var ok=Math.abs(+el.value-p[1])<(p[0]==="mn"?0.006:1e-9);if(!ok)bad++;setc(el,ok);});
+  if(empty)$("msg").textContent=empty+" box(es) still empty. "+(bad?bad+" filled box(es) need a second look (red).":"So far everything you filled is right.");
+  else if(bad)$("msg").textContent=bad+" box(es) are wrong (red). Hint: x is the midpoint of the class; f x is f times that x; the mean divides the f x total by the f total.";
+  else $("msg").innerHTML='<span class="ok">All correct.</span> Mean = '+t.sfx+' / '+t.n+' = '+t.mean.toFixed(2)+'. It lies between the first class mark ('+(SETS[cur].cls[0][0]+SETS[cur].cls[0][1])/2+') and the last ('+(SETS[cur].cls[c.length-1][0]+SETS[cur].cls[c.length-1][1])/2+').';
+  $("mis").innerHTML="Common mistake check: using the lower limit instead of the class mark gives mean = "+t.lowMean.toFixed(2)+", which is "+(t.mean-t.lowMean).toFixed(2)+" too small. The correct mean is "+t.mean.toFixed(2)+".";
+}
+function hint(){
+  var c=SETS[cur].cls, ins=$("tb").querySelectorAll("input");
+  for(var j=0;j<ins.length;j++){var el=ins[j];if(el.value===""||el.className==="bad"){var i=+el.getAttribute("data-i"),x=(c[i][0]+c[i][1])/2;
+    el.value=el.getAttribute("data-k")==="x"?x:c[i][2]*x; el.className="good"; return;}}
+  var t=truth(); var seq=[["sf",t.n],["sfx",t.sfx],["mn",+t.mean.toFixed(2)]];
+  for(var k=0;k<3;k++){var e=$(seq[k][0]);if(e.value===""||e.className==="bad"){e.value=seq[k][1];e.className="good";return;}}
+}
+var sb=$("sets");
+SETS.forEach(function(s,i){var b=document.createElement("button");b.textContent=s.name;b.setAttribute("aria-pressed",String(i===0));b.onclick=function(){cur=i;Array.prototype.forEach.call(sb.children,function(q,j){q.setAttribute("aria-pressed",String(j===i));});build();};sb.appendChild(b);});
+$("chk").onclick=check; $("hint").onclick=hint; $("rst").onclick=build;
+build();
+quiz([
+ {q:"Which values are multiplied by the frequencies in the direct method?",opts:["Lower limits","Upper limits","Class marks","Class widths"],ans:2,why:"Every observation in a class is treated as if it equals the class mark, so f x uses the class mark x."},
+ {q:"For classes 0-10, 10-20, 20-30 with f = 2, 3, 5, what is the mean?",opts:["15","18","20","10"],ans:1,why:"Class marks 5, 15, 25 give f x = 10 + 45 + 125 = 180; n = 10; 180 / 10 = 18."},
+ {q:"A student gets mean 63 for a table whose classes run from 0-10 up to 40-50. What should they conclude?",opts:["It is fine","There is an error: the mean must lie between the class marks 5 and 45","The mean is always above the last class","The table needs inclusive classes"],ans:1,why:"The mean is a weighted average of the class marks, so it cannot be outside their range."}
+]);
+
+</script>
+</body>
+</html>

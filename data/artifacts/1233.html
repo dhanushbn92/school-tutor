@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the three lists</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;margin:3px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.good{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .chip.done{opacity:.7;cursor:default}
+  .bk{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bk h3{font-size:.85rem;margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .msg{font-size:.88rem;min-height:2.6em;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .bar{height:22px;border-radius:5px;background:var(--accent);transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the three lists</h1>
+  <p class="goal" id="goal">Place subjects in the Union, State or Concurrent List (or residuary) and learn who may legislate and which law wins.</p>
+  <div class="card">
+    <h2>Try it</h2>
+<div id="s"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each subject goes into the box whose body can legislate on it; the feedback tells you why.</li>
+      <li>Only one box says Union law prevails: the Concurrent List.</li>
+      <li>Computer software is in no list, yet it is not left without a lawmaker.</li>
+      <li>Wrong tries show a hint, so you can still learn from a mistake.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* click-to-sort engine: choose an item, then press the box it belongs to */
+function Sorter(cfg){
+  var host=$(cfg.host), sel=null, placed=0, tries=0;
+  host.innerHTML='<div class="msg" id="'+cfg.host+'msg" aria-live="polite">'+cfg.start+'</div><div style="margin:8px 0"><b class="tag">Items to sort (choose one, then press a box)</b><div id="'+cfg.host+'pool"></div></div><div class="grid3" id="'+cfg.host+'bks"></div><div class="row" style="margin-top:8px"><button id="'+cfg.host+'rs">Reset</button><span class="readout" id="'+cfg.host+'sc"></span></div>';
+  var pool=$(cfg.host+"pool"), bks=$(cfg.host+"bks"), msg=$(cfg.host+"msg"), items=[], bb={};
+  cfg.buckets.forEach(function(b){var d=document.createElement("div");d.className="bk";var h=document.createElement("button");h.className="chip";h.style.display="block";h.style.width="100%";h.style.textAlign="left";h.textContent=b.t;h.onclick=function(){drop(b.id);};var ls=document.createElement("div");d.appendChild(h);d.appendChild(ls);bks.appendChild(d);bb[b.id]=ls;});
+  function build(){
+    pool.innerHTML=""; items=[]; placed=0; tries=0; sel=null; Object.keys(bb).forEach(function(k){bb[k].innerHTML="";});
+    cfg.items.forEach(function(it,i){var b=document.createElement("button");b.className="chip";b.textContent=it.t;b.onclick=function(){choose(i);};pool.appendChild(b);items.push({b:b,it:it,done:false});});
+    $(cfg.host+"sc").textContent=""; msg.textContent=cfg.start;
+  }
+  function choose(i){ if(items[i].done) return; sel=i; items.forEach(function(x,k){x.b.classList.toggle("sel",k===i);}); msg.textContent="Where does “"+items[i].it.t+"” belong? Press one of the boxes."; }
+  function drop(bid){
+    if(sel===null){msg.textContent="First choose an item from the list above."; return;}
+    var x=items[sel]; tries++;
+    if(x.it.c===bid){ x.done=true; x.b.classList.remove("sel"); x.b.style.display="none"; var s=document.createElement("div"); s.style.cssText="font-size:.82rem;margin:3px 0"; s.textContent="✓ "+x.it.t; bb[bid].appendChild(s); placed++; msg.textContent="Correct. "+x.it.why; sel=null; }
+    else { msg.textContent="Not there. "+(x.it.no?x.it.no:"")+" Hint: "+x.it.why; x.b.classList.add("bad"); setTimeout(function(){x.b.classList.remove("bad");},700); }
+    $(cfg.host+"sc").textContent=placed+" of "+items.length+" sorted, "+tries+" tries"+(placed===items.length?" - all sorted!":"");
+  }
+  $(cfg.host+"rs").onclick=build; build();
+}
+
+Sorter({host:"s",start:"Choose a subject, then press the list it belongs to.",
+ buckets:[{id:"u",t:"Union List (only Parliament)"},{id:"s",t:"State List (State legislature)"},{id:"c",t:"Concurrent List (both; Union law prevails in a conflict)"},{id:"r",t:"Residuary (new subjects: Union legislates)"}],
+ items:[
+ {t:"Defence",c:"u",why:"A national subject needing one uniform policy: Union List."},
+ {t:"Foreign affairs",c:"u",why:"A subject of national importance: Union List."},
+ {t:"Banking",c:"u",why:"Union List: one uniform policy for the country."},
+ {t:"Currency",c:"u",why:"Union List: only Parliament makes laws on currency."},
+ {t:"Communications",c:"u",why:"Union List."},
+ {t:"Police",c:"s",why:"A subject of local or state importance: State List."},
+ {t:"Agriculture",c:"s",why:"State List."},
+ {t:"Irrigation",c:"s",why:"State List, so a village canal falls to the State (and in practice the local body)."},
+ {t:"Trade and commerce",c:"s",why:"Listed in the State List in this chapter."},
+ {t:"Education",c:"c",why:"Concurrent List: both Parliament and State legislatures may legislate."},
+ {t:"Forests",c:"c",why:"Concurrent List."},
+ {t:"Marriage",c:"c",why:"Concurrent List, so if laws conflict the Union law prevails."},
+ {t:"Trade unions",c:"c",why:"Concurrent List."},
+ {t:"Adoption and succession",c:"c",why:"Concurrent List."},
+ {t:"Computer software / internet governance",c:"r",why:"Unknown when the Constitution was framed, so residuary; the Union has the power to legislate."}
+ ]});
+
+quiz([{"q": "A State and Parliament pass conflicting laws on marriage. Which prevails?", "opts": ["The State law", "The Union law", "Whichever was passed first", "The one the court prefers each time"], "ans": 1, "why": "Marriage is on the Concurrent List, and on that list the Union law prevails in a conflict."}, {"q": "Who can make laws on a new technology that appears in none of the lists?", "opts": ["Only the State legislatures", "Nobody", "The Union (Parliament), under residuary powers", "The Supreme Court"], "ans": 2, "why": "Residuary subjects lie with the Union in India. This is opposite to the USA, where they lie with the states."}, {"q": "How can the three-list scheme be changed?", "opts": ["By Parliament alone with a simple majority", "By both Houses with a two-thirds majority and ratification by the legislatures of at least half of the States", "By the Prime Minister's order", "By any State on its own"], "ans": 1, "why": "The scheme is protected: Parliament cannot change it alone, and the judiciary decides disputes."}]);
+</script>
+</body>
+</html>

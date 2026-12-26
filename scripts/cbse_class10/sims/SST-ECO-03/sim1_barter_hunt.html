@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barter hunt versus money</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .hold{font-size:1.05rem;font-weight:700;padding:10px;border:2px dashed var(--accent);border-radius:12px;text-align:center;margin:8px 0}
+  .tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .tr button{text-align:left;font-weight:500;font-size:.82rem;min-height:64px}
+  .log{font-size:.85rem;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:8px}
+  .log p{margin:3px 0}
+  .win{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:10px;font-weight:700;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Barter hunt versus money</h1>
+  <p class="goal" id="goal">Try to swap shoes for wheat by barter, then with money, and feel the double coincidence of wants.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose how to trade"><button id="mB" aria-pressed="true">Barter (no money)</button><button id="mM" aria-pressed="false">With money</button></div>
+    <p style="margin:0;font-size:.88rem" id="goal2"></p>
+    <div class="hold" id="hold" aria-live="polite"></div>
+    <div class="tr" id="tr"></div>
+    <div class="row" style="margin-top:8px"><button id="sell" hidden>Sell shoes to any buyer for Rs 400</button><button id="reset">Start again</button></div>
+    <p style="margin:6px 0 0;font-size:.88rem">Attempts so far: <span class="readout" id="att">0</span></p>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="win" id="win" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In barter mode, most traders refuse: their wants do not match what you hold.</li>
+      <li>You must find a chain of swaps - the attempts counter climbs.</li>
+      <li>In money mode it takes two steps with any buyer and the grower.</li>
+      <li>The tailor example in the chapter is exactly this pattern: money is the extra step that makes trade easy.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var T=[
+ {n:"Wheat grower",has:"wheat",wants:"cloth"},
+ {n:"Potter",has:"pots",wants:"rice"},
+ {n:"Weaver",has:"cloth",wants:"shoes"},
+ {n:"Carpenter",has:"stools",wants:"pots"},
+ {n:"Oil presser",has:"oil",wants:"stools"}
+];
+var mode="B",hold,att,money,won;
+function log(t){var p=document.createElement("p");p.textContent=t;$("log").insertBefore(p,$("log").firstChild);}
+function reset(){
+  hold="shoes";att=0;money=0;won=false;$("log").innerHTML="";$("win").hidden=true;
+  $("goal2").textContent=mode==="B"?"You are a shoemaker with shoes. You need wheat. In barter, click a trader to offer what you hold. A trader agrees only if they want exactly what you hold.":"You are a shoemaker with shoes and Rs 0. Sell your shoes for money, then buy wheat from the wheat grower. Click a trader to buy from them.";
+  $("mB").setAttribute("aria-pressed",mode==="B");$("mM").setAttribute("aria-pressed",mode==="M");
+  $("sell").hidden=(mode!=="M");
+  render();
+}
+function render(){
+  $("hold").textContent=mode==="B"?"You hold: "+hold:"You hold: "+hold+"  |  Money: Rs "+money;
+  $("att").textContent=att;
+  var h="";
+  T.forEach(function(t,i){h+='<button data-i="'+i+'"'+(won?" disabled":"")+'><b>'+t.n+'</b><br>has '+t.has+(mode==="B"?", wants "+t.wants:", sells for Rs 400")+'</button>';});
+  $("tr").innerHTML=h;
+  document.querySelectorAll("#tr button").forEach(function(b){b.onclick=function(){click(+b.getAttribute("data-i"));};});
+}
+function finish(){
+  won=true;render();
+  var w=$("win");w.hidden=false;
+  w.textContent=mode==="B"?"You got wheat after "+att+" attempts. Each swap needed a double coincidence of wants.":"You got wheat in "+att+" steps: sell for money, then buy. Money was the medium of exchange, so no double coincidence was needed.";
+}
+function click(i){
+  var t=T[i];
+  if(mode==="B"){
+    att++;
+    if(t.wants===hold){log("Swap done: your "+hold+" for "+t.n+"'s "+t.has+".");hold=t.has;if(hold==="wheat"){finish();return;}}
+    else log(t.n+" wants "+t.wants+", not "+hold+". No double coincidence of wants - no trade.");
+    render();
+  }else{
+    if(money<400){att++;log("You have no money yet. Sell your shoes first.");render();return;}
+    att++;
+    if(t.has==="wheat"){money-=400;hold="wheat";log("You paid Rs 400 to the wheat grower and took the wheat.");finish();}
+    else{log("You could buy "+t.has+" with your money, but you want wheat. With money you may buy from anyone - choose the wheat grower.");render();}
+  }
+}
+$("sell").onclick=function(){
+  if(hold!=="shoes"){log("You no longer hold shoes.");return;}
+  att++;money=400;hold="no goods";log("You sold the shoes to a buyer for Rs 400. Anyone could buy - they did not need to offer wheat.");render();
+};
+$("mB").onclick=function(){mode="B";reset();};$("mM").onclick=function(){mode="M";reset();};$("reset").onclick=reset;
+reset();
+
+quiz([
+ {
+  "q": "A shoemaker wants wheat but the wheat grower wants cloth. What is missing for a barter trade?",
+  "opts": [
+   "A double coincidence of wants",
+   "A bank account",
+   "A cheque",
+   "Legal tender"
+  ],
+  "ans": 0,
+  "why": "Each side must want exactly what the other offers; that rare match is the double coincidence of wants."
+ },
+ {
+  "q": "How does money solve the problem of barter?",
+  "opts": [
+   "It forces traders to swap goods",
+   "It acts as an intermediate step, so you can sell to anyone and buy from anyone",
+   "It makes goods free",
+   "It removes prices"
+  ],
+  "ans": 1,
+  "why": "Money is a medium of exchange: sell for money to anybody, then spend it with anybody who sells what you need."
+ },
+ {
+  "q": "A tailor sells a shirt for Rs 400 and buys rice with the money. Which function of money is used?",
+  "opts": [
+   "Medium of exchange",
+   "Collateral",
+   "Credit",
+   "Interest"
+  ],
+  "ans": 0,
+  "why": "The money sits between the two sales as an intermediate step, which is what a medium of exchange does."
+ }
+]);
+</script>
+</body>
+</html>

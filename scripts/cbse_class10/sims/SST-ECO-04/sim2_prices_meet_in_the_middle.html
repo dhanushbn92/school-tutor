@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prices meet in the middle</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+table.pt{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+table.pt th,table.pt td{padding:6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.pt th:first-child,table.pt td:first-child{text-align:left}
+table.pt tr.sel{background:var(--okbg)}
+.note{font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Prices meet in the middle</h1>
+  <p class="goal" id="goal">Toggle trade on and off, and read how prices, choice and competition change for buyers and producers.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">All prices below are illustrative figures for equal-quality goods, in rupees (Rs). Only the torch prices before trade (Rs 200 and Rs 160) come from the chapter's example.</p>
+    <div class="seg" role="group" aria-label="Market state">
+      <button id="mClosed" aria-pressed="true">Before trade: markets separate</button>
+      <button id="mOpen" aria-pressed="false">After trade: markets open</button>
+    </div>
+    <div class="seg" role="group" aria-label="Whose view">
+      <button id="vBuy" aria-pressed="true">Buyer's view</button>
+      <button id="vProd" aria-pressed="false">Producer's view</button>
+    </div>
+    <svg id="chart" class="stage" viewBox="0 0 720 250" role="img" aria-label="Bar chart comparing the price of each good in India and in another country"></svg>
+    <table class="pt" id="tbl"></table>
+    <p id="detail" aria-live="polite"></p>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Switch between 'before' and 'after': the two bars of each good move towards each other and the gap shrinks.</li>
+      <li>The table computes the gap and how much of it trade closed; the Indian torch price falls once buyers can choose the foreign torch.</li>
+      <li>For the kurta the Indian price is lower, so opening trade lets the Indian producer reach buyers who pay more.</li>
+      <li>Flip between buyer's and producer's view: the same price change is a wider choice for one and tougher competition for the other.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var G=[
+ {n:"Torch",c:[200,160],o:[178,170]},
+ {n:"Toy",c:[450,380],o:[420,400]},
+ {n:"Cotton shirt",c:[800,650],o:[740,700]},
+ {n:"Hand-block kurta",c:[600,900],o:[680,800]}
+];
+var open_=false, buyer=true, sel=0;
+function draw(){
+  var s="", base=200, max=1000, bw=34;
+  s+="<line x1='20' y1='"+base+"' x2='700' y2='"+base+"' stroke='currentColor' opacity='.4'/>";
+  G.forEach(function(g,i){
+    var v=open_?g.o:g.c, gx=40+i*170;
+    var h1=v[0]/max*160, h2=v[1]/max*160;
+    s+="<rect x='"+gx+"' y='"+(base-h1)+"' width='"+bw+"' height='"+h1+"' fill='#2563eb' stroke='currentColor' stroke-width='"+(i===sel?3:0)+"'/>";
+    s+="<rect x='"+(gx+bw+6)+"' y='"+(base-h2)+"' width='"+bw+"' height='"+h2+"' fill='#d97706' stroke='currentColor' stroke-width='"+(i===sel?3:0)+"'/>";
+    s+="<text x='"+(gx+bw/2)+"' y='"+(base-h1-4)+"' text-anchor='middle' font-size='14' fill='currentColor'>"+v[0]+"</text>";
+    s+="<text x='"+(gx+bw+6+bw/2)+"' y='"+(base-h2-4)+"' text-anchor='middle' font-size='14' fill='currentColor'>"+v[1]+"</text>";
+    s+="<text x='"+(gx+bw+3)+"' y='222' text-anchor='middle' font-size='14' fill='currentColor'>"+g.n+"</text>";
+  });
+  s+="<rect x='20' y='4' width='14' height='14' fill='#2563eb'/><text x='40' y='16' font-size='14' fill='currentColor'>India market (left bar)</text>";
+  s+="<rect x='260' y='4' width='14' height='14' fill='#d97706'/><text x='280' y='16' font-size='14' fill='currentColor'>Other country market (right bar)</text>";
+  $("chart").innerHTML=s;
+  var t="<tr><th>Good</th><th>India</th><th>Other</th><th>Gap</th><th>Gap closed</th></tr>";
+  G.forEach(function(g,i){
+    var v=open_?g.o:g.c, gap=Math.abs(v[0]-v[1]), g0=Math.abs(g.c[0]-g.c[1]);
+    var cl=(open_&&g0>0)?Math.round((g0-gap)/g0*100)+"%":"-";
+    t+="<tr class='"+(i===sel?"sel":"")+"' tabindex='0' data-i='"+i+"' style='cursor:pointer'><td>"+g.n+(i===sel?" (selected)":"")+"</td><td>"+v[0]+"</td><td>"+v[1]+"</td><td>"+gap+"</td><td>"+cl+"</td></tr>";
+  });
+  $("tbl").innerHTML=t;
+  Array.prototype.forEach.call($("tbl").querySelectorAll("tr[data-i]"),function(r){
+    r.onclick=function(){sel=+r.getAttribute("data-i");draw();};
+    r.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();sel=+r.getAttribute("data-i");draw();}};
+  });
+  var g=G[sel], v=open_?g.o:g.c, cheaperIn=v[0]<v[1], txt="";
+  if(!open_){
+    txt="<b>"+g.n+":</b> with markets separate, the same good costs Rs "+v[0]+" in India and Rs "+v[1]+" in the other country. Buyers can only choose from local makers, and makers compete only with their neighbours.";
+  }else if(buyer){
+    txt="<b>"+g.n+":</b> imports widen buyers' choice in India. "+(cheaperIn?"Here the Indian price (Rs "+v[0]+") is lower, so buyers abroad also gain a choice.":"Indian buyers can now pick the lower-priced foreign good, so the Indian price (Rs "+v[0]+") moved down towards the other price.");
+  }else{
+    txt="<b>"+g.n+":</b> "+(cheaperIn?"the Indian producer can now sell abroad where the price is higher, and must keep quality and cost competitive.":"the Indian producer must match the price and quality of the best producers in the world, not only the neighbours, or lose buyers.");
+  }
+  $("detail").innerHTML=txt;
+  $("mClosed").setAttribute("aria-pressed",String(!open_)); $("mOpen").setAttribute("aria-pressed",String(open_));
+  $("vBuy").setAttribute("aria-pressed",String(buyer)); $("vProd").setAttribute("aria-pressed",String(!buyer));
+}
+$("mClosed").onclick=function(){open_=false;draw();};
+$("mOpen").onclick=function(){open_=true;draw();};
+$("vBuy").onclick=function(){buyer=true;draw();};
+$("vProd").onclick=function(){buyer=false;draw();};
+draw();
+
+quiz([
+ {q:"What happens to the prices of the same good in two countries once they trade freely?", opts:["The gap widens","The prices tend to move closer","Both prices become zero","Nothing changes"], ans:1, why:"Trade and competition tend to bring the prices of the same good in two countries closer."},
+ {q:"The Indian torch costs Rs 200 and a similar foreign torch Rs 160. After imports are allowed, what must the Indian maker do to keep buyers?", opts:["Raise the price","Lower the price or improve quality","Stop selling at home","Ask buyers to pay more"], ans:1, why:"Buyers now have a choice, so the maker must match price and quality."},
+ {q:"Which is a direct effect of foreign trade on a household buyer?", opts:["Fewer goods in shops","A wider choice in quality and price","A fixed price for all goods","No change in competition"], ans:1, why:"Imports widen the choice of goods beyond what is produced at home."}
+]);
+</script>
+</body>
+</html>

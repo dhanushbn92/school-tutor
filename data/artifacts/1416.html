@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare the three pieces</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Compare the three pieces</h1>
+<p class="goal" id="goal">Switch pieces and lenses to compare how fear, help, danger and style differ across the two stories and the poem.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Tick the pieces to compare and choose a lens. Read the pattern, then build a comparative sentence.</p>
+<div class="row" role="group" aria-label="Pieces to compare">
+<label><input type="checkbox" id="p0" checked> His First Flight</label>
+<label><input type="checkbox" id="p1" checked> The Black Aeroplane</label>
+<label><input type="checkbox" id="p2" checked> How to Tell Wild Animals</label></div>
+<div class="row" style="margin-top:8px"><label for="lens">Lens:</label><select id="lens" aria-label="Choose a comparison lens" style="min-height:40px"></select></div>
+<div id="tbl" style="overflow-x:auto;margin-top:8px"></div>
+<p class="goal">Bars below show how real the danger is in each piece (0 imagined to 3 real). Illustrative reading, not from the text.</p>
+<div id="bars"></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Changing the lens changes every row at once.</li><li>The danger bars show imagined versus real danger (illustrative).</li><li>Tick two pieces to get a ready comparative sentence to adapt.</li><li>Flight stands for growing up in one story and for testing character in the other.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var P=["His First Flight","The Black Aeroplane","How to Tell Wild Animals"];
+var L=[
+{n:"How fear is handled",v:["Overcome by hunger and parental pressure","Overcome by calm and a mysterious guide","Handled by laughter"],c:"Each piece shows a different way to face fear"},
+{n:"Help from outside",v:["Visible, loving parents with a deliberate plan","An unexplained black aeroplane that no one else saw","None; the advice cannot help anyone"],c:"One rescue can be fully understood, the other cannot, and the poem offers no real help"},
+{n:"Real or imagined danger",v:["Mostly imagined; the air holds him up","Real, and partly brought on by his own lapse","Real danger treated as a joke"],c:"The gull's danger is imagined, the pilot's is real, and the poem plays with danger"},
+{n:"Role of flight",v:["Growing up: dependence to independence","A test of skill and character","Not about flight; about recognising animals"],c:"Flight stands for freedom and growing up in the stories"},
+{n:"Narration and style",v:["Third person, personified birds, gradual emotional description","First person, suspense, open ending","Rhyme, irony, exaggeration"],c:"The craft of each piece fits its purpose"}];
+var DANGER=[1,3,2];
+var sel=$("lens");L.forEach(function(l,i){var o=document.createElement("option");o.value=i;o.textContent=l.n;sel.appendChild(o);});
+function on(){return [0,1,2].filter(function(i){return $("p"+i).checked;});}
+function draw(){
+ var l=L[+sel.value],ps=on(),t=$("tbl");t.textContent="";
+ if(ps.length===0){$("msg").textContent="Tick at least one piece.";}
+ var tb=document.createElement("table");tb.style.cssText="border-collapse:collapse;width:100%";
+ ps.forEach(function(i){var tr=document.createElement("tr");var a=document.createElement("th");a.textContent=P[i];a.style.cssText="text-align:left;padding:6px;border:1px solid var(--line);width:35%";var b=document.createElement("td");b.textContent=l.v[i];b.style.cssText="padding:6px;border:1px solid var(--line)";tr.appendChild(a);tr.appendChild(b);tb.appendChild(tr);});
+ t.appendChild(tb);
+ var bs=$("bars");bs.textContent="";
+ ps.forEach(function(i){var d=document.createElement("div");d.innerHTML="";var lab=document.createElement("label");lab.textContent=P[i]+": "+DANGER[i]+" of 3";var bar=document.createElement("div");bar.className="bar";var f=document.createElement("i");f.style.width=(DANGER[i]/3*100)+"%";bar.appendChild(f);d.appendChild(lab);d.appendChild(bar);bs.appendChild(d);});
+ if(ps.length>=2){$("msg").textContent="Pattern for '"+l.n+"': "+l.c+". Sentence: In "+P[ps[0]]+" it is '"+l.v[ps[0]].toLowerCase()+"', whereas in "+P[ps[1]]+" it is '"+l.v[ps[1]].toLowerCase()+"'.";}
+ else if(ps.length===1)$("msg").textContent="Tick a second piece to compare.";
+}
+sel.onchange=draw;[0,1,2].forEach(function(i){$("p"+i).onchange=draw;});draw();
+quiz([{"q": "Which pair differs most in whether the danger is real or imagined?", "opts": ["His First Flight and The Black Aeroplane: the gull's danger is mostly imagined, the pilot's is real", "Both are equally real", "Both are only imagined", "The poem has no danger at all"], "ans": 0, "why": "The air will hold the gull, but the pilot's storm, failing instruments and fuel are real."}, {"q": "How does the help from outside differ in the two stories?", "opts": ["The parents are visible and deliberate; the black aeroplane is unexplained", "Both helpers are never seen", "Both helpers are fully explained", "There is no help in either story"], "ans": 0, "why": "One rescue we fully understand and the other we cannot explain."}, {"q": "Which pairing of piece and narrative style is right?", "opts": ["His First Flight: third person; The Black Aeroplane: first person", "His First Flight: first person; The Black Aeroplane: third person", "Both are first person", "Both are third person"], "ans": 0, "why": "O'Flaherty narrates from outside; Forsyth's pilot tells it himself with suspense."}]);
+</script>
+</body>
+</html>

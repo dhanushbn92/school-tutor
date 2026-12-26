@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classify the industries</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .axis{margin:10px 0}.axis .lab{font-size:.85rem;font-weight:700;margin-bottom:4px}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  .btns button.right{background:var(--okbg);border-color:var(--ok)}
+  .btns button.wrong{background:var(--badbg);border-color:var(--bad)}
+  .cardname{font-size:1.05rem;font-weight:700}.sub{color:var(--muted);font-size:.88rem}
+  .why{font-size:.85rem;margin-top:4px;min-height:1.2em}
+  .why.ok{color:var(--ok)}.why.no{color:var(--bad)}
+  .tw{overflow-x:auto}
+  table.sum{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px}
+  table.sum td,table.sum th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .prog{font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Classify the industries</h1>
+  <p class="goal" id="goal">Sort each industry by raw material, role, capital, ownership and weight, and see how one industry fits several classes.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="prog" id="prog" aria-live="polite"></p>
+    <div id="cardbox"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="next" class="primary" disabled>Next industry</button>
+      <button id="reset">Start again</button>
+    </div>
+    <div class="tw"><table class="sum" id="sum" aria-label="Industries classified so far"><thead><tr><th>Industry</th><th>Raw material</th><th>Role</th><th>Capital</th><th>Ownership</th><th>Weight</th></tr></thead><tbody></tbody></table></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each card is placed in more than one class: the summary table at the bottom grows row by row.</li>
+      <li>A cooperative sector industry is owned by the people who supply the raw material or do the work.</li>
+      <li>Steel is 'basic' because other industries use its output; fans and toothpaste are 'consumer' goods.</li>
+      <li>Heavy and light depend on the weight of the raw material and the finished product.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var AX={
+ raw:{label:"By source of raw material",opts:["Agro-based","Mineral-based"]},
+ role:{label:"By main role",opts:["Basic (key) industry","Consumer industry"]},
+ cap:{label:"By capital investment",opts:["Small-scale","Large-scale"]},
+ own:{label:"By ownership",opts:["Public sector","Private sector","Joint sector","Cooperative sector"]},
+ wt:{label:"By weight of material and product",opts:["Heavy industry","Light industry"]}
+};
+var COLS=["raw","role","cap","own","wt"];
+var CARDS=[
+ {n:"Bhilai Steel Plant (run by SAIL)",d:"Government-owned plant making steel from iron ore, coking coal and limestone.",a:{raw:1,role:0,own:0,wt:0},
+  w:{raw:"Its raw material is iron ore, a mineral.",role:"Machines, tools and rails are made from steel, so other industries depend on it: basic.",own:"SAIL is a government company: public sector.",wt:"Ore, coal and steel are bulky and heavy."}},
+ {n:"Tata Steel, Jamshedpur",d:"Started in 1907 at Sakchi by a private company.",a:{raw:1,own:1,cap:1},
+  w:{raw:"It works iron ore, so it is mineral-based.",own:"It is owned by a company, not the government: private sector.",cap:"A steel plant needs huge capital and advanced technology: large-scale."}},
+ {n:"Sugar mill run by a cane farmers' society, Maharashtra",d:"Members grow the cane and own the mill together.",a:{raw:0,role:1,own:3},
+  w:{raw:"Sugarcane is a plant product: agro-based.",role:"Sugar is used directly by consumers, so it is a consumer industry.",own:"Producers who supply the raw material own the mill and share profit: cooperative sector."}},
+ {n:"Bajaj Auto Limited",d:"Makes motorcycles, scooters and three-wheelers.",a:{own:1,cap:1},
+  w:{own:"Owned by a company: private sector.",cap:"Automobile plants need large capital and technology: large-scale."}},
+ {n:"Village handloom weaving unit",d:"A few looms, cotton yarn, hand-operated.",a:{raw:0,cap:0},
+  w:{raw:"Cotton comes from plants: agro-based.",cap:"Handloom units need little capital and technology: small-scale."}},
+ {n:"Oil India Limited (OIL)",d:"Run together by the state and private owners.",a:{own:2},
+  w:{own:"Joint sector means the state and private owners run it together."}},
+ {n:"Aluminium smelting plant (for example NALCO at Angul)",d:"Turns bauxite-based material into metal using huge amounts of electricity.",a:{raw:1,role:0},
+  w:{raw:"Bauxite is a mineral ore: mineral-based.",role:"Aluminium goes to other industries (aircraft, utensils, wires): basic industry."}},
+ {n:"Factory making electric fans",d:"Small motors, blades and wires are assembled.",a:{role:1,wt:1},
+  w:{role:"Fans are used directly by households: consumer industry.",wt:"Electrical goods use light raw material and give light products: light industry."}},
+ {n:"Coir industry in Kerala run by workers' societies",d:"Workers pool resources and share the profit.",a:{own:3},
+  w:{own:"Owned and run by workers who share profit: cooperative sector."}},
+ {n:"Toothpaste factory",d:"Packs a product that people buy for daily use.",a:{role:1},
+  w:{role:"The product goes straight to consumers: consumer industry."}}
+];
+var idx=0,answered={},score=0,total=0;
+function start(){idx=0;score=0;total=0;$("sum").querySelector("tbody").innerHTML="";show();}
+function prog(){$("prog").textContent="Industry "+(idx+1)+" of "+CARDS.length+" - score "+score+" of "+total+" so far";}
+function show(){
+  var c=CARDS[idx]; answered={}; $("next").disabled=true; prog();
+  var box=$("cardbox"); box.innerHTML="";
+  var h=document.createElement("div"); h.innerHTML='<div class="cardname"></div><div class="sub"></div>';
+  h.children[0].textContent=c.n; h.children[1].textContent=c.d; box.appendChild(h);
+  var keys=Object.keys(c.a);
+  keys.forEach(function(k){
+    var ax=document.createElement("div"); ax.className="axis";
+    ax.innerHTML='<div class="lab"></div><div class="btns" role="group"></div><div class="why" aria-live="polite"></div>';
+    ax.children[0].textContent=AX[k].label; ax.children[1].setAttribute("aria-label",AX[k].label);
+    AX[k].opts.forEach(function(o,i){
+      var b=document.createElement("button"); b.textContent=o;
+      b.onclick=function(){
+        if(answered[k]!==undefined) return; answered[k]=i; total++;
+        var why=ax.children[2];
+        if(i===c.a[k]){b.classList.add("right");score++;why.className="why ok";why.textContent="Correct: "+(c.w[k]||"");}
+        else{b.classList.add("wrong");ax.children[1].children[c.a[k]].classList.add("right");why.className="why no";why.textContent="Not quite. The answer is "+AX[k].opts[c.a[k]]+". "+(c.w[k]||"");}
+        if(Object.keys(answered).length===keys.length) finish(c);
+      };
+      ax.children[1].appendChild(b);
+    });
+    box.appendChild(ax);
+  });
+}
+function finish(c){
+  var tr=document.createElement("tr"), td=document.createElement("td"); td.textContent=c.n; tr.appendChild(td);
+  COLS.forEach(function(k){var t=document.createElement("td"); t.textContent=(c.a[k]!==undefined)?AX[k].opts[c.a[k]]:"-"; tr.appendChild(t);});
+  $("sum").querySelector("tbody").appendChild(tr);
+  prog();
+  if(idx<CARDS.length-1){$("next").disabled=false;}
+  else{$("prog").textContent="All done. Final score "+score+" of "+total+". Notice how one industry sits in several classes at once.";}
+}
+$("next").onclick=function(){if(idx<CARDS.length-1){idx++;show();}};
+$("reset").onclick=start;
+start();
+
+quiz([
+ {
+  "q": "Which is NOT one of the reasons the chapter gives for manufacturing being the backbone of development?",
+  "opts": [
+   "It creates jobs beyond farming",
+   "It earns foreign exchange through exports",
+   "It adds value to raw material",
+   "It makes farming unnecessary"
+  ],
+  "ans": 3,
+  "why": "Industry and agriculture move hand in hand: factories buy crops and supply tractors, pumps and fertilisers."
+ },
+ {
+  "q": "A steel plant run by the government is best described as:",
+  "opts": [
+   "agro-based, consumer, cooperative",
+   "mineral-based, basic, heavy, public sector",
+   "mineral-based, consumer, light, private",
+   "agro-based, basic, small-scale"
+  ],
+  "ans": 1,
+  "why": "Steel uses ore (mineral), supplies other industries (basic), is bulky (heavy) and a government plant is public sector."
+ },
+ {
+  "q": "Why is a country not likely to grow rich on primary activity alone?",
+  "opts": [
+   "Raw cotton or ore sells for much less than the cloth or machines made from it",
+   "Farmers do not work hard",
+   "Mining is banned",
+   "Primary goods cannot be exported"
+  ],
+  "ans": 0,
+  "why": "Processing adds value, so manufacturing earns far more from the same resource."
+ }
+]);
+</script>
+</body>
+</html>

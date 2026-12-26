@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>नमाज़ से मंदिर तक का दिन</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;min-width:26px;text-align:center;border-radius:99px;padding:0 8px;font-size:.78rem;font-weight:700;background:var(--accent);color:var(--accent-ink);margin-right:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .stack{display:grid;gap:6px}
+  .stack button{text-align:left;font-weight:500}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button.done{background:var(--okbg);border-color:var(--ok)}
+  button.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .tag{font-size:.78rem;color:var(--muted)}
+.cap{min-height:5.2em}</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">नमाज़ से मंदिर तक का दिन</h1>
+<p class="goal" id="goal">मुहर्रम, नमाज़, मंदिर की शहनाई और गंगा के प्रसंगों को एक-एक पड़ाव पर चलाकर गंगा-जमुनी तहज़ीब को समझिए।</p>
+<div class="card"><h2>करके देखिए</h2>
+<svg class="stage" viewBox="0 0 720 200" role="img" aria-label="सात पड़ावों वाली रेखा जिस पर चुना हुआ पड़ाव बड़ा दिखता है" id="svg"></svg>
+<div class="card cap" style="margin:8px 0"><b id="ct"></b><div id="cd" aria-live="polite"></div></div>
+<div class="row"><button id="bk">◀ पीछे</button><button id="nx" class="primary">आगे ▶</button><button id="pl">चलाइए</button><button id="rs">फिर से</button><span class="readout" id="sn"></span></div>
+<p class="tag">नीला = मुस्लिम परंपरा का प्रसंग, केसरिया = हिंदू परंपरा का प्रसंग, हरा = दोनों का मेल। हर पड़ाव पर रंग का नाम भी लिखा है।</p>
+</div>
+<div class="card"><h2>ध्यान दीजिए</h2><ul class="notice"><li>चुना हुआ पड़ाव रेखा पर बड़ा होकर ★ के साथ दिखता है; नीले और केसरिया पड़ाव बारी-बारी आते हैं, पर रेखा एक ही है।</li><li>मुहर्रम में खाँ साहब रोते हुए पैदल चलते हैं, और उसी जीवन में मंदिर में श्रद्धा से बजाते हैं: दोनों सच्चे हैं।</li><li>'वहाँ गंगा कहाँ से लाओगे' वाला पड़ाव हरा है, क्योंकि वहाँ गंगा और अपनी जड़ों का प्रेम साफ़ दिखता है।</li><li>लेखक का संदेश: सद्भाव उपदेश से नहीं, ऐसे जीवन-व्यवहार से बनता है।</li></ul></div>
+<div class="card"><h2>खुद को परखिए</h2><div id="quiz"></div><p class="fb" id="score" aria-live="polite"></p></div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* Check yourself quiz */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var S=[
+ {c:"#2563eb",k:"नीला",t:"पाँचों वक़्त की नमाज़",d:"खाँ साहब पक्के मुसलमान थे और पाँचों वक़्त नमाज़ पढ़ते थे।"},
+ {c:"#d97706",k:"केसरिया",t:"बालाजी मंदिर में शहनाई",d:"काशी के बालाजी मंदिर में वे श्रद्धा से शहनाई बजाते और रियाज़ करते थे।"},
+ {c:"#2563eb",k:"नीला",t:"मुहर्रम का शोक",d:"मुहर्रम के दिनों में वे शोक में डूब जाते; उनके परिवार में शहनाई नहीं बजती थी।"},
+ {c:"#2563eb",k:"नीला",t:"आठवीं तारीख़ का पैदल सफ़र",d:"आठवीं को वे खड़े होकर शहनाई बजाते और दालमंडी से फ़ातमान तक आठ किलोमीटर रोते हुए पैदल जाते थे।"},
+ {c:"#d97706",k:"केसरिया",t:"बाबा विश्वनाथ के प्रति आस्था",d:"विश्वनाथ मंदिर में उनकी शहनाई बजती थी और बाबा विश्वनाथ में उनकी गहरी आस्था थी।"},
+ {c:"#d97706",k:"केसरिया",t:"गंगा को माँ मानना",d:"वे गंगा को माँ मानते थे; घाट उनकी साधना की जगह रहा।"},
+ {c:"#16803c",k:"हरा (मेल)",t:"‘वहाँ गंगा कहाँ से लाओगे’",d:"अमेरिका में बसने के प्रस्ताव पर यही उत्तर था। काशी, गंगा और साझा संस्कृति को छोड़ना उन्हें मंज़ूर नहीं था।"}
+];
+var i=0, tm=null;
+function draw(){
+  var h='<line x1="40" y1="100" x2="680" y2="100" stroke="#8a97a8" stroke-width="4"/>';
+  S.forEach(function(p,k){
+    var x=40+k*106.7;
+    h+='<circle cx="'+x+'" cy="100" r="'+(k===i?17:11)+'" fill="'+p.c+'" stroke="'+(k===i?'#14202e':'#fff')+'" stroke-width="3"/>';
+    h+='<text x="'+x+'" y="'+(k%2?150:62)+'" text-anchor="middle" font-size="16" fill="currentColor">'+(k+1)+'. '+p.k+'</text>';
+  });
+  h+='<text x="'+(40+i*106.7)+'" y="106" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">★</text>';
+  $("svg").innerHTML=h;
+  $("ct").textContent=(i+1)+". "+S[i].t+"  ["+S[i].k+"]"; $("cd").textContent=S[i].d; $("sn").textContent="पड़ाव "+(i+1)+" / "+S.length;
+  $("bk").disabled=i===0; $("nx").disabled=i===S.length-1;
+}
+function stop(){if(tm){clearInterval(tm);tm=null;} $("pl").textContent="चलाइए";}
+$("nx").onclick=function(){if(i<S.length-1){i++;draw();}};
+$("bk").onclick=function(){if(i>0){i--;draw();}};
+$("rs").onclick=function(){stop();i=0;draw();};
+$("pl").onclick=function(){
+  if(tm){stop();return;}
+  if(i>=S.length-1)i=0;
+  draw(); $("pl").textContent="रोकिए";
+  tm=setInterval(function(){if(i<S.length-1){i++;draw();}else stop();},2800);
+};
+draw();
+
+quiz([{"q": "मुहर्रम की आठवीं तारीख़ को खाँ साहब क्या करते थे?", "opts": ["मंदिर में रियाज़", "दालमंडी से फ़ातमान तक आठ किलोमीटर रोते हुए पैदल जाते", "अमेरिका की यात्रा", "कचौड़ी की दुकान चलाते"], "ans": 1, "why": "वे खड़े होकर शहनाई बजाते और रोते हुए पैदल जाते थे; यह उनका शोक था।"}, {"q": "'गंगा-जमुनी तहज़ीब' से क्या आशय है?", "opts": ["केवल दो नदियों का नाम", "हिंदू और मुसलमान परंपराओं की साझा, मिली-जुली संस्कृति", "एक वाद्य का नाम", "काशी की सड़कें"], "ans": 1, "why": "गंगा और जमुना की धाराओं की तरह दोनों परंपराएँ काशी में साथ बहती रहीं।"}, {"q": "इस पाठ का सद्भाव-संदेश किस रूप में आता है?", "opts": ["लंबे उपदेश में", "जीवन-व्यवहार के उदाहरणों में, जैसे नमाज़ भी और मंदिर में शहनाई भी", "भाषणों में", "कानूनों में"], "ans": 1, "why": "लेखक चाहते हैं कि हम समझें: सद्भाव उपदेश से नहीं, जीवन-व्यवहार से बनता है।"}]);
+</script>
+</body>
+</html>

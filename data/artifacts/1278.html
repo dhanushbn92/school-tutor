@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hands or machines? You decide</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.log1{padding:4px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Hands or machines? You decide</h1>
+  <p class="goal" id="goal">Play a Victorian employer and decide when to hire hand workers and when to buy machines.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" id="prog"></p>
+<div class="card" style="margin:0"><div id="scn" style="font-weight:600"></div><div id="ch" class="opts"></div><div id="res" class="fb" aria-live="polite"></div></div>
+<div class="row" style="margin-top:10px"><button id="nxt" class="primary" type="button" disabled>Next situation</button><button id="rst" type="button">Start again</button><span class="readout" id="sc"></span></div>
+<div id="log" style="font-size:.85rem;margin-top:8px"></div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only the mass-market order clearly favours machines; most other situations favour hand workers.</li>
+      <li>Each answer shows the reason from the chapter, not just right or wrong.</li>
+      <li>Seasonal work (Christmas printing, winter gas works) makes short hiring sound business.</li>
+      <li>Cheap labour lowers the gain from a costly machine.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var S=[
+ {s:"You run a London printing shop. The weeks before Christmas bring a flood of orders. Printers and bookbinders need extra hands, but only for a few weeks. What do you do?",
+  o:[["Buy a costly machine to do the extra work","It would stand idle for most of the year and still cost money to keep and repair. Casual hand workers are cheap and plentiful.",0],
+     ["Take on hand workers for a few weeks and let them go afterwards","Seasonal demand made it sound business to hire cheap hands for a short time.",1],
+     ["Refuse the orders","You lose business. Hands were easy to find, so there was no need to refuse.",0]]},
+ {s:"You manage a gas works. In winter you need extra men; in summer far fewer. How do you plan your labour?",
+  o:[["Hire extra men in winter, release them after","Gas works and breweries needed extra men in winter, and cheap labour made seasonal hiring sensible.",1],
+     ["Keep the full winter workforce all year","You would pay wages for idle men for months.",0],
+     ["Replace all men with costly machines","Machines would be costly and idle in the slack season; labour was cheap.",0]]},
+ {s:"Poor villagers and the unemployed are streaming into the city looking for jobs, and wages are low. A supplier offers a costly labour-saving machine for ordinary work. Do you buy?",
+  o:[["Yes, any machine is better than workers","With labour cheap, a costly machine saves little. Employers gained little from buying them.",0],
+     ["No, keep hiring cheap labour for now","When labour is cheap, an employer gains little by buying machines that save labour.",1],
+     ["Raise wages to attract even more workers","There is no shortage of workers, so this only raises your costs.",0]]},
+ {s:"A big order arrives: very large numbers of identical, plain items for the colonies and the mass market. What suits you best?",
+  o:[["Machines, which are good at making large numbers of identical items","Machine-made goods were largely sold to the colonies and the masses.",1],
+     ["Only skilled hand craftsmen","Slow and costly for plain, identical goods in large numbers.",0],
+     ["Decline the order","You lose a large market for no reason.",0]]},
+ {s:"Wealthy Victorian customers, the aristocracy and prosperous middle class, want complex, individually finished designs as a sign of taste and status. How do you make them?",
+  o:[["With skilled hand workers","Complex designs needed human skill, and the upper classes treated handmade articles as marks of status.",1],
+     ["With machines to cut costs","Machines were less suited to complex designs, and machine-made goods did not carry the same status.",0],
+     ["Sell them the cheap mass-market goods","They prized handmade, carefully finished articles, so they would not buy these.",0]]}];
+var i=0, score=0, answered=false, host=$("ch");
+function show(){
+  answered=false; $("prog").textContent="Situation "+(i+1)+" of "+S.length;
+  $("scn").textContent=S[i].s; $("res").textContent=""; $("res").className="fb"; $("nxt").disabled=true;
+  $("nxt").textContent=(i===S.length-1)?"See result":"Next situation";
+  host.innerHTML="";
+  S[i].o.forEach(function(o){
+    var b=document.createElement("button"); b.className="opt"; b.type="button"; b.textContent=o[0];
+    b.onclick=function(){
+      if(answered) return; answered=true;
+      var ok=o[2]===1; if(ok) score++;
+      b.classList.add(ok?"right":"wrong");
+      $("res").className="fb "+(ok?"ok":"no"); $("res").textContent=(ok?"Sound choice. ":"Poor choice. ")+o[1];
+      var d=document.createElement("div"); d.className="log1"; d.textContent=(i+1)+". "+(ok?"Sound":"Poor")+": "+o[0];
+      $("log").appendChild(d);
+      $("sc").textContent="Sound choices: "+score+" of "+(i+1);
+      $("nxt").disabled=false;
+    };
+    host.appendChild(b);
+  });
+}
+$("nxt").onclick=function(){
+  if(i<S.length-1){i++;show();}
+  else{
+    $("prog").textContent="Finished";
+    $("scn").textContent="You made "+score+" sound choices out of "+S.length+". In Victorian Britain, cheap labour, seasonal demand and a taste for handmade goods kept hand work alive beside machines.";
+    host.innerHTML=""; $("res").textContent=""; $("nxt").disabled=true;
+  }
+};
+$("rst").onclick=function(){i=0;score=0;$("log").innerHTML="";$("sc").textContent="";show();};
+show();
+
+quiz([
+ {
+  "q": "Newcomen made the first working steam engine in 1712. When did James Watt patent his improved version?",
+  "opts": [
+   "1712",
+   "1781",
+   "1854",
+   "1912"
+  ],
+  "ans": 1,
+  "why": "Watt patented the improved design in 1781; his partner Matthew Boulton produced it. Even so, steam spread widely in industry only late in the nineteenth century."
+ },
+ {
+  "q": "Why did steam power spread slowly in Britain?",
+  "opts": [
+   "Nobody wanted cloth",
+   "Early engines were costly and manufacturers were cautious about investing",
+   "The government banned engines",
+   "Engines could not be built before 1900"
+  ],
+  "ans": 1,
+  "why": "Costly early engines made manufacturers cautious, and cheap labour made machines less attractive."
+ },
+ {
+  "q": "Why did hand labour stay important in Victorian Britain?",
+  "opts": [
+   "Workers were scarce, so wages were high",
+   "Cheap labour, seasonal demand, and the status of handmade goods made hand workers a sound choice",
+   "Machines were not invented yet",
+   "Hand workers always worked faster than machines"
+  ],
+  "ans": 1,
+  "why": "Plentiful workers kept wages low, seasonal trades needed temporary hands, and the upper classes valued handmade articles."
+ }
+]);
+</script>
+</body>
+</html>

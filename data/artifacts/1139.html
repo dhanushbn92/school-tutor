@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ports and waterways map</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .mapwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+  @media (max-width:640px){.mapwrap{grid-template-columns:1fr}}
+  svg.map{width:100%;max-width:560px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+  .land{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+  .soil{fill:var(--warn);opacity:.15}
+  .mk{cursor:pointer}.mk:focus-visible{outline:none}.mk:focus-visible .sh,.mk:hover .sh{stroke:var(--ink);stroke-width:3}
+  .sh{stroke:var(--card);stroke-width:1.5}
+  .cot{fill:#2563eb}.jut{fill:#b45309}.sug{fill:#16803c}
+  .lb{font-size:10px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+  .mk.sel .sh{stroke:var(--ink);stroke-width:3.5}
+  .mk.ok .sh{stroke:var(--ok);stroke-width:4}.mk.no .sh{stroke:var(--bad);stroke-width:4}
+  .info{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:.88rem;min-height:140px}
+  .info h3{margin:0 0 4px;font-size:.95rem}
+  .modes button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .lyr{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--ink);min-height:40px}
+  .lyr input{width:20px;height:20px}
+  .small{font-size:.8rem;color:var(--muted)}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+
+  .wy{fill:none;stroke:var(--accent);stroke-width:4}
+  .pt .sh{fill:var(--ink)}
+  .pt .sh.hv{fill:var(--warn)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Ports and waterways map</h1>
+  <p class="goal" id="goal">Explore India's major sea ports and National Waterways on a schematic map, read what each is known for, then find them in a challenge.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row modes" role="group" aria-label="Mode">
+      <button id="mExp" class="on" aria-pressed="true">Explore</button>
+      <button id="mCh" aria-pressed="false">Challenge: find the port</button>
+    </div>
+    <div class="row" role="group" aria-label="Map layers" style="margin-top:6px">
+      <label class="lyr"><input type="checkbox" id="lPort" checked> Major sea ports (circles)</label>
+      <label class="lyr"><input type="checkbox" id="lWay" checked> National Waterways (blue lines, squares)</label>
+    </div>
+    <div class="mapwrap" style="margin-top:8px">
+      <div>
+        <svg class="map" id="map" viewBox="0 0 380 380" role="group" aria-label="Schematic map of India with ports and national waterways"></svg>
+        <div class="small">Schematic, not to scale. Positions and routes are approximate.</div>
+      </div>
+      <div class="info" id="info" aria-live="polite"><h3>Click a marker</h3><div>Click a port or waterway marker (or press Enter on it) to read what it is known for.</div></div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Ports sit on both coasts; Mumbai, JNPT and Kandla cluster on the west, Kolkata and Haldia on the Hugli in the east.</li>
+      <li>Pairs exist to relieve a busy port: Kandla and JNPT for Mumbai, Haldia for Kolkata.</li>
+      <li>Iron ore leaves through Marmagao, New Mangalore and Paradip.</li>
+      <li>National Waterways follow rivers and canals: the Ganga, the Brahmaputra and Kerala's West Coast Canal.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+var OUT=[[74.5,37],[77,35.5],[79,34],[78.5,32.5],[80,30.5],[81,30],[84,28.5],[88,27.5],[89,28],[92,27.8],[95,28.3],[97,28],[96,27],[95.2,26],[94.5,24],[93.5,22.5],[92.3,22.5],[92,24.5],[91,25.2],[89.8,25.5],[89,26.3],[88.5,25],[88.2,24.5],[89,22],[88,21.6],[87,21.2],[86.5,20],[85,19.3],[84,18],[82.5,16.5],[80.2,15.5],[80.1,13.5],[80.3,13],[79.8,11.5],[79.8,10.3],[78.2,8.9],[77.5,8.1],[76.5,9],[75.5,11.5],[74.8,13],[74,15.5],[73.2,17.5],[72.8,19.5],[72.7,21],[72.5,22],[70,21],[69,22.3],[70.5,22.9],[68.5,23.5],[68.2,23.8],[70,24.2],[71,24.5],[70.1,25.7],[69.5,26.5],[70.5,28],[71.8,28.5],[72.8,31],[74.3,32],[74.6,34],[75.8,35.5]];
+
+function X(lon){return (lon-66.5)*11.5;} function Y(lat){return (38-lat)*11.5;}
+var PTS=[
+ {id:"kan",k:"port",n:"Kandla (Gujarat)",lon:70.2,lat:23.0,t:"A tidal port developed after Partition to relieve the load on Mumbai port, since Karachi went to Pakistan. It serves the western and north-western hinterland.",q:"the tidal port developed after Partition to relieve Mumbai, since Karachi went to Pakistan"},
+ {id:"mum",k:"port",n:"Mumbai",lon:72.4,lat:19.4,t:"The biggest port, with a spacious, natural and well-sheltered harbour.",q:"the biggest port, with a spacious, natural, well-sheltered harbour"},
+ {id:"jnp",k:"port",n:"Jawaharlal Nehru Port (Nhava Sheva)",lon:73.6,lat:18.4,t:"Planned as a container port to decongest Mumbai.",q:"the container port planned to decongest Mumbai"},
+ {id:"mar",k:"port",n:"Marmagao (Goa)",lon:73.9,lat:15.4,t:"The premier iron ore exporting port of the country.",q:"the premier iron-ore exporting port, in Goa"},
+ {id:"nmg",k:"port",n:"New Mangalore (Karnataka)",lon:74.8,lat:12.9,t:"Handles iron ore concentrates from Kudremukh, fertilisers, petroleum products, edible oil, coffee, tea and wood pulp.",q:"the port that handles iron ore concentrates from Kudremukh"},
+ {id:"koc",k:"port",n:"Kochi (Kerala)",lon:76.2,lat:9.9,t:"A natural harbour at the head of the Vembanad Kayal, a lagoon.",q:"the natural harbour at the head of the Vembanad Kayal lagoon"},
+ {id:"tut",k:"port",n:"Tuticorin (Tamil Nadu)",lon:78.2,lat:8.8,t:"A natural harbour with a rich hinterland, handling a variety of cargo.",q:"the natural harbour in Tamil Nadu with a rich hinterland and varied cargo"},
+ {id:"che",k:"port",n:"Chennai",lon:80.3,lat:13.1,t:"One of the oldest artificial ports of the country.",q:"one of the oldest artificial ports"},
+ {id:"vis",k:"port",n:"Visakhapatnam (Andhra Pradesh)",lon:83.3,lat:17.7,t:"The deepest landlocked and well-protected port.",q:"the deepest landlocked and well-protected port"},
+ {id:"par",k:"port",n:"Paradip (Odisha)",lon:86.7,lat:20.3,t:"Specialises in the export of iron ore.",q:"the Odisha port that specialises in iron-ore export"},
+ {id:"kol",k:"port",n:"Kolkata",lon:88.0,lat:22.9,t:"An inland riverine port on the Hugli, with a tidal port. It faced silting and congestion.",q:"the inland riverine port on the Hugli"},
+ {id:"hal",k:"port",n:"Haldia",lon:88.7,lat:21.6,t:"Developed as a subsidiary port to relieve the congestion at Kolkata.",q:"the subsidiary port developed to relieve congestion at Kolkata"},
+ {id:"nw1",k:"way",n:"National Waterway No. 1",lon:85.0,lat:24.9,t:"The Ganga between Prayagraj (Allahabad) and Haldia.",q:"the marker for National Waterway No. 1, the Ganga from Prayagraj to Haldia"},
+ {id:"nw2",k:"way",n:"National Waterway No. 2",lon:92.4,lat:26.3,t:"The Brahmaputra between Sadiya and Dhubri.",q:"the marker for National Waterway No. 2, the Brahmaputra"},
+ {id:"nw3",k:"way",n:"National Waterway No. 3",lon:75.6,lat:10.4,t:"The West Coast Canal in Kerala, from Kottapuram to Kollam, with the Udyogmandal and Champakkara canals.",q:"the marker for National Waterway No. 3, the West Coast Canal in Kerala"}
+];
+var LINES=[[[81.8,25.4],[85.1,25.6],[87.6,24.4],[88.3,22.1]],[[95.6,27.8],[94.9,27.5],[91.7,26.2],[90.0,26.0]],[[76.2,10.2],[76.6,8.9]]];
+var NS="http://www.w3.org/2000/svg", svg=$("map"), mode="explore", sel=null, chIdx=0, chScore=0, chOrder=[], ans=false;
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function build(){
+  svg.innerHTML="";
+  el("path",{d:"M"+OUT.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);}).join(" L")+" Z","class":"land"},svg);
+  if($("lWay").checked) LINES.forEach(function(l){el("polyline",{points:l.map(function(p){return X(p[0])+","+Y(p[1]);}).join(" "),"class":"wy"},svg);});
+  PTS.forEach(function(p,ix){
+    var on=p.k==="port"?$("lPort").checked:$("lWay").checked; if(!on) return;
+    var g=el("g",{"class":"mk"+(sel===p.id?" sel":""),tabindex:0,role:"button","aria-label":(mode==="explore"?p.n:"Map marker "+(ix+1)),transform:"translate("+X(p.lon)+","+Y(p.lat)+")"},svg);
+    g.setAttribute("data-id",p.id);
+    if(p.k==="port") el("circle",{r:8,"class":"sh cot"},g); else el("rect",{x:-7,y:-7,width:14,height:14,"class":"sh jut"},g);
+    if(mode==="explore"){var t=el("text",{x:11,y:-6,"class":"lb"},g); t.textContent=p.n.replace(/ \(.*\)/,"").replace("National Waterway No. ","NW").replace("Jawaharlal Nehru Port","JNPT");}
+    g.onclick=function(){pick(p);}; g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(p);}};
+  });
+}
+function pick(p){
+  if(mode==="explore"){ sel=p.id; $("info").innerHTML="<h3></h3><div></div>"; $("info").children[0].textContent=p.n; $("info").children[1].textContent=p.t; build(); }
+  else { if(ans) return; ans=true; var want=PTS[chOrder[chIdx]], ok=p.id===want.id; if(ok) chScore++; build();
+    var m=svg.querySelector('[data-id="'+p.id+'"]'); if(m) m.classList.add(ok?"ok":"no"); var w=svg.querySelector('[data-id="'+want.id+'"]'); if(w&&!ok) w.classList.add("ok");
+    $("info").innerHTML="<h3></h3><div></div><div style='margin-top:8px'></div>"; $("info").children[0].textContent=ok?"Correct":"Not this one"; $("info").children[0].className=ok?"good":"bad";
+    $("info").children[1].textContent=(ok?"":"You clicked "+p.n+". The answer is "+want.n+". ")+want.t;
+    var nb=document.createElement("button"); nb.className="primary"; nb.textContent=(chIdx<chOrder.length-1)?"Next question":"Finish";
+    nb.onclick=function(){chIdx++; if(chIdx>=chOrder.length){$("info").innerHTML="<h3>Challenge finished</h3><div>You found "+chScore+" of "+chOrder.length+". Switch to Explore to read about any port again.</div>";build();} else ask();};
+    $("info").children[2].appendChild(nb); }
+}
+function ask(){ ans=false; build(); $("info").innerHTML="<h3></h3><div></div>"; $("info").children[0].textContent="Question "+(chIdx+1)+" of "+chOrder.length+" (score "+chScore+")"; $("info").children[1].textContent="Click: "+PTS[chOrder[chIdx]].q+"."; }
+function setMode(m){
+  mode=m; sel=null; $("mExp").classList.toggle("on",m==="explore"); $("mCh").classList.toggle("on",m==="challenge"); $("mExp").setAttribute("aria-pressed",m==="explore"); $("mCh").setAttribute("aria-pressed",m==="challenge");
+  if(m==="challenge"){ $("lPort").checked=true; $("lWay").checked=true; chIdx=0; chScore=0; chOrder=[0,2,3,5,8,11,12,1,7,9]; ask(); }
+  else { $("info").innerHTML="<h3>Click a marker</h3><div>Click a port or waterway marker (or press Enter on it) to read what it is known for.</div>"; build(); }
+}
+$("mExp").onclick=function(){setMode("explore");}; $("mCh").onclick=function(){setMode("challenge");};
+["lPort","lWay"].forEach(function(i){$(i).onchange=build;});
+build();
+
+quiz([
+ {
+  "q": "Why was Kandla developed?",
+  "opts": [
+   "To relieve the load on Mumbai port after Karachi went to Pakistan",
+   "To export iron ore from Goa",
+   "To serve the Hugli jute mills",
+   "To handle only tea"
+  ],
+  "ans": 0,
+  "why": "Kandla is a tidal port in Gujarat that serves the western and north-western hinterland."
+ },
+ {
+  "q": "Haldia was developed as a subsidiary port because:",
+  "opts": [
+   "Kolkata, an inland riverine port, faced silting and congestion",
+   "Mumbai was too far away",
+   "It has the deepest harbour in India",
+   "Karachi was lost"
+  ],
+  "ans": 0,
+  "why": "Haldia, downstream on the Hugli, takes load off Kolkata."
+ },
+ {
+  "q": "Why are inland waterways under-used in India, according to the chapter?",
+  "opts": [
+   "Rivers are seasonal, water levels change, silting and floods occur, and rail and road compete",
+   "They are the most expensive mode",
+   "They cannot carry heavy goods",
+   "There are no national waterways"
+  ],
+  "ans": 0,
+  "why": "Waterways are the cheapest mode for heavy, bulky goods, but only part of the 14,500 km is navigable and these problems limit their use."
+ }
+]);
+</script>
+</body>
+</html>

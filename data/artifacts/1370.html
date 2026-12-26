@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>आज की स्थिति में कौन-सा स्वर?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.chip{display:inline-block;margin:3px;min-height:40px}
+.chip.sel{outline:3px solid var(--accent)}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:64px;flex:1 1 140px}
+.bin h3{margin:0 0 4px;font-size:.88rem}
+.msg{font-size:.9rem;margin-top:8px;min-height:1.4em}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.tag{font-size:.78rem;color:var(--muted)}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);transition:width .4s}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">आज की स्थिति में कौन-सा स्वर?</h1>
+  <p class="goal" id="goal">छह आज की स्थितियों में चुनो कि ‘उत्साह’ का ओज चाहिए या ‘अट नहीं रही है’ का उल्लास, और जीवन-मूल्य जोड़ो।</p>
+  <div class="card">
+    <h2>करके देखो</h2>
+    <p id="sit" style="font-weight:600" aria-live="polite"></p>
+    <div id="opts" class="opts"></div>
+    <p class="msg" id="res" aria-live="polite"></p>
+    <button id="nx" class="primary" style="display:none">आगे बढ़ो</button>
+    <div style="margin-top:10px">
+      <div class="tag">परिवर्तन का साहस <span class="readout" id="v0"></span></div><div class="meter"><i id="b0" style="width:50%"></i></div>
+      <div class="tag" style="margin-top:6px">प्रकृति से जुड़ाव और संरक्षण <span class="readout" id="v1"></span></div><div class="meter"><i id="b1" style="width:50%"></i></div>
+    </div>
+    <p class="tag">पैमाने 0 से 6 तक हैं और केवल सीखने के लिए बनाए गए संकेत हैं।</p>
+    <button id="rs">फिर से खेलो</button>
+  </div>
+  <div class="card">
+    <h2>ध्यान दो</h2>
+    <ul class="notice">
+      <li>हर निर्णय के बाद दोनों पैमाने बदलते हैं: कुछ स्थितियों में साहस बढ़ता है, कुछ में प्रकृति से जुड़ाव।</li>
+      <li>सही विकल्प में हमेशा कविता का कोई सूत्र जुड़ा होता है: ओज, राहत, उल्लास या प्रकृति की रक्षा।</li>
+      <li>ऐसा विकल्प भी आता है जो साहस जैसा दिखता है पर संहार की ओर ले जाता है; कविता का उद्देश्य राहत और नवजीवन है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखो</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var S=[
+ {s:"गाँव में बरसों से एक अन्यायपूर्ण पुरानी रीति चल रही है और सब चुप हैं। आप क्या करेंगे?",o:[
+  ["चुप रहूँगा, परिवर्तन मेरा काम नहीं",[-1,0],"‘उत्साह’ जड़ता तोड़ने की पुकार है; चुप रहने से जड़ता बनी रहती है."],
+  ["‘बादल, गरजो!’ जैसी साफ़ पुकार उठाऊँगा, ताकि सबको राहत मिले",[2,0],"यही ‘उत्साह’ का स्वर है: जड़ता को झकझोरना, पर राहत और नवजीवन के लिए.",1],
+  ["तोड़-फोड़ करके सब नष्ट कर दूँगा",[-1,-1],"वज्र-जैसी शक्ति का उद्देश्य संहार नहीं; पाठ के अनुसार क्रांति का लक्ष्य राहत और नवजीवन है."]]},
+ {s:"वसंत की सुबह है, बाग़ फूलों से भरा है और आप फ़ोन में खोए हैं।",o:[
+  ["सौंदर्य को ध्यान से देखूँगा और उससे ऊर्जा लूँगा",[0,2],"‘अट नहीं रही है’ यही प्रेरणा देती है: प्रकृति की सुंदरता देखना और उसमें आनंद पाना.",1],
+  ["फ़ोन में ही लगा रहूँगा",[0,-1],"फागुन की शोभा आँख हटाने पर भी नहीं हटती, पर उसे देखने वाली आँख चाहिए."],
+  ["सोचूँगा कि सुंदरता से क्या मिलता है",[0,0],"कविता का कवि तो सुंदरता में डूबकर उड़ना चाहता है; यह उदासीनता है."]]},
+ {s:"मुहल्ले का फूलों-भरा पार्क कटने वाला है।",o:[
+  ["मुझे क्या, पार्क किसी और का है",[-1,-2],"जिस प्रकृति से कवि को प्रेरणा मिलती है, उसकी रक्षा हमारा कर्तव्य है."],
+  ["साहस के साथ आवाज़ उठाऊँगा और पार्क बचाने में सहयोग करूँगा",[1,2],"प्रकृति-प्रेम और परिवर्तन का साहस, दोनों कविताओं का सार यहीं मिलता है.",1],
+  ["बस कुछ फूल तोड़कर ले आऊँगा",[0,-1],"प्रकृति को नुकसान पहुँचाना संरक्षण नहीं है."]]},
+ {s:"सूखे की मार से लोग उदास और बेचैन हैं (कविता के विकल और उन्मन जन जैसे)।",o:[
+  ["शोर मचाऊँगा पर किसी योजना के बिना",[0,0],"गर्जन अकेले राहत नहीं देता; बादल का कर्म वर्षा करके शीतल करना है."],
+  ["राहत पहुँचाने वाली मदद संगठित करूँगा",[2,1],"बादल की वर्षा की तरह दुःख से तपे लोगों को राहत देना ही परिवर्तन का उद्देश्य है.",1],
+  ["यह उनका भाग्य है, मैं कुछ नहीं करूँगा",[-1,0],"कविता तपे जनों के लिए शीतल जल की पुकार है, उदासीनता नहीं."]]},
+ {s:"आप दोनों कविताओं की तुलना लिख रहे हैं। एक वाक्य चुनिए।",o:[
+  ["‘उत्साह’ में ओज और आह्वान है, ‘अट नहीं रही है’ में कोमलता और उल्लास है",[1,1],"यही स्वर-भेद है: क्रांति बनाम उल्लास, ओज बनाम कोमलता.",1],
+  ["दोनों कविताओं का स्वर बिल्कुल एक है",[0,0],"स्वर अलग हैं: पहली में आह्वान, दूसरी में सौंदर्य-बोध."],
+  ["दोनों में प्रकृति केवल निर्जीव पृष्ठभूमि है",[0,-1],"दोनों में प्रकृति का मानवीकरण है; कवि उससे सीधे बात करता है."]]},
+ {s:"अंत में: दोनों कविताओं का साझा भाव क्या है?",o:[
+  ["प्रकृति से प्रेरित होकर कवि का ऊर्जा और उल्लास पाना",[1,1],"बादल जोश जगाता है और फागुन उल्लास; दोनों में कवि का मन प्रकृति से प्रेरित होता है.",1],
+  ["मनुष्य का प्रकृति से दूर भागना",[0,-2],"दोनों कविताओं में कवि प्रकृति से एकाकार है."],
+  ["केवल मौसम का वैज्ञानिक वर्णन",[0,0],"दोनों कविताएँ भाव और प्रतीक की हैं, केवल मौसम-वर्णन की नहीं."]]}];
+var i=0, m=[3,3], goodN=0, locked=false;
+function bars(){for(var k=0;k<2;k++){$("v"+k).textContent=m[k]+" / 6"; $("b"+k).style.width=(m[k]/6*100)+"%";}}
+function show(){
+  var st=S[i]; $("sit").textContent=(i+1)+" / "+S.length+". "+st.s; $("res").textContent=""; $("nx").style.display="none"; locked=false;
+  var h=$("opts"); h.innerHTML="";
+  st.o.forEach(function(op,k){var b=document.createElement("button"); b.className="opt"; b.textContent=op[0]; b.onclick=function(){choose(k,b);}; h.appendChild(b);});
+}
+function choose(k,b){
+  if(locked) return; locked=true; var op=S[i].o[k];
+  for(var j=0;j<2;j++){m[j]=Math.max(0,Math.min(6,m[j]+op[1][j]));}
+  if(op[3]) goodN++;
+  b.classList.add(op[3]?"right":"wrong"); $("res").className="msg "+(op[3]?"ok":"no");
+  $("res").textContent=(op[3]?"सबसे उचित। ":"परिणाम: ")+op[2]; bars();
+  $("nx").style.display="inline-block"; $("nx").textContent=i<S.length-1?"आगे बढ़ो":"निष्कर्ष देखो";
+}
+$("nx").onclick=function(){
+  if(i<S.length-1){i++; show();}
+  else{$("sit").textContent="निष्कर्ष: "+S.length+" में से "+goodN+" उचित निर्णय।"; $("opts").innerHTML=""; $("nx").style.display="none";
+    $("res").className="msg ok"; $("res").textContent=goodN>=5?"आपने दोनों कविताओं के जीवन-मूल्य पकड़ लिए: परिवर्तन का साहस, राहत का उद्देश्य, प्रकृति-प्रेम और संरक्षण।":"याद रखो: ओज का उद्देश्य राहत है, उल्लास में प्रकृति को ध्यान से देखना है, और जिस प्रकृति से प्रेरणा मिलती है उसकी रक्षा हमारा कर्तव्य है। फिर से खेलकर देखो।";}
+};
+$("rs").onclick=function(){i=0;m=[3,3];goodN=0;bars();show();};
+bars(); show();
+quiz([{q:"‘उत्साह’ और ‘अट नहीं रही है’ के स्वर में मुख्य अंतर क्या है?",opts:["दोनों में ओज है","‘उत्साह’ में ओज-आह्वान और क्रांति, दूसरी में कोमलता और उल्लास","‘उत्साह’ में शोक, दूसरी में क्रोध","कोई अंतर नहीं"],ans:1,why:"पाठ की तुलना के अनुसार पहली में ओज, आह्वान और क्रांति है; दूसरी में कोमलता, आनंद और सौंदर्य-बोध।"},
+  {q:"दोनों कविताओं में प्रकृति के संबंध में कौन-सी बात समान है?",opts:["प्रकृति निर्जीव है","कवि प्रकृति से सीधे बात करता है और उसका मानवीकरण है","प्रकृति से डर लगता है","प्रकृति का वर्णन ही नहीं है"],ans:1,why:"एक में कवि बादल से, दूसरी में फागुन से बात करता है; दोनों में मानवीकरण है।"},
+  {q:"पर्यावरण-संरक्षण की दृष्टि से इन कविताओं का संदेश क्या है?",opts:["प्रकृति से बचकर रहो","जिस प्रकृति से प्रेरणा मिलती है, उसकी रक्षा हमारा कर्तव्य है","प्रकृति पर नियंत्रण करो","प्रकृति का उपयोग केवल धन के लिए करो"],ans:1,why:"पाठ के जीवन-मूल्यों में प्रकृति-प्रेम और पर्यावरण-संरक्षण कहा गया है।"}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort xylem, phloem and transpiration</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.cards{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.cardx{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 10px;font-size:.85rem;font-weight:500;max-width:260px;text-align:left;cursor:grab;min-height:40px}
+.cardx[aria-pressed=true]{outline:3px solid var(--accent);background:var(--bg)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.bk{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card);min-height:120px}
+.bk.over{border-color:var(--accent)}
+.bk h3{font-size:.9rem;margin:0 0 4px;display:flex;align-items:center;gap:6px}
+.bk .pick{width:100%;margin:4px 0}
+.bk .got{font-size:.78rem;border-left:3px solid var(--ok);padding:2px 6px;margin:4px 0;background:var(--okbg);border-radius:4px}
+button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cardx[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.msg{min-height:3em;font-size:.9rem;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort xylem, phloem and transpiration</h1>
+  <p class="goal" id="goal">Sort features into xylem, phloem and transpiration, then flip between day and night to see what drives the water.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal">Pick a property card, then press the group it belongs to (or drag it there). Wrong guesses are explained.</p>
+    <div class="cards" id="cards" aria-label="Property cards to sort"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="buckets" id="buckets"></div>
+    <div class="row" style="margin-top:10px"><span class="readout" id="prog"></span><button id="reset">Reset</button></div>
+    <div class="bk" style="margin-top:14px;min-height:0">
+      <h3>What drives the water now?</h3>
+      <div class="row"><button id="bDay" aria-pressed="true">Day: stomata open</button><button id="bNight" aria-pressed="false">Night: stomata closed</button></div>
+      <svg id="plant" class="stage" viewBox="0 0 300 150" role="img" aria-label="Plant with arrows showing water movement" style="margin-top:8px"></svg>
+      <div class="msg" id="dn"></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Xylem is one-way and upward; phloem can move food up and down.</li>
+      <li>Phloem loading needs energy; the transpiration pull does not come from the plant's own pumping.</li>
+      <li>The day/night switch shows which force drives the water: the pull by day, root pressure at night.</li>
+      <li>A wrong drop is explained by the card's true group.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var B=[
+ {id:"xyl",n:"Xylem",ic:'<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><rect x="8" y="2" width="14" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 32V8M10 13l5-6 5 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'},
+ {id:"phl",n:"Phloem",ic:'<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><rect x="8" y="2" width="14" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 6V32M10 11l5-6 5 6M10 27l5 6 5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>'},
+ {id:"trn",n:"Transpiration",ic:'<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M4 30q11-22 22 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 14q2-5 0-9M17 14q2-5 0-9M24 14q2-5 0-9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'}
+];
+var C=[
+ ["Carries water and minerals from the roots to the leaves","xyl","Xylem carries water and minerals absorbed by the roots up to the leaves."],
+ ["Movement is one-way: upward only","xyl","Xylem transport is one-way, upward."],
+ ["Made of tracheids and vessels: dead cells with walls","xyl","Xylem consists of tracheids and vessels."],
+ ["Root pressure moves water at night when the stomata are closed","xyl","At night, continued uptake of ions into the root xylem makes water follow by osmosis, which is root pressure acting in the xylem."],
+ ["Carries food made in the leaves (sucrose, amino acids) to storage organs and growing parts","phl","Phloem carries the food prepared in the leaves to where it is needed."],
+ ["Movement can be upward and downward","phl","Translocation in the phloem goes in both directions."],
+ ["Made of sieve tubes with companion cells","phl","Phloem consists of sieve tubes with companion cells."],
+ ["Material is loaded using energy from ATP, which raises osmotic pressure so water enters","phl","Loading into the phloem needs energy; the rise in osmotic pressure then moves the material to tissues with less pressure."],
+ ["The movement of food is called translocation","phl","Translocation is the transport of food in the phloem."],
+ ["Evaporation of water from leaf cells through the stomata","trn","This evaporation is transpiration."],
+ ["Creates a suction (transpiration pull) that draws water up the xylem","trn","Like sucking a liquid through a straw, the loss of water at the leaf pulls the column of water up."],
+ ["Helps to cool the plant","trn","Evaporation cools the plant, and also helps uptake and upward movement of water and minerals."],
+ ["The major driving force for water in tall trees and during the day","trn","In tall trees and by day, transpiration pull is the major driving force."]
+];
+var placed, sel=null;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var order;
+function init(){placed={};sel=null;order=shuffle(C.map(function(_,i){return i;}));$("msg").textContent="";render();}
+function render(){
+  var host=$("cards"); host.innerHTML="";
+  var left=0;
+  order.forEach(function(i){
+    if(placed[i]!==undefined)return; left++;
+    var b=document.createElement("button");b.className="cardx";b.textContent=C[i][0];b.draggable=true;
+    b.setAttribute("aria-pressed",sel===i);
+    b.onclick=function(){sel=(sel===i?null:i);render();};
+    b.addEventListener("dragstart",function(ev){sel=i;try{ev.dataTransfer.setData("text/plain",String(i));}catch(e){}});
+    host.appendChild(b);
+  });
+  if(!left){host.textContent="All cards sorted. Well done.";}
+  var bh=$("buckets"); bh.innerHTML="";
+  B.forEach(function(b){
+    var d=document.createElement("div");d.className="bk";
+    var h=document.createElement("h3");h.innerHTML=b.ic;var sp=document.createElement("span");sp.textContent=b.n;h.appendChild(sp);d.appendChild(h);
+    var pb=document.createElement("button");pb.className="pick";pb.textContent="Put selected card here";pb.setAttribute("aria-label","Put the selected card in "+b.n);
+    pb.onclick=function(){drop(b.id);};d.appendChild(pb);
+    order.forEach(function(i){if(placed[i]===b.id){var g=document.createElement("div");g.className="got";g.textContent=C[i][0];d.appendChild(g);}});
+    d.addEventListener("dragover",function(e){e.preventDefault();d.classList.add("over");});
+    d.addEventListener("dragleave",function(){d.classList.remove("over");});
+    d.addEventListener("drop",function(e){e.preventDefault();d.classList.remove("over");drop(b.id);});
+    bh.appendChild(d);
+  });
+  var n=Object.keys(placed).length;
+  $("prog").textContent="Sorted: "+n+" of "+C.length;
+}
+function drop(bid){
+  if(sel===null){$("msg").textContent="First select a card.";return;}
+  var c=C[sel];
+  if(c[1]===bid){placed[sel]=bid;$("msg").style.color="var(--ok)";$("msg").textContent="Correct. "+c[2];sel=null;}
+  else{var nm=B.filter(function(x){return x.id===c[1];})[0].n;$("msg").style.color="var(--bad)";$("msg").textContent="Not there. This belongs with "+nm+": "+c[2];}
+  render();
+}
+$("reset").onclick=init;
+init();
+
+var NS="http://www.w3.org/2000/svg", day=true;
+function pel(n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);$("plant").appendChild(x);return x;}
+function plant(){
+  $("plant").innerHTML="";
+  $("bDay").setAttribute("aria-pressed",day);$("bNight").setAttribute("aria-pressed",!day);
+  pel("rect",{x:0,y:110,width:300,height:40,fill:"#d6c7a8"});
+  pel("rect",{x:145,y:30,width:10,height:100,fill:"#7fbf6a"});
+  pel("path",{d:"M150 50 Q95 20 70 55 Q110 70 150 50Z",fill:"#3f9a4a"});pel("path",{d:"M150 50 Q205 20 230 55 Q190 70 150 50Z",fill:"#3f9a4a"});
+  pel("path",{d:"M150 130 L120 148 M150 130 L180 148 M150 130 L150 148",stroke:"#8a6a3a","stroke-width":3});
+  var w=day?4:2, col=day?"#2f64d0":"#6b87c8";
+  pel("path",{d:"M150 125 L150 55",stroke:col,"stroke-width":w,"stroke-dasharray":day?"0":"6 5",fill:"none"});
+  pel("polygon",{points:"150,45 144,58 156,58",fill:col});
+  if(day){[85,215].forEach(function(x){pel("path",{d:"M"+x+" 40 q4-8 0-14 M"+(x+8)+" 40 q4-8 0-14",stroke:"#2f64d0","stroke-width":2,fill:"none"});});}
+  var t=pel("text",{x:8,y:18,"font-size":13,fill:"var(--ink)"});t.textContent=day?"stomata open: water evaporates":"stomata closed: no evaporation";
+  $("dn").textContent=day?"Water evaporates from the leaf cells through the open stomata (transpiration). The suction pulls water up the xylem: transpiration pull is the major driving force by day.":"With the stomata closed there is little transpiration. Roots keep taking in ions, water follows by osmosis, and root pressure moves the water instead.";
+}
+$("bDay").onclick=function(){day=true;plant();};$("bNight").onclick=function(){day=false;plant();};
+plant();
+
+quiz([
+ {q:"A tall tree on a sunny day: what is the main force raising water up the xylem?",opts:["Transpiration pull from water lost through the stomata","Loading of sugar into the phloem","Pumping by a heart","Gravity"],ans:0,why:"Evaporation at the leaves creates suction that pulls up a continuous column of water."},
+ {q:"Which statement about phloem is correct?",opts:["Carries water only upward","Carries food in both directions and needs energy","Is made of dead vessels","Works only at night"],ans:1,why:"Phloem translocates food up and down, and loading it uses ATP."},
+ {q:"At night the stomata are closed. What moves water in the xylem then?",opts:["Transpiration pull","Root pressure","Translocation","Nothing at all"],ans:1,why:"Root pressure, from continued ion uptake and osmosis, moves water at night."}
+]);
+</script>
+</body>
+</html>

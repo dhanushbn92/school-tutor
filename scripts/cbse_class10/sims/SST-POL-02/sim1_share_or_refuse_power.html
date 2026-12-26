@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share power or refuse?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;margin:3px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.good{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .chip.done{opacity:.7;cursor:default}
+  .bk{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bk h3{font-size:.85rem;margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .msg{font-size:.88rem;min-height:2.6em;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .bar{height:22px;border-radius:5px;background:var(--accent);transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Share power or refuse?</h1>
+  <p class="goal" id="goal">You advise a small country with several language groups: decide how power is shared and watch whether it holds together.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div id="dec"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="go" disabled>See what happens</button><button id="rs">Start again</button></div>
+    <div class="msg" id="out" aria-live="polite">Make a choice for each of the four decisions, then press the button.</div>
+    <div class="grid3" style="margin-top:10px"><div class="bk"><h3>Unitary system</h3><div class="tag">One level, or sub-units that depend on the centre and can be directed or even abolished by it.</div></div><div class="bk"><h3>Federal system</h3><div class="tag">Two or more tiers; each draws authority from the Constitution; both must agree to change core provisions.</div></div><div class="bk"><h3>Your design so far</h3><div id="meter" class="readout">Sharing score: 0 of 8</div><div style="background:var(--line);border-radius:5px;margin-top:6px"><div class="bar" id="mbar" style="width:0%"></div></div></div></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each choice moves the sharing score bar; the same four choices lead to different outcomes.</li>
+      <li>The best options match Belgium's answers; the worst match Sri Lanka's Sinhala-only path.</li>
+      <li>A unitary set-up lets the centre decide everything; a federal one gives each tier authority from the Constitution.</li>
+      <li>Sharing power did not split Belgium; refusing to share is what divided Sri Lanka.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var D=[
+ {t:"1. The language groups. Which language will the government use?",o:[
+  {t:"Only the majority group's language, for all government work",s:0,r:"This is the Sri Lanka path (Sinhala only). The minority feels shut out."},
+  {t:"The majority language, with others allowed only in private life",s:1,r:"Halfway. Minority speakers still depend on a language that is not theirs for public life."},
+  {t:"Each group's language is respected in its own area",s:2,r:"Power is shared with each group, as in Belgium."}]},
+ {t:"2. The capital lies inside one region but most of its people speak the other language. What now?",o:[
+  {t:"Merge it into the biggest region and rule it from there",s:0,r:"One group dominates a place where another group lives. This breeds the tension Belgium had to settle."},
+  {t:"Keep it fully under the central government, with no government of its own",s:1,r:"Safe for now, but the people of the capital have no say in local matters."},
+  {t:"Give the capital a government of its own (as Brussels got)",s:2,r:"A separate government for the capital is one of the Belgian answers."}]},
+ {t:"3. Who sits in the central cabinet?",o:[
+  {t:"Ministers only from the largest group",s:0,r:"The smaller group has no voice at the centre."},
+  {t:"Whoever the ruling party picks, with no rule",s:1,r:"No guarantee: one group may be left out in future."},
+  {t:"Equal numbers of ministers from the two large language groups",s:2,r:"This is the Belgian rule. Neither large group can dominate the centre."}]},
+ {t:"4. Cultural and educational matters. Who decides them?",o:[
+  {t:"The central government decides for everyone",s:0,r:"One policy for every group; the smaller groups cannot protect their culture."},
+  {t:"The regional government only, so people outside their region are left out",s:1,r:"Speakers living in another region would not be covered."},
+  {t:"A community government for each language group, elected by its speakers wherever they live",s:2,r:"This is the Belgian community government, and it works wherever the speakers live."}]}
+];
+var pick=[null,null,null,null];
+function render(){
+  var h=$("dec"); h.innerHTML="";
+  D.forEach(function(d,i){
+    var f=document.createElement("fieldset"); f.style.cssText="border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:8px";
+    var lg=document.createElement("legend"); lg.textContent=d.t; lg.style.cssText="font-weight:600;font-size:.88rem"; f.appendChild(lg);
+    d.o.forEach(function(op,k){
+      var b=document.createElement("button"); b.className="chip"+(pick[i]===k?" sel":""); b.style.display="block"; b.style.textAlign="left"; b.textContent=op.t;
+      b.setAttribute("aria-pressed",pick[i]===k?"true":"false");
+      b.onclick=function(){pick[i]=k; render(); upd();};
+      f.appendChild(b);
+    });
+    h.appendChild(f);
+  });
+}
+function score(){var s=0;pick.forEach(function(p,i){if(p!==null)s+=D[i].o[p].s;});return s;}
+function upd(){
+  var s=score(); $("meter").textContent="Sharing score: "+s+" of 8"; $("mbar").style.width=(s/8*100)+"%";
+  $("go").disabled=pick.indexOf(null)>=0;
+}
+$("go").onclick=function(){
+  if(pick.indexOf(null)>=0) return;
+  var s=score(), t="";
+  pick.forEach(function(p,i){t+="Decision "+(i+1)+": "+D[i].o[p].r+" ";});
+  var v = s>=7 ? "Outcome: a Belgium-like country. Power is shared, so the groups stay together in one country, each with real powers." : (s<=2 ? "Outcome: a Sri Lanka-like country. Refusing to share power alienates the minority and feeds division." : "Outcome: mixed. Some power is shared but gaps remain, so tension can continue until more power is shared.");
+  $("out").textContent=v+" "+t;
+};
+$("rs").onclick=function(){pick=[null,null,null,null];render();upd();$("out").textContent="Make a choice for each of the four decisions, then press the button.";};
+render(); upd();
+
+quiz([{"q": "What is federalism?", "opts": ["All power with one central government", "Power divided between one authority for the whole country and constituent units such as states", "Power shared only between parties", "Power given to the courts alone"], "ans": 1, "why": "Federalism divides power between a central authority and constituent units; each level draws authority from the Constitution."}, {"q": "Which of these is a feature of a federation?", "opts": ["The centre can abolish a state whenever it likes", "Core constitutional provisions can be changed by one tier alone", "Courts act as umpire in disputes between the tiers", "Only the centre has its own revenue"], "ans": 2, "why": "The highest court interprets the Constitution and decides disputes between tiers. Both tiers must agree to change core provisions, and each has its own revenue."}, {"q": "What did Belgium do that Sri Lanka did not?", "opts": ["Made one language the only official one", "Shared power among communities and regions through amendments between 1970 and 1993", "Gave Buddhism a special place", "Ended all regional governments"], "ans": 1, "why": "Belgium shared power and stayed united; Sri Lanka refused to share and suffered division."}]);
+</script>
+</body>
+</html>

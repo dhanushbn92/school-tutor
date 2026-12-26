@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Images to Meanings</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:3px;background:var(--card);cursor:pointer;font-size:.85rem;min-height:40px}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .note{font-size:.8rem;color:var(--muted)}
+  svg text{font-family:inherit}
+  .gsel{cursor:pointer}
+  .gsel:focus-visible{outline:3px solid var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Match Images to Meanings</h1>
+  <p class="goal" id="goal">Link each image in the sermon to the idea it stands for and see which links hold.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Click an image on the left, then the idea it stands for on the right. Click a linked image again to remove its link.</p>
+    <svg class="stage" id="svg3" viewBox="0 0 420 340" role="group" aria-label="Five images on the left, five meanings on the right"></svg>
+    <div class="row"><button class="primary" id="chk3">Check links</button><button id="rst3">Reset</button></div>
+    <p class="msg" id="res3" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A link turns green if the image and idea fit, red and dashed if not.</li>
+      <li>Ripe fruit, clay pots and cattle are similes; the arrow is a metaphor.</li>
+      <li>Each wrong link is explained by naming what the image really stands for.</li>
+      <li>All five images say the same thing in different ways: death reaches everyone and grief wounds the mourner.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var L=[["Ripe fruit","simile"],["Clay pots","simile"],["Cattle led away","simile"],["Arrow of grief","metaphor"],["Flickering lamps","image in parable"]];
+var R=[
+ ["Sorrow in the heart; peace comes when it is drawn out"],
+ ["Everyone is in danger of death from birth"],
+ ["Lives shine briefly and go out one by one"],
+ ["Whatever is made is broken in the end"],
+ ["Helpless: nobody can save another from death"]
+];
+var ANSR=[1,3,4,0,2]; /* left i -> right index */
+var RW=[
+ "Arrow of grief: the sorrow is a barb in the heart.",
+ "Ripe fruit: always in danger of falling, as every mortal is from birth.",
+ "Flickering lamps: lives that come and go.",
+ "Clay pots: all made things end by being broken.",
+ "Cattle led away: relatives look on, helpless."];
+var link={}, selL=null, checked=false;
+var NS="http://www.w3.org/2000/svg";
+function mk(tag,at,txt){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(txt)e.textContent=txt;return e;}
+function draw3(){
+  var s=$("svg3"); while(s.firstChild) s.removeChild(s.firstChild);
+  var cols=["#2563eb","#d97706","#16803c","#9333ea","#db2777"];
+  Object.keys(link).forEach(function(i){ var j=link[i]; var good=checked?(ANSR[i]===j):null;
+    var ln=mk("line",{x1:150,y1:34+i*66,x2:270,y2:34+j*66,stroke:good===null?cols[i]:(good?"#16803c":"#b42318"),"stroke-width":4,"stroke-dasharray":good===false?"7 5":""}); s.appendChild(ln); });
+  L.forEach(function(a,i){
+    var g=mk("g",{tabindex:0,role:"button","aria-label":"Image: "+a[0]+(link[i]!==undefined?", linked":""),"class":"gsel"});
+    g.appendChild(mk("rect",{x:2,y:6+i*66,width:148,height:56,rx:8,fill:selL===i?"#bfdbfe":"var(--card)",stroke:cols[i],"stroke-width":3}));
+    g.appendChild(mk("text",{x:76,y:32+i*66,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"currentColor"},a[0]));
+    g.appendChild(mk("text",{x:76,y:50+i*66,"text-anchor":"middle","font-size":11,fill:"currentColor",opacity:.7},"("+a[1]+")"));
+    g.addEventListener("click",function(){ onL(i); }); g.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();onL(i);} });
+    s.appendChild(g);
+  });
+  R.forEach(function(r,j){
+    var owner=-1; Object.keys(link).forEach(function(i){ if(link[i]===j) owner=+i; });
+    var g=mk("g",{tabindex:0,role:"button","aria-label":"Meaning: "+r[0],"class":"gsel"});
+    g.appendChild(mk("rect",{x:270,y:6+j*66,width:148,height:56,rx:8,fill:"var(--card)",stroke:owner>=0?cols[owner]:"var(--line)","stroke-width":owner>=0?3:1.5}));
+    var w=r[0].split(" "), l1="", l2="", l3="";
+    w.forEach(function(x){ if((l1+" "+x).length<=24&&!l2) l1+=(l1?" ":"")+x; else if((l2+" "+x).length<=24&&!l3) l2+=(l2?" ":"")+x; else l3+=(l3?" ":"")+x; });
+    [l1,l2,l3].forEach(function(t,k){ g.appendChild(mk("text",{x:344,y:22+j*66+k*14,"text-anchor":"middle","font-size":11,fill:"currentColor"},t.length>26?t.slice(0,25)+"..":t)); });
+    g.addEventListener("click",function(){ onR(j); }); g.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();onR(j);} });
+    s.appendChild(g);
+  });
+}
+function onL(i){ if(link[i]!==undefined){ delete link[i]; selL=null; } else selL=(selL===i?null:i); checked=false; $("res3").textContent=""; draw3(); }
+function onR(j){ if(selL===null){ $("res3").className="msg"; $("res3").textContent="Pick an image on the left first."; return; }
+  Object.keys(link).forEach(function(i){ if(link[i]===j) delete link[i]; });
+  link[selL]=j; selL=null; checked=false; $("res3").textContent=""; draw3(); }
+$("chk3").onclick=function(){
+  var n=Object.keys(link).length; if(n<5){ $("res3").className="msg"; $("res3").textContent="Link all five images first ("+n+" of 5 linked)."; return; }
+  checked=true; draw3(); var bad=[], ok=0;
+  L.forEach(function(a,i){ if(ANSR[i]===link[i]) ok++; else bad.push(a[0]+" does not fit '"+R[link[i]][0]+"'; it stands for: "+R[ANSR[i]][0]+"."); });
+  var r=$("res3");
+  if(ok===5){ r.className="msg ok"; r.textContent="All five correct. The similes show helplessness and the way of nature; the arrow is a metaphor for sorrow; the lamps stand for passing lives."; }
+  else { r.className="msg no"; r.textContent=ok+" of 5 correct (red dashed links are wrong). "+bad.join(" "); }
+};
+$("rst3").onclick=function(){ link={}; selL=null; checked=false; $("res3").textContent=""; draw3(); };
+draw3();
+quiz([
+ {q:"'Like ripe fruit' tells us that a mortal is...",opts:["Sweet and valuable","Always in danger of falling, so of dying","Lonely","Punished by nature"],ans:1,why:"Ripeness leads to falling: it is the way of nature, not a punishment."},
+ {q:"The 'arrow' in the sermon is a metaphor for...",opts:["A weapon of war","The pain of lament and sorrow lodged in the heart","The speed of time","The Buddha's anger"],ans:1,why:"Sorrow is a barb in the heart; drawing it out, with understanding, brings peace of mind."},
+ {q:"What does the picture of cattle led away stress?",opts:["Wealth","The comfort of a village","Helplessness: relatives cannot save one another","Hard work"],ans:2,why:"Relatives look on and weep while each person is carried off; no one can save another."}
+]);
+
+</script>
+</body>
+</html>

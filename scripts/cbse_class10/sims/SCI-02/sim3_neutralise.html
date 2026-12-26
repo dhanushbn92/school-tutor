@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neutralise the acid</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .stage{height:auto}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+  .stat{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:.85rem;color:var(--muted)}
+  .stat b{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sw{display:inline-block;width:16px;height:16px;border:1px solid var(--muted);border-radius:4px;vertical-align:-3px;margin-right:6px}
+  .state{font-size:.92rem;min-height:2.8em;margin:6px 0}
+  .eq{font-size:1.05rem;font-weight:700;margin:6px 0;word-break:break-word}
+  table.bal{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+  table.bal th,table.bal td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:8px 0}
+  .chips button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .msg{min-height:2.6em;font-size:.92rem;margin:8px 0 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}.msg.info{color:var(--warn)}
+  .legend{font-size:.85rem;color:var(--muted);margin:4px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Neutralise the acid</h1>
+  <p class="goal" id="goal">Add a base drop by drop to an acid and watch H+ and OH- ions pair up into water, then match each reaction of a base to its pattern.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin:0 0 6px"><b>Part A.</b> The flask holds acid in water with a few drops of indicator. Each drop of base adds one OH&#8315; ion. Explore with the slider, then play the challenge.</p>
+    <div class="row">
+      <label for="acid">Acid:</label>
+      <select id="acid" aria-label="Choose the acid in the flask"><option value="HCl">Hydrochloric acid, HCl</option><option value="H2SO4">Sulphuric acid, H2SO4</option></select>
+      <label for="base">Base:</label>
+      <select id="base" aria-label="Choose the base from the burette"><option value="NaOH">Sodium hydroxide, NaOH</option><option value="KOH">Potassium hydroxide, KOH</option></select>
+      <label for="ind">Indicator:</label>
+      <select id="ind" aria-label="Choose the indicator"><option value="ph">Phenolphthalein</option><option value="lit">Litmus</option><option value="mo">Methyl orange</option></select>
+    </div>
+    <div class="row" style="margin-top:8px"><label for="drops">Drops of base added: <span class="readout" id="dv">0</span></label>
+      <button id="step" type="button">+1 drop</button><button id="step3" type="button">+3 drops</button><button id="undo" type="button">Undo</button><button id="rst" type="button">Reset</button></div>
+    <input id="drops" type="range" min="0" max="30" step="1" value="0" aria-label="Drops of base added">
+    <canvas id="stage" class="stage" width="860" height="250" role="img" aria-label="A flask showing the ions left in the solution: H+ ions, OH- ions and water molecules."></canvas>
+    <p class="legend">Round with + : H&#8314; ion. Square with &minus; : OH&#8315; ion. Rounded box H&#8322;O : water molecule formed.</p>
+    <div class="stats">
+      <div class="stat">H&#8314; left<b id="sH">10</b></div>
+      <div class="stat">OH&#8315; left<b id="sO">0</b></div>
+      <div class="stat">Water formed<b id="sW">0</b></div>
+      <div class="stat">Drops needed<b id="sN">10</b></div>
+      <div class="stat">Drops used (moves)<b id="sM">0</b></div>
+    </div>
+    <div class="row" style="margin:6px 0"><button id="game" class="primary" type="button">Start challenge: reach the neutral point</button><span class="readout" id="gstat"></span></div>
+    <p class="state" id="state" aria-live="polite"></p>
+    <p class="eq" id="eqA"></p>
+    <div id="balA"></div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <p class="goal" style="margin:0 0 6px"><b>Part B.</b> Pick a reaction. Choose which pattern it follows, and the products appear.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row" id="pats">
+      <button type="button" data-p="oxide">Base + non-metallic oxide</button>
+      <button type="button" data-p="acid">Base + acid (neutralisation)</button>
+      <button type="button" data-p="metal">Base + a metal</button>
+    </div>
+    <p class="msg" id="msgB" aria-live="polite">Pick a reaction above.</p>
+    <p class="eq" id="eqB"></p>
+    <div id="balB"></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Every drop of base removes one H&#8314; and one OH&#8315; and makes one water molecule; the counts of H&#8314; left, OH&#8315; left and water formed change together.</li>
+      <li>At the neutral point there are no spare H&#8314; and no spare OH&#8315;; one more drop leaves OH&#8315; behind and the indicator turns to its base colour.</li>
+      <li>Sulphuric acid has two H&#8314; per molecule, so it needs twice as many drops as hydrochloric acid for the same 10 molecules.</li>
+      <li>In Part B, CO&#8322; is a non-metallic oxide and is acidic, so a base can neutralise it just as it neutralises an acid.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- chemistry helpers: formula text -> atom counts, subscript display ---- */
+var SUB="\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+function pretty(f){
+  var out="", afterDot=false, i=0, c;
+  while(i<f.length){
+    c=f[i];
+    if(c==="."){ out+="\u00B7"; afterDot=true; i++; continue; }
+    if(afterDot && /[0-9\/]/.test(c)){
+      var m=f.slice(i).match(/^[0-9\/]+/)[0]; out+=(m==="1/2"?"\u00BD":m); i+=m.length; afterDot=false; continue;
+    }
+    afterDot=false;
+    if(/[0-9]/.test(c)){ out+=SUB[+c]; i++; continue; }
+    out+=c; i++;
+  }
+  return out;
+}
+function parseGroup(s){
+  var stack=[{}], i=0;
+  while(i<s.length){
+    var c=s[i];
+    if(c==="("){ stack.push({}); i++; }
+    else if(c===")"){
+      i++; var n=s.slice(i).match(/^[0-9]+/); var k=n?+n[0]:1; if(n) i+=n[0].length;
+      var top=stack.pop(), base=stack[stack.length-1];
+      for(var e in top) base[e]=(base[e]||0)+top[e]*k;
+    } else if(/[A-Z]/.test(c)){
+      var el=c; i++; if(i<s.length && /[a-z]/.test(s[i])){ el+=s[i]; i++; }
+      var m=s.slice(i).match(/^[0-9]+/); var q=m?+m[0]:1; if(m) i+=m[0].length;
+      var b=stack[stack.length-1]; b[el]=(b[el]||0)+q;
+    } else i++;
+  }
+  return stack[0];
+}
+function atomsOf(f){
+  var tot={}, parts=f.split(".");
+  parts.forEach(function(p,idx){
+    var mult=1;
+    if(idx>0){ var mm=p.match(/^([0-9]+\/[0-9]+|[0-9]+)/); if(mm){ var v=mm[0]; mult=(v.indexOf("/")>0)?(+v.split("/")[0]/+v.split("/")[1]):+v; p=p.slice(v.length);} }
+    var g=parseGroup(p); for(var e in g) tot[e]=(tot[e]||0)+g[e]*mult;
+  });
+  return tot;
+}
+/* side: [[coef, "formula"], ...] */
+function sideAtoms(side){
+  var t={}; side.forEach(function(x){ var a=atomsOf(x[1]); for(var e in a) t[e]=(t[e]||0)+a[e]*x[0]; }); return t;
+}
+function balanceInfo(L,R){
+  var a=sideAtoms(L), b=sideAtoms(R), els={}, k;
+  for(k in a) els[k]=1; for(k in b) els[k]=1;
+  var rows=[], ok=true;
+  Object.keys(els).sort().forEach(function(e){ var x=a[e]||0, y=b[e]||0; var same=Math.abs(x-y)<1e-9; if(!same) ok=false; rows.push({el:e,l:x,r:y,same:same}); });
+  return {rows:rows, ok:ok};
+}
+function eqText(L,R,arrow){
+  function side(s){ return s.map(function(x){ var c=x[0]===1?"":(x[0]===1.5?"1\u00BD ":x[0]+" "); return c+pretty(x[1]); }).join(" + "); }
+  return side(L)+" "+(arrow||"\u2192")+" "+side(R);
+}
+function balanceTable(L,R){
+  var bi=balanceInfo(L,R), h='<table class="bal"><tr><th>Atom</th><th>Left</th><th>Right</th><th></th></tr>';
+  bi.rows.forEach(function(r){ h+="<tr><td>"+r.el+"</td><td>"+r.l+"</td><td>"+r.r+"</td><td>"+(r.same?"equal \u2713":"not equal \u2717")+"</td></tr>"; });
+  return h+"</table>";
+}
+
+var A={HCl:{h:1,name:"HCl"},H2SO4:{h:2,name:"H2SO4"}};
+var EQ={
+ "HCl+NaOH":[[[1,"HCl"],[1,"NaOH"]],[[1,"NaCl"],[1,"H2O"]]],
+ "HCl+KOH":[[[1,"HCl"],[1,"KOH"]],[[1,"KCl"],[1,"H2O"]]],
+ "H2SO4+NaOH":[[[1,"H2SO4"],[2,"NaOH"]],[[1,"Na2SO4"],[2,"H2O"]]],
+ "H2SO4+KOH":[[[1,"H2SO4"],[2,"KOH"]],[[1,"K2SO4"],[2,"H2O"]]]
+};
+var IND={
+ ph:{acid:["colourless","#eaf2fa"],neu:["colourless (the next drop turns it pink)","#eaf2fa"],base:["pink","#f06fb0"]},
+ lit:{acid:["red","#d93636"],neu:["purple (neither red nor blue)","#8e5bb5"],base:["blue","#2f5fd0"]},
+ mo:{acid:["red","#e0342b"],neu:["orange (turning point)","#f08a24"],base:["yellow","#f2d21f"]}
+};
+var cv=$("stage"), cx=cv.getContext("2d");
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n); }
+var game=false, nMol=10, moves=0, hist=[], won=false;
+function model(){
+  var a=A[$("acid").value], H=nMol*a.h, d=+$("drops").value;
+  var pairs=Math.min(H,d), Hl=H-pairs, Ol=d-pairs;
+  var st=Hl>0?"acid":(Ol>0?"base":"neu");
+  return {H:H,d:d,pairs:pairs,Hl:Hl,Ol:Ol,st:st};
+}
+function drawA(m){
+  var W=cv.width,Hh=cv.height, ink=css("--ink"), line=css("--muted");
+  cx.clearRect(0,0,W,Hh); cx.fillStyle=css("--card"); cx.fillRect(0,0,W,Hh);
+  var col=IND[$("ind").value][m.st][1];
+  cx.fillStyle=col; cx.fillRect(40,70,470,170);
+  cx.strokeStyle=line; cx.lineWidth=3; cx.beginPath(); cx.moveTo(40,20); cx.lineTo(40,240); cx.lineTo(510,240); cx.lineTo(510,20); cx.stroke();
+  var items=[]; var i;
+  for(i=0;i<m.pairs;i++) items.push("w"); for(i=0;i<m.Hl;i++) items.push("h"); for(i=0;i<m.Ol;i++) items.push("o");
+  var cols=14, cell=33;
+  items.forEach(function(t,k){
+    var x=60+(k%cols)*cell+14, y=95+Math.floor(k/cols)*cell+12;
+    cx.lineWidth=2; cx.strokeStyle="#14202e"; cx.font="bold 13px sans-serif"; cx.textAlign="center"; cx.textBaseline="middle";
+    if(t==="h"){ cx.fillStyle="#ffffff"; cx.beginPath(); cx.arc(x,y,12,0,6.283); cx.fill(); cx.stroke(); cx.fillStyle="#b42318"; cx.fillText("+",x,y+1); }
+    else if(t==="o"){ cx.fillStyle="#ffffff"; cx.fillRect(x-12,y-12,24,24); cx.strokeRect(x-12,y-12,24,24); cx.fillStyle="#1d4ed8"; cx.fillText("−",x,y+1); }
+    else { cx.fillStyle="#cfeeee"; cx.beginPath(); if(cx.roundRect) cx.roundRect(x-14,y-10,28,20,8); else cx.rect(x-14,y-10,28,20); cx.fill(); cx.stroke(); cx.fillStyle="#14202e"; cx.font="bold 10px sans-serif"; cx.fillText("H₂O",x,y+1); }
+  });
+  cx.textAlign="left"; cx.textBaseline="alphabetic";
+  cx.fillStyle=ink; cx.font="22px sans-serif"; cx.fillText("flask: acid + indicator",50,58);
+  /* burette */
+  cx.strokeStyle=line; cx.lineWidth=3; cx.strokeRect(600,20,40,150);
+  cx.fillStyle="rgba(120,170,230,0.35)"; cx.fillRect(601,21+150*(m.d/30),38,148-150*(m.d/30)+1);
+  cx.fillStyle=ink; cx.fillText("burette: base",570,200); cx.fillText(m.d+" of 30 drops",570,230);
+}
+function updateA(){
+  var m=model(), a=$("acid").value, b=$("base").value, ind=IND[$("ind").value];
+  $("dv").textContent=m.d; $("sH").textContent=m.Hl; $("sO").textContent=m.Ol; $("sW").textContent=m.pairs; $("sN").textContent=(game&&!won)?"?":m.H; $("sM").textContent=game?moves:"-";
+  var r=ind[m.st];
+  var line=m.st==="acid"?"Acidic: there are still H⁺ ions, so the indicator shows its acid colour."
+    :m.st==="neu"?"Neutral point: all H⁺ ions are used up and there is no spare OH⁻. "
+    :"Basic: all H⁺ is gone and "+m.Ol+" OH⁻ ion"+(m.Ol>1?"s are":" is")+" left over, so the indicator shows its base colour.";
+  $("state").innerHTML='<span class="sw" style="background:'+r[1]+'"></span><b>'+$("ind").selectedOptions[0].textContent+': '+r[0]+'.</b> '+line;
+  var e=EQ[a+"+"+b]; $("eqA").textContent=eqText(e[0],e[1]); $("balA").innerHTML=balanceTable(e[0],e[1]);
+  drawA(m);
+  if(game&&!won){
+    if(m.st==="neu"){ won=true; var par=Math.ceil(m.H/3)+1; $("sN").textContent=m.H;
+      $("gstat").textContent="Solved in "+moves+" move"+(moves>1?"s":"")+(moves<=par?" - excellent!":" - try fewer next time (+3 helps)");
+      $("state").innerHTML+=" <b>You hit the neutral point exactly: "+m.H+" drops for "+nMol+" molecules of "+a+".</b>"; }
+    else if(m.st==="base"){ $("gstat").textContent="Overshot by "+m.Ol+" OH⁻. Press Undo or add acid back by resetting."; }
+    else $("gstat").textContent="Count the H⁺ ions in the flask, then add drops. Moves: "+moves;
+  }
+}
+function setDrops(v,moveCount){ var s=$("drops"); if(v<0||v>+s.max) return; if(game&&won) return; hist.push(+s.value); s.value=v; if(game) moves+=moveCount||0; updateA(); }
+["acid","base","ind"].forEach(function(id){ $(id).onchange=function(){ if(game){ $("drops").value=0; hist=[]; moves=0; won=false; } updateA(); }; });
+$("drops").addEventListener("input",updateA);
+$("step").onclick=function(){ setDrops(+$("drops").value+1,1); };
+$("step3").onclick=function(){ setDrops(+$("drops").value+3,1); };
+$("undo").onclick=function(){ if(!hist.length||(game&&won)) return; $("drops").value=hist.pop(); if(game&&moves>0) moves++; updateA(); };
+$("rst").onclick=function(){ $("drops").value=0; hist=[]; moves=0; won=false; updateA(); };
+$("game").onclick=function(){
+  game=true; won=false; moves=0; hist=[]; $("drops").value=0; nMol=6+Math.floor(Math.random()*7);
+  $("drops").disabled=true; $("game").textContent="New challenge";
+  updateA();
+};
+$("rst").addEventListener("click",function(){ if(game){ game=false; $("drops").disabled=false; nMol=10; $("game").textContent="Start challenge: reach the neutral point"; $("gstat").textContent=""; updateA(); } });
+updateA();
+
+/* ---- Part B ---- */
+var RB=[
+ {n:"NaOH + CO₂ (a non-metallic oxide)",p:"oxide",L:[[2,"NaOH"],[1,"CO2"]],P:[[1,"Na2CO3"],[1,"H2O"]],why:"CO₂ is the oxide of a non-metal, so it is acidic. The base soaks it up to give a salt and water."},
+ {n:"HCl + NaOH",p:"acid",L:[[1,"HCl"],[1,"NaOH"]],P:[[1,"NaCl"],[1,"H2O"]],why:"An acid and a base give a salt and water: this is neutralisation."},
+ {n:"H₂SO₄ + KOH",p:"acid",L:[[1,"H2SO4"],[2,"KOH"]],P:[[1,"K2SO4"],[2,"H2O"]],why:"Sulphuric acid has two H⁺, so it needs two KOH. The result is again a salt and water."},
+ {n:"Zn + NaOH (a metal)",p:"metal",L:[[1,"Zn"],[2,"NaOH"]],P:[[1,"Na2ZnO2"],[1,"H2"]],why:"Some metals, such as zinc, react with a base to give a salt and hydrogen gas. This is less common: only certain metals do it."}
+];
+var selB=-1, chips=$("chips");
+RB.forEach(function(r,i){
+  var b=document.createElement("button"); b.type="button"; b.textContent=r.n;
+  b.onclick=function(){ selB=i; var all=chips.children; for(var k=0;k<all.length;k++) all[k].className=k===i?"on":"";
+    $("eqB").textContent=eqText(r.L,[[1,"?"]]).replace(/ \+ \?/," → ?").replace("→ →","→"); $("balB").innerHTML="";
+    $("msgB").className="msg info"; $("msgB").textContent="Which pattern does this reaction follow?"; };
+  chips.appendChild(b);
+});
+var pb=document.querySelectorAll("[data-p]");
+for(var pi=0;pi<pb.length;pi++){ pb[pi].onclick=function(){
+  if(selB<0){ $("msgB").className="msg info"; $("msgB").textContent="First pick a reaction above."; return; }
+  var r=RB[selB], v=this.getAttribute("data-p");
+  if(v===r.p){ $("msgB").className="msg ok"; $("msgB").textContent="Correct. "+r.why; $("eqB").textContent=eqText(r.L,r.P); $("balB").innerHTML=balanceTable(r.L,r.P); }
+  else { $("msgB").className="msg no"; $("msgB").textContent="Not this pattern. Hint: "+(r.p==="oxide"?"look for an oxide of a non-metal, which is acidic.":r.p==="acid"?"look for an acid being used up by the base.":"look for a metal reacting with the base and releasing hydrogen."); }
+}; }
+quiz([
+ {q:"10 molecules of H₂SO₄ are in the flask. How many drops of KOH (one OH⁻ each) reach the neutral point?", opts:["10","15","20","5"], ans:2, why:"Each H₂SO₄ gives two H⁺, so 10 molecules give 20 H⁺, and they need 20 OH⁻."},
+ {q:"Phenolphthalein is colourless at 8 drops and pink at 12 drops (HCl, NaOH). What does the pink colour tell you?", opts:["The flask is still acidic","There are spare OH⁻ ions, so the flask is basic","The flask has just become neutral","Water has been used up"], ans:1, why:"Phenolphthalein is pink only in a base, which means all the H⁺ is used up and OH⁻ is left over."},
+ {q:"CO₂ is passed through sodium hydroxide solution and is absorbed. Why does a base react with CO₂?", opts:["CO₂ is a metal","CO₂ is a non-metallic oxide, which is acidic","CO₂ is a base too","CO₂ is neutral"], ans:1, why:"Oxides of non-metals are acidic, so a base neutralises them: 2NaOH + CO₂ gives Na₂CO₃ + H₂O."}
+]);
+</script>
+</body>
+</html>

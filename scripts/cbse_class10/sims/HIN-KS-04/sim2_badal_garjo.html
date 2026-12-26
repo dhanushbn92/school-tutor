@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>बादल घिरें, बिजली चमके, धरा शीतल हो</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.chip{display:inline-block;margin:3px;min-height:40px}
+.chip.sel{outline:3px solid var(--accent)}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:64px;flex:1 1 140px}
+.bin h3{margin:0 0 4px;font-size:.88rem}
+.msg{font-size:.9rem;margin-top:8px;min-height:1.4em}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.tag{font-size:.78rem;color:var(--muted)}
+.meter{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);transition:width .4s}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">बादल घिरें, बिजली चमके, धरा शीतल हो</h1>
+  <p class="goal" id="goal">बादलों की घनता और गर्जन बदलकर देखो कि वर्षा, धरती की तपन और कविता के दोनों अर्थ-स्तर कैसे बदलते हैं।</p>
+  <div class="card">
+    <h2>करके देखो</h2>
+    <svg id="scene" class="stage" viewBox="0 0 360 200" role="img" aria-label="आकाश में बादल, बिजली, वर्षा और नीचे धरती का चित्र" style="border:1px solid var(--line)">
+      <rect id="sky" x="0" y="0" width="360" height="150" fill="#9ec9f5"/>
+      <rect id="gr" x="0" y="150" width="360" height="50" fill="#d97706"/>
+      <g id="cl" fill="#334155"><ellipse cx="110" cy="45" rx="55" ry="22"/><ellipse cx="170" cy="38" rx="60" ry="26"/><ellipse cx="235" cy="48" rx="50" ry="20"/></g>
+      <path id="bolt" d="M175 60 L158 98 L176 98 L162 135 L198 88 L178 88 L192 60 Z" fill="#facc15" stroke="#a16207" stroke-width="1.5" opacity="0"/>
+      <g id="rain" stroke="#1d4ed8" stroke-width="2"></g>
+    </svg>
+    <div class="row" style="margin-top:8px"><label for="dn">बादलों की घनता: <span class="readout" id="dnv"></span></label></div>
+    <input id="dn" type="range" min="0" max="10" step="1" value="0" aria-label="बादलों की घनता">
+    <div class="row"><label for="gj">गर्जन और बिजली की तेज़ी: <span class="readout" id="gjv"></span></label></div>
+    <input id="gj" type="range" min="0" max="10" step="1" value="0" aria-label="गर्जन और बिजली की तेज़ी">
+    <p class="readout">वर्षा-मात्रा (0-10): <span id="rn"></span> &nbsp; धरा का तापमान: <span id="tp"></span> °C &nbsp; जन-मन की बेचैनी: <span id="bc"></span>%</p>
+    <p class="tag">संख्याएँ केवल समझने के लिए काल्पनिक (illustrative) हैं: वर्षा = घनता × (5 + गर्जन) ÷ 15; तापमान = 45 − 3.5 × वर्षा; बेचैनी = 100 − 10 × वर्षा।</p>
+    <p class="msg" id="n1" aria-live="polite"></p><p class="msg" id="n2" aria-live="polite"></p>
+    <button id="rs">शुरू की स्थिति (तपती धरा)</button>
+  </div>
+  <div class="card">
+    <h2>ध्यान दो</h2>
+    <ul class="notice">
+      <li>घनता 0 पर आकाश साफ़, धरती तपी हुई और बेचैनी 100 प्रतिशत है: यह कविता का ग्रीष्म वाला आरंभ है।</li>
+      <li>घनता और गर्जन दोनों बढ़ाने पर वर्षा बढ़ती है; तापमान और बेचैनी घटते हैं।</li>
+      <li>घनता कम रखकर केवल गर्जन बढ़ाओ: शोर और बिजली बहुत, पर राहत कम; यानी गर्जना का लक्ष्य जल बरसाकर राहत देना है।</li>
+      <li>हर स्थिति में दो अर्थ-स्तर लिखे आते हैं: प्रकृति-स्तर और प्रतीक-स्तर।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखो</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function calc(){
+  var d=+$("dn").value, g=+$("gj").value; $("dnv").textContent=d; $("gjv").textContent=g;
+  var rain=d*(5+g)/15, temp=45-3.5*rain, bc=100-10*rain;
+  $("rn").textContent=rain.toFixed(1); $("tp").textContent=temp.toFixed(1); $("bc").textContent=Math.round(bc);
+  var dark=Math.round(190-d*12); $("sky").setAttribute("fill","rgb("+(dark-30)+","+(dark+10)+","+(dark+60>255?255:dark+60)+")");
+  $("cl").setAttribute("opacity",d===0?"0.15":String(0.35+d*0.065));
+  $("bolt").setAttribute("opacity",String(g/10));
+  var t=Math.max(0,Math.min(1,rain/10)); $("gr").setAttribute("fill","rgb("+Math.round(217-(217-34)*t)+","+Math.round(119+(197-119)*t*0.6)+","+Math.round(6+(94-6)*t)+")");
+  var r=$("rain"); r.innerHTML=""; var n=Math.round(rain*3);
+  for(var i=0;i<n;i++){ var x=20+(i*37)%320, y=70+((i*53)%70); var l=document.createElementNS("http://www.w3.org/2000/svg","line"); l.setAttribute("x1",x); l.setAttribute("y1",y); l.setAttribute("x2",x-5); l.setAttribute("y2",y+16); r.appendChild(l); }
+  var a,b;
+  if(rain<1){a="प्रकृति-स्तर: ग्रीष्म की तपन है, आकाश लगभग साफ़ है।"; b="प्रतीक-स्तर: जड़ता और दुःख है; लोग विकल और उन्मन हैं।";}
+  else if(rain<6){a="प्रकृति-स्तर: बादल घिर रहे हैं, वर्षा शुरू हो रही है।"; b="प्रतीक-स्तर: परिवर्तन की आहट; पुकार असर कर रही है।";}
+  else{a="प्रकृति-स्तर: ज़ोर की वर्षा, धरा शीतल हो रही है।"; b="प्रतीक-स्तर: क्रांति के बाद समाज को राहत और नवजीवन।";}
+  if(g>=7 && d<=3){ b="चेतावनी: गर्जन-बिजली बहुत, पर बादल कम; शोर है, राहत नहीं। कवि की पुकार का उद्देश्य जल बरसाकर शीतल करना है, केवल शोर नहीं।"; }
+  $("n1").textContent=a; $("n2").textContent=b;
+}
+$("dn").addEventListener("input",calc); $("gj").addEventListener("input",calc);
+$("rs").onclick=function(){$("dn").value=0; $("gj").value=0; calc();};
+calc();
+quiz([{q:"घनता 10 और गर्जन 10 पर वर्षा-मात्रा क्या मिलेगी?",opts:["0","5","10","15"],ans:2,why:"वर्षा = 10 × (5 + 10) ÷ 15 = 10; इस पर तापमान 10 डिग्री और बेचैनी 0 प्रतिशत रह जाती है।"},
+  {q:"‘उत्साह’ के प्रतीक-स्तर पर बादल की वर्षा किसका संकेत है?",opts:["विनाश का","समाज को राहत और नवजीवन का","अंधकार का","निराशा का"],ans:1,why:"प्रतीक-स्तर पर वर्षा दुःख से तपते लोगों को राहत और नवजीवन देने वाली है।"},
+  {q:"घनता कम और केवल गर्जन अधिक रखने से क्या सीख मिलती है?",opts:["शोर से ही राहत मिल जाती है","गर्जना का लक्ष्य जल बरसाकर राहत देना है, केवल शोर नहीं","बादल बेकार हैं","धरा और तपेगी नहीं"],ans:1,why:"वर्षा घनता और गर्जन दोनों पर निर्भर है; क्रांति का अंतिम उद्देश्य संहार नहीं, राहत और नवजीवन है।"}]);
+</script>
+</body>
+</html>

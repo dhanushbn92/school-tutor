@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the pH paper</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* sim-specific */
+  select{font:inherit;font-size:.95rem;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .pool button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .pool button.done::after{content:" (read)";font-weight:400;color:var(--muted)}
+  .strip{height:54px;border:2px solid var(--muted);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;background:#f4f1e6;color:#14202e;margin:6px 0}
+  .chart{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin:6px 0}
+  .chart button{padding:2px 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.78rem;border-width:2px}
+  .chart button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .chart i{display:block;width:100%;height:20px;border-radius:3px 3px 0 0;margin-bottom:2px}
+  .scale{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+  .msg{min-height:2.8em;font-size:.92rem;margin:8px 0}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}.msg.info{color:var(--warn)}
+  table.log{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}
+  table.log th,table.log td{border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .meaning{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the pH paper</h1>
+  <p class="goal" id="goal">Dip universal indicator paper in everyday liquids, read the pH from the colour chart, and compare how much H+ different readings hold.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin:0 0 6px">1. Choose a liquid. 2. Dip a paper strip. 3. Match the colour to the chart. 4. Press Confirm reading.</p>
+    <div class="pool" id="pool" role="group" aria-label="Liquids to test"></div>
+    <div class="row"><button id="dip" class="primary" type="button">Dip a fresh paper strip</button>
+      <button id="meter" type="button">Check with pH meter</button><button id="clr" type="button">Clear log</button></div>
+    <div class="strip" id="strip" role="img" aria-label="The wet pH paper strip">dry strip: dip it in a liquid</div>
+    <div class="chart" id="chart" role="group" aria-label="Colour chart from pH 0 to 14"></div>
+    <div class="scale"><span>more acidic</span><span>neutral (7)</span><span>more basic</span></div>
+    <div class="row" style="margin-top:8px"><button id="conf" type="button" disabled>Confirm reading</button><span>My reading: <b class="readout" id="rd">none</b></span></div>
+    <p class="msg" id="msg" aria-live="polite">Choose a liquid to begin.</p>
+
+    <h3 style="font-size:.95rem;margin:12px 0 6px">Reading log</h3>
+    <table class="log" id="log"><tr><th>Liquid</th><th>pH</th><th>Kind</th><th>H&#8314; compared with pure water</th></tr></table>
+    <div class="row" style="margin-top:10px">
+      <label for="ca">Compare</label><select id="ca" aria-label="First liquid to compare"></select>
+      <label for="cb">with</label><select id="cb" aria-label="Second liquid to compare"></select>
+    </div>
+    <p class="msg" id="cmp" aria-live="polite">Read at least two liquids to compare their H&#8314;.</p>
+    <ul class="meaning" id="meaning"></ul>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Moving from the red end to the purple end of the chart, the pH number rises: low numbers mean acidic, 7 is neutral and high numbers mean basic.</li>
+      <li>The log works out H&#8314; compared with pure water as 10 raised to (7 &minus; pH): every drop of one pH unit gives ten times more H&#8314;.</li>
+      <li>When you compare two liquids, the ratio is 10 raised to the pH difference, so pH 3 against pH 5 is 100 times.</li>
+      <li>The meaning list changes with the pH: below 5.5 is where tooth enamel starts to dissolve, and blood must stay near 7.4.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var SUBS=[
+ {n:"Gastric (stomach) juice",ph:1.5,txt:"1 to 2",acc:[1,2]},
+ {n:"Lemon juice",ph:2},{n:"Vinegar",ph:3},{n:"Tomato juice",ph:4},{n:"Coffee",ph:5},{n:"Rain water",ph:6},
+ {n:"Pure water",ph:7},{n:"Blood",ph:7.4,acc:[7]},{n:"Sea water",ph:8},{n:"Baking soda solution",ph:9},
+ {n:"Soap solution",ph:10},{n:"Household ammonia",ph:11},{n:"Bleach",ph:12},{n:"Drain cleaner",ph:14}
+];
+var STOPS=[[0,[160,16,40]],[2,[224,52,43]],[3,[238,106,44]],[4,[243,156,44]],[5,[242,201,43]],[6,[190,210,50]],[7,[58,166,85]],[8,[42,157,143]],[9,[47,127,208]],[10,[63,95,208]],[11,[91,70,196]],[12,[140,70,190]],[14,[80,28,130]]];
+function colourAt(ph){
+  var i; for(i=0;i<STOPS.length-1;i++){ if(ph<=STOPS[i+1][0]) break; }
+  var a=STOPS[i], b=STOPS[Math.min(i+1,STOPS.length-1)], t=b[0]===a[0]?0:(ph-a[0])/(b[0]-a[0]); t=Math.max(0,Math.min(1,t));
+  var c=[0,1,2].map(function(k){ return Math.round(a[1][k]+(b[1][k]-a[1][k])*t); });
+  return "rgb("+c.join(",")+")";
+}
+function kind(ph){ return ph<7?"acidic":ph>7?"basic":"neutral"; }
+function fmtRatio(x){
+  if(x>=1000000) return "about "+x.toExponential(0).replace("e+","×10^");
+  if(x>=100) return Math.round(x).toLocaleString("en-US");
+  if(x>=10) return String(Math.round(x*10)/10);
+  return String(Math.round(x*100)/100);
+}
+function hRel(ph){ return Math.pow(10,7-ph); }
+var cur=-1, dipped=false, guess=null, logged={}, order=[];
+var pool=$("pool"), chart=$("chart");
+SUBS.forEach(function(s,i){ var b=document.createElement("button"); b.type="button"; b.textContent=s.n; b.id="sb"+i;
+  b.onclick=function(){ cur=i; dipped=false; guess=null; paintPool(); $("strip").style.background="#f4f1e6"; $("strip").textContent="dry strip: dip it in "+s.n.toLowerCase();
+    $("rd").textContent="none"; paintChart(); $("conf").disabled=true; msg("Now press Dip a fresh paper strip.","info"); }; pool.appendChild(b); });
+function paintPool(){ SUBS.forEach(function(s,i){ var b=$("sb"+i); b.className=(i===cur?"on ":"")+(logged[i]!==undefined?"done":""); }); }
+for(var p=0;p<=14;p++){ (function(p){
+  var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label","pH "+p+" ("+kind(p)+")"); b.innerHTML='<i style="background:'+colourAt(p)+'"></i>'+p;
+  b.onclick=function(){ if(!dipped){ msg("Dip a strip first, then match its colour.","info"); return; } guess=p; $("rd").textContent="pH "+p; paintChart(); $("conf").disabled=false; };
+  b.id="ch"+p; chart.appendChild(b); })(p); }
+function paintChart(){ for(var p=0;p<=14;p++) $("ch"+p).className=(guess===p)?"on":""; }
+function msg(t,c){ var m=$("msg"); m.textContent=t; m.className="msg "+(c||""); }
+$("dip").onclick=function(){
+  if(cur<0){ msg("Choose a liquid first.","info"); return; }
+  dipped=true; guess=null; paintChart(); $("rd").textContent="none"; $("conf").disabled=true;
+  $("strip").style.background=colourAt(SUBS[cur].ph); $("strip").style.color=(SUBS[cur].ph<=3||SUBS[cur].ph>=7)?"#fff":"#14202e";
+  $("strip").textContent="wet strip in "+SUBS[cur].n.toLowerCase();
+  msg("Compare the strip colour with the chart and pick the closest number. Colours near each other are neighbours, so look at the numbers too.","info");
+};
+$("meter").onclick=function(){
+  if(cur<0){ msg("Choose a liquid first.","info"); return; }
+  var s=SUBS[cur]; msg("pH meter: "+s.n+" has a pH of about "+(s.txt||s.ph)+" ("+kind(s.ph)+").","info");
+};
+$("conf").onclick=function(){
+  var s=SUBS[cur], ok=(s.acc?s.acc.indexOf(guess)>=0:guess===s.ph), near=Math.abs(guess-s.ph)<=1;
+  var vals=(s.txt||s.ph);
+  if(ok){ msg("Right: "+s.n+" has a pH of about "+vals+", so it is "+kind(s.ph)+".","ok"); }
+  else if(near){ msg("Very close. The pH is about "+vals+". Neighbouring colours look alike, so a reading one unit away is common with paper.","ok"); }
+  else { msg("Not quite: you read "+guess+", but the pH is about "+vals+". "+(guess<s.ph?"The strip is further toward the purple end than you picked, so the pH is higher.":"The strip is further toward the red end than you picked, so the pH is lower."),"no"); }
+  if(logged[cur]===undefined){ order.push(cur); }
+  logged[cur]=s.ph; paintPool(); renderLog(); $("conf").disabled=true;
+};
+$("clr").onclick=function(){ logged={}; order=[]; cur=-1; dipped=false; guess=null; paintPool(); paintChart(); renderLog(); $("strip").style.background="#f4f1e6"; $("strip").style.color="#14202e"; $("strip").textContent="dry strip: dip it in a liquid"; $("rd").textContent="none"; $("conf").disabled=true; msg("Log cleared. Choose a liquid to begin.",""); };
+function renderLog(){
+  var t=$("log"); while(t.rows.length>1) t.deleteRow(1);
+  order.forEach(function(i){ var s=SUBS[i], r=t.insertRow();
+    var h=hRel(s.ph), txt=h>1?fmtRatio(h)+" times more":h<1?fmtRatio(1/h)+" times less":"the same";
+    [s.n,String(s.txt?s.txt+" (1.5 used)":s.ph),kind(s.ph),txt].forEach(function(x){ r.insertCell().textContent=x; }); });
+  ["ca","cb"].forEach(function(id,k){ var sel=$(id), v=sel.value; sel.innerHTML="";
+    order.forEach(function(i){ var o=document.createElement("option"); o.value=i; o.textContent=SUBS[i].n; sel.appendChild(o); });
+    if(v&&logged[v]!==undefined) sel.value=v; else if(k===1&&order.length>1) sel.selectedIndex=1; });
+  compare(); meaning();
+}
+function compare(){
+  var a=$("ca").value, b=$("cb").value;
+  if(order.length<2||a===""||b===""){ $("cmp").textContent="Read at least two liquids to compare their H⁺."; return; }
+  var pa=SUBS[a].ph, pb=SUBS[b].ph, d=Math.round((pb-pa)*10)/10, r=Math.pow(10,Math.abs(d));
+  var note=(SUBS[a].txt||SUBS[b].txt)?" (The stomach range 1 to 2 is treated as its middle, 1.5.)":"";
+  $("cmp").textContent=((d===0)?SUBS[a].n+" and "+SUBS[b].n+" have the same H⁺.":
+   (d>0?SUBS[a].n+" (pH "+(SUBS[a].txt||pa)+") has "+fmtRatio(r)+" times more H⁺ than "+SUBS[b].n+" (pH "+(SUBS[b].txt||pb)+").":
+        SUBS[a].n+" (pH "+(SUBS[a].txt||pa)+") has "+fmtRatio(r)+" times less H⁺ than "+SUBS[b].n+" (pH "+(SUBS[b].txt||pb)+")."))+note;
+}
+$("ca").onchange=compare; $("cb").onchange=compare;
+function meaning(){
+  var u=$("meaning"); u.innerHTML=""; if(!order.length) return;
+  var s=SUBS[order[order.length-1]], ph=s.ph, L=[];
+  if(ph<5.5) L.push("pH below 5.5: tooth enamel starts to dissolve when the mouth falls below this (after sugary food), and rain below this is acid rain from dissolved SO₂ and NO₂.");
+  if(ph>=5.5&&ph<7) L.push("Slightly acidic, but not below 5.5, so it would not start to dissolve enamel or count as acid rain.");
+  if(ph<7) L.push("Acidic soil hurts crops; farmers add lime (calcium oxide) to neutralise it.");
+  if(ph>7&&ph<8) L.push("Near 7.4: living organisms work in a narrow pH range, and human blood must stay near 7.4.");
+  if(ph===7) L.push("Neutral: pure water has a pH of 7.");
+  if(ph>=8) L.push("Basic. Toothpastes are basic and neutralise excess acid in the mouth.");
+  L.forEach(function(t){ var li=document.createElement("li"); li.textContent="Last reading ("+s.n+"): "+t; u.appendChild(li); });
+}
+paintPool();
+quiz([
+ {q:"A sample has pH 3 and another has pH 5. How do their H⁺ amounts compare?", opts:["pH 3 has 2 times more H⁺","pH 3 has 10 times more H⁺","pH 3 has 100 times more H⁺","They have the same H⁺"], ans:2, why:"Each pH unit is a ten-fold change in H⁺, and two units give 10 × 10 = 100 times."},
+ {q:"Rain water normally reads about pH 6. A rain sample reads 4.5. What does that show?", opts:["It is normal rain","It is acid rain, since it is below 5.5","It is neutral","It is a strong base"], ans:1, why:"Rain with pH below 5.5, caused by dissolved SO₂ and NO₂, is acid rain."},
+ {q:"Human blood has a pH of about 7.4. Which statement is right?", opts:["It is strongly acidic","It is exactly neutral and can vary a lot","It is slightly basic and must stay near 7.4","It is as acidic as vinegar"], ans:2, why:"7.4 is a little above 7, so slightly basic, and the body works only if blood stays near that value."}
+]);
+</script>
+</body>
+</html>

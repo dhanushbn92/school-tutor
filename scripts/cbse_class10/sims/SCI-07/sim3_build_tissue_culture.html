@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a tissue culture</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cards{display:grid;gap:6px;margin:8px 0}
+.cards button{text-align:left;font-weight:500;height:auto}
+.seq{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;counter-reset:q}
+.seq li{counter-increment:q;border:2px solid var(--ok);background:var(--okbg);border-radius:10px;padding:6px 10px;font-size:.9rem}
+.seq li::before{content:counter(q) ". ";font-weight:700}
+.msg{min-height:3.2em;font-size:.92rem;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.lab{font-size:13px;fill:var(--ink)}
+table.vp{border-collapse:collapse;width:100%;font-size:.88rem}
+table.vp td,table.vp th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+table.vp select{font:inherit;min-height:40px;max-width:100%;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+td.ok{background:var(--okbg)}td.no{background:var(--badbg)}
+hr.s{border:0;border-top:1px solid var(--line);margin:14px 0}
+.adv{display:none;margin-top:8px;border:1px solid var(--ok);background:var(--okbg);border-radius:10px;padding:8px 12px;font-size:.9rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build a tissue culture</h1>
+  <p class="goal" id="goal">Put the steps of tissue culture in order while the flasks fill in, then choose the right propagation method for seven plants.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px"><b>Part A. Build the tissue culture, step by step.</b> Tap the step that comes next. The flasks fill in as you build.</p>
+    <svg class="stage" id="sv" viewBox="0 0 640 250" role="img" aria-label="Plant tip, two flasks and a pot showing the stages of tissue culture"></svg>
+    <ol class="seq" id="seq" aria-label="Steps you have built"></ol>
+    <div class="cards" id="cards" role="group" aria-label="Steps to choose from"></div>
+    <div class="row"><button type="button" id="undo">Undo last step</button><button type="button" id="rs">Start again</button><span class="readout" id="prog"></span></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="adv" id="adv"><b>Why use tissue culture?</b> Many plants can be raised quickly; the plants are disease-free; ornamental plants such as orchids can be grown this way. All the plants are genetically similar to the parent, so there is little variation.</div>
+    <hr class="s">
+    <p class="goal" style="margin:0 0 6px"><b>Part B. Which method?</b> Choose how each plant is propagated, then check.</p>
+    <table class="vp" id="vp"><tr><th>Plant or part</th><th>Method</th></tr></table>
+    <div class="row" style="margin-top:8px"><button type="button" class="primary" id="chk">Check my choices</button></div>
+    <p class="msg" id="msg2" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The flasks change with each correct step: tissue piece, then callus (a mass of dividing cells), then roots and shoots, then plantlets in soil.</li>
+      <li>The two media are different. The first makes the cells divide into callus; the second, with other hormones, makes the callus differentiate into roots and shoots.</li>
+      <li>The tissue comes from the growing tip of a plant, and the new plants are genetically similar to the parent: good qualities are kept, but there is no new variation.</li>
+      <li>In Part B, natural methods use leaves, runners and tubers; artificial ones are cutting, layering and grafting, and tissue culture is done in a laboratory.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var ST=[
+ {t:"Take a small piece of tissue from the growing tip of a plant",w:"Tissue culture starts with a few cells from the growing tip."},
+ {t:"Place the piece in an artificial medium containing nutrients and plant hormones",w:"The cells need food and hormones before they can divide."},
+ {t:"The cells divide and form a mass called callus",w:"Callus forms only after the cells are in the medium and start dividing."},
+ {t:"Move the callus to another medium with different hormones",w:"A different set of hormones is needed to change the callus into organs."},
+ {t:"The callus differentiates into roots and shoots (small plantlets)",w:"With the second medium, the cells become roots and shoots."},
+ {t:"Plant the plantlets in soil and grow them",w:"Only plantlets with roots and shoots can be planted out in soil."}
+];
+var ORD=[3,0,5,2,1,4], built=[], NS="http://www.w3.org/2000/svg";
+function msg(t,c){$("msg").textContent=t;$("msg").className="msg "+(c||"");}
+function scene(p){
+  var s='';
+  // parent plant
+  s+='<text class="lab" x="10" y="238">Parent plant</text><path d="M70 220 L70 120" stroke="#3f9d4b" stroke-width="10" stroke-linecap="round"/><ellipse cx="50" cy="150" rx="22" ry="9" fill="#3f9d4b" transform="rotate(-25 50 150)"/><ellipse cx="92" cy="170" rx="22" ry="9" fill="#3f9d4b" transform="rotate(25 92 170)"/>';
+  s+='<circle cx="70" cy="112" r="'+(p>=1?9:7)+'" fill="'+(p>=1?'#f59e0b':'#86efac')+'" stroke="var(--ink)" stroke-width="'+(p>=1?3:1.5)+'"/>';
+  if(p>=1) s+='<text class="lab" x="90" y="100">growing tip</text>';
+  // flask A
+  function flask(x,lab,med){
+    return '<path d="M'+(x-18)+' 70 L'+(x-18)+' 120 L'+(x-58)+' 215 L'+(x+58)+' 215 L'+(x+18)+' 120 L'+(x+18)+' 70Z" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>'+
+      (med?'<path d="M'+(x-48)+' 195 L'+(x+48)+' 195 L'+(x+58)+' 215 L'+(x-58)+' 215Z" fill="'+med+'" opacity=".8"/>':'')+'<text class="lab" x="'+x+'" y="238" text-anchor="middle">'+lab+'</text>';
+  }
+  s+=flask(250,"Medium 1",p>=2&&p<4?"#fcd34d":null);
+  s+=flask(430,"Medium 2",p>=4?"#fda4af":null);
+  if(p===2) s+='<circle cx="250" cy="192" r="5" fill="#f59e0b" stroke="var(--ink)"/>';
+  if(p===3) s+='<ellipse cx="250" cy="186" rx="24" ry="14" fill="#fde68a" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="250" y="60" text-anchor="middle">callus</text>';
+  if(p===4) s+='<ellipse cx="430" cy="188" rx="24" ry="14" fill="#fde68a" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="430" y="60" text-anchor="middle">callus moved</text>';
+  if(p===5||p===6) s+='<ellipse cx="430" cy="190" rx="20" ry="10" fill="#fde68a" stroke="var(--ink)" stroke-width="2"/><path d="M420 185 L412 205 M432 188 L436 208 M440 184 L450 204" stroke="#b98a55" stroke-width="3" fill="none"/><path d="M428 184 L428 130 M438 184 L446 140" stroke="#3f9d4b" stroke-width="5" fill="none"/><ellipse cx="428" cy="126" rx="10" ry="5" fill="#3f9d4b"/><ellipse cx="448" cy="136" rx="10" ry="5" fill="#3f9d4b"/><text class="lab" x="430" y="60" text-anchor="middle">roots and shoots</text>';
+  if(p>=2) s+='<path d="M120 112 L190 100" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>';
+  if(p>=4) s+='<path d="M300 120 L380 120" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/><path d="M380 120 l-9 -5 v10z" fill="var(--muted)"/>';
+  // pot
+  s+='<path d="M545 175 L625 175 L612 225 L558 225Z" fill="#c2764a" stroke="var(--ink)" stroke-width="2"/><rect x="545" y="170" width="80" height="12" fill="#6b4a2f"/><text class="lab" x="585" y="242" text-anchor="middle">Soil</text>';
+  if(p>=6) s+='<path d="M570 170 L570 130 M585 170 L585 118 M600 170 L600 134" stroke="#3f9d4b" stroke-width="5" fill="none"/><ellipse cx="570" cy="126" rx="10" ry="5" fill="#3f9d4b"/><ellipse cx="585" cy="114" rx="10" ry="5" fill="#3f9d4b"/><ellipse cx="600" cy="130" rx="10" ry="5" fill="#3f9d4b"/>';
+  $("sv").innerHTML=s;
+}
+function render(){
+  var sq=$("seq"); sq.innerHTML=""; built.forEach(function(i){var li=document.createElement("li"); li.textContent=ST[i].t; sq.appendChild(li);});
+  var c=$("cards"); c.innerHTML="";
+  ORD.forEach(function(i){ if(built.indexOf(i)>=0)return; var b=document.createElement("button"); b.type="button"; b.textContent=ST[i].t; b.onclick=function(){pick(i);}; c.appendChild(b); });
+  $("prog").textContent="Steps built: "+built.length+" of 6";
+  scene(built.length);
+  $("adv").style.display=built.length===6?"block":"none";
+}
+function pick(i){
+  var n=built.length;
+  if(i===n){ built.push(i); msg("Correct. "+ST[i].w+(built.length===6?" The culture is complete!":""),"ok"); }
+  else if(i<n) { msg("That step is already built.","no"); }
+  else { msg("Not yet. Step "+(n+1)+" should come first: \""+ST[n].t+"\". "+ST[i].w.replace(/\.$/,"")+", so it comes later.","no"); }
+  render();
+}
+$("undo").onclick=function(){built.pop();msg("");render();};
+$("rs").onclick=function(){built=[];msg("");render();};
+/* Part B */
+var M=[["cut","Cutting"],["lay","Layering"],["gra","Grafting"],["leaf","Plantlets on leaf notches (natural)"],["tub","Buds ('eyes') on underground stem (natural)"],["run","Runner (natural)"],["tc","Tissue culture"]];
+var PL=[
+ {n:"Rose or sugarcane: a piece of stem with a node is planted",a:"cut",w:"A piece of stem with a node planted in the soil is a cutting."},
+ {n:"Jasmine: a branch is bent and covered with soil to root before it is separated",a:"lay",w:"Rooting a branch while it is still attached is layering."},
+ {n:"Mango: the stem of one plant (scion) is joined to the rooted stock of another",a:"gra",w:"Joining a scion to a rooted stock is grafting."},
+ {n:"Bryophyllum: tiny plantlets appear at the notches of the leaf",a:"leaf",w:"Bryophyllum is propagated naturally by plantlets from leaf notches."},
+ {n:"Potato tuber: the eyes grow into new plants",a:"tub",w:"Potato tubers and ginger rhizomes are underground stems whose buds grow into new plants."},
+ {n:"Orchid: a few cells from the growing tip are grown in a medium in a laboratory",a:"tc",w:"Raising orchids from a few cells in a medium is tissue culture."},
+ {n:"Strawberry or grass: a horizontal stem makes new plants at its nodes",a:"run",w:"The horizontal runner produces new plants at its nodes."}
+];
+var vp=$("vp");
+PL.forEach(function(p,i){
+  var tr=document.createElement("tr"), td1=document.createElement("td"), td2=document.createElement("td"), sl=document.createElement("select");
+  td1.textContent=p.n; sl.id="s"+i; sl.setAttribute("aria-label","Method for: "+p.n);
+  var o=document.createElement("option"); o.value=""; o.textContent="Choose..."; sl.appendChild(o);
+  M.forEach(function(m){var o2=document.createElement("option");o2.value=m[0];o2.textContent=m[1];sl.appendChild(o2);});
+  td2.appendChild(sl); tr.appendChild(td1); tr.appendChild(td2); vp.appendChild(tr);
+});
+$("chk").onclick=function(){
+  var ok=0, empty=0, wr=[];
+  PL.forEach(function(p,i){var v=$("s"+i).value, td=$("s"+i).parentNode; td.className="";
+    if(v==="")empty++; else if(v===p.a){ok++;td.className="ok";} else {td.className="no";wr.push(p.w);} });
+  var m=$("msg2");
+  if(empty){m.className="msg no";m.textContent="Choose a method for every row first.";return;}
+  m.className="msg "+(ok===PL.length?"ok":"no");
+  m.textContent=ok===PL.length?"All correct. Cutting, layering and grafting are artificial; leaf plantlets, runners and tubers are natural; tissue culture is done in a laboratory. Advantages: earlier flowering and fruiting, plants that have lost viable seeds (banana, rose, jasmine) can be raised, and desirable qualities are kept.":ok+" of "+PL.length+" right. For example: "+wr[0];
+};
+render();
+quiz([
+ {q:"In tissue culture, what is the callus?", opts:["A mass of cells formed when the tissue divides in the medium","The soil in which plantlets are grown","The hormone used in the medium","The root of the plantlet"], ans:0, why:"The cells from the growing tip divide and form a mass called callus, which is later moved to a medium that makes roots and shoots."},
+ {q:"Why is a second medium with different hormones used?", opts:["To kill bacteria","So the callus differentiates into roots and shoots","To make the callus bigger","To make seeds"], ans:1, why:"The first medium makes cells divide; different hormones in the second medium make the callus form roots and shoots."},
+ {q:"Which is a disadvantage of vegetative propagation?", opts:["Plants flower later","Plants cannot keep good qualities","Lack of variation, so a disease can spread through all the plants","Seeds are required"], ans:2, why:"The offspring are genetically similar to the parent, so there is little variation and a disease can affect all of them."}
+]);
+
+</script>
+</body>
+</html>

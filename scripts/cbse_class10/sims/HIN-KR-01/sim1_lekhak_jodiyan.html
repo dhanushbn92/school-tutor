@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>लेखक और पाठ की जोड़ियाँ</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .btn2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{display:block;width:100%;text-align:left;font-weight:500}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .okc{background:var(--okbg);border-color:var(--ok)}
+  .badc{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  .msg{font-size:.9rem;margin-top:8px;min-height:2.6em}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">लेखक और पाठ की जोड़ियाँ</h1>
+  <p class="goal" id="goal">शिवपूजन सहाय और 'देहाती दुनिया' से जुड़ी बातों की सही जोड़ियाँ बनाइए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="note">बाईं सूची का एक कथन चुनिए, फिर दाईं सूची में उसका मेल चुनिए। सही जोड़ी नीचे जुड़ जाएगी।</p>
+    <div class="two">
+      <div id="L" role="list" aria-label="कथन"></div>
+      <div id="R" role="list" aria-label="उत्तर"></div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite">जोड़ियाँ बनाइए: 0 / 6</p>
+    <div class="bar" aria-hidden="true"><i id="pb"></i></div>
+    <h2 style="margin-top:12px">बनी जोड़ियाँ</h2>
+    <ul class="notice" id="done"></ul>
+    <div class="btn2"><button id="rs">फिर से शुरू करें</button></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice"><li>सही जोड़ी बनते ही दोनों बटन हरे हो जाते हैं और नीचे एक पंक्ति जुड़ जाती है।</li><li>गलत जोड़ी पर कारण लिखा आता है, इसलिए गलती से भी कुछ नया पता चलता है।</li><li>'देहाती दुनिया' का आंचलिक होना ही पाठ की भोजपुरी अंचल की महक का कारण है।</li></ul>
+  </div>
+  <div class="card">
+    <h2>खुद जाँचिए</h2><!-- Check yourself -->
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var P=[
+["जन्म: सन् १८९३","बिहार के शाहाबाद ज़िले का उनवास गाँव","जन्म सन् १८९३ में शाहाबाद ज़िले के उनवास गाँव में हुआ।"],
+["'देहाती दुनिया'","हिन्दी का पहला आंचलिक उपन्यास कहा जाता है","'माता का अँचल' इसी आंचलिक उपन्यास के आरंभिक अंश से लिया गया है।"],
+["'मतवाला' और 'माधुरी'","वे पत्र-पत्रिकाएँ जिनसे वे जुड़े रहे","पत्रकारिता और संपादन में वे इन पत्रिकाओं से जुड़े।"],
+["बिहार राष्ट्रभाषा परिषद्","जहाँ उन्होंने निदेशक के रूप में काम किया","हिन्दी की सेवा के क्रम में वे इसके निदेशक रहे।"],
+["पद्मभूषण","भारत सरकार द्वारा दिया गया सम्मान","भारत सरकार ने उन्हें पद्मभूषण से सम्मानित किया।"],
+["'शिवपूजन रचनावली'","उनकी रचनाओं का कई खंडों में प्रकाशित संग्रह","रचनाओं का संग्रह इसी नाम से कई खंडों में छपा।"]];
+var order=[2,5,0,4,1,3],selL=-1,okc=0,locked={};
+function build(){
+  var L=$("L"),R=$("R");L.innerHTML="";R.innerHTML="";
+  P.forEach(function(p,i){var b=document.createElement("button");b.className="chip";b.style.marginTop="6px";b.textContent=p[0];b.id="l"+i;b.onclick=function(){pickL(i);};L.appendChild(b);});
+  order.forEach(function(i){var b=document.createElement("button");b.className="chip";b.style.marginTop="6px";b.textContent=P[i][1];b.id="r"+i;b.onclick=function(){pickR(i);};R.appendChild(b);});
+}
+function pickL(i){if(locked[i])return;selL=i;P.forEach(function(p,k){$("l"+k).classList.toggle("sel",k===i);});$("msg").textContent="अब दाईं सूची से मेल चुनिए।";}
+function pickR(j){
+  if(selL<0){$("msg").textContent="पहले बाईं सूची से एक कथन चुनिए।";return;}
+  if(locked[j])return;
+  if(j===selL){locked[j]=1;okc++;$("l"+j).classList.remove("sel");$("l"+j).classList.add("okc");$("r"+j).classList.add("okc");
+    $("l"+j).disabled=true;$("r"+j).disabled=true;
+    var li=document.createElement("li");li.textContent=P[j][0]+" → "+P[j][1]+"। "+P[j][2];$("done").appendChild(li);
+    $("msg").textContent="सही! "+P[j][2]+" जोड़ियाँ: "+okc+" / 6";selL=-1;
+    if(okc===6)$("msg").textContent="बहुत बढ़िया, छहों जोड़ियाँ सही बनीं। लेखक का परिचय और 'देहाती दुनिया' का आंचलिक रूप आपको याद हो गया।";
+  } else {
+    var b=$("r"+j);b.classList.add("badc");setTimeout(function(){b.classList.remove("badc");},900);
+    $("msg").textContent="यह जोड़ी नहीं बनती। पाठ के अनुसार «"+P[selL][0]+"» का संबंध यह है: "+P[selL][2]+" फिर से कोशिश कीजिए।";
+  }
+  $("pb").style.width=(okc/6*100)+"%";
+}
+$("rs").onclick=function(){okc=0;selL=-1;locked={};$("done").innerHTML="";$("msg").textContent="जोड़ियाँ बनाइए: 0 / 6";$("pb").style.width="0";build();};
+build();
+
+quiz([{"q": "'माता का अँचल' पाठ किस रचना के आरंभिक अंश से लिया गया है?", "opts": ["विभूति", "देहाती दुनिया", "मेरा जीवन", "स्मृतिशेष"], "ans": 1, "why": "यह पाठ शिवपूजन सहाय की आंचलिक औपन्यासिक कृति 'देहाती दुनिया' का आरंभिक अंश है।"}, {"q": "किसी रचना को 'आंचलिक' क्यों कहा जाता है?", "opts": ["क्योंकि वह बहुत छोटी होती है", "क्योंकि उसमें किसी विशेष क्षेत्र की बोली, रीति-रिवाज और खेल-त्योहार केंद्र में होते हैं", "क्योंकि वह केवल कविता में लिखी जाती है", "क्योंकि उसमें कोई पात्र नहीं होता"], "ans": 1, "why": "आंचलिक रचना किसी अंचल की बोली, रहन-सहन और मनोभावों पर टिकी होती है।"}, {"q": "'अँचल' शब्द का भावार्थ पाठ में क्या है?", "opts": ["केवल खेत का किनारा", "माँ की गोद का संरक्षण, ममता और सुरक्षा", "पिता की पूजा-सामग्री", "गाँव का बाज़ार"], "ans": 1, "why": "अँचल का एक अर्थ साड़ी का छोर है; भाव के स्तर पर वह माँ की ममता और सुरक्षा का प्रतीक है।"}]);
+</script>
+</body>
+</html>

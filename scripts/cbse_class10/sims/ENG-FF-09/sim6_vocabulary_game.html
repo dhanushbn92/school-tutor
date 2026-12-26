@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocabulary game: complete the play</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.ws{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ws button.sel{background:var(--accent);color:var(--accent-ink)}
+.ws button.used{opacity:.4}
+.sn2{border:1px solid var(--line);border-radius:9px;padding:10px;margin:6px 0;font-size:.92rem;background:var(--bg)}
+.bl{display:inline-block;min-width:7.5em;text-align:center;font-weight:700;padding:2px 4px;cursor:pointer;background:transparent;min-height:32px;border-radius:0;border:0;border-bottom:3px solid var(--accent)}
+.bl.ok{color:var(--ok);border-bottom-color:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Vocabulary game: complete the play</h1>
+  <p class="goal" id="goal">Place eight words from the play in the right sentences, read what each means and keep your slips low.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin-top:0;font-size:.88rem">Pick a word, then click the gap it belongs in. Eight sentences, twelve words: four are decoys. Complete the play with as few slips as you can.</p>
+    <div class="row"><span>Slips: <span class="readout" id="sl2">0</span></span><span class="readout" id="pg" aria-live="polite">Filled 0 of 8</span><button id="hn">Hint</button><button id="rs">Reset</button></div>
+    <div class="ws" id="ws"></div>
+    <div id="ss"></div>
+    <div class="msg" id="msg" style="font-size:.88rem;min-height:3em" aria-live="polite">Pick a word to begin.</div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A wrong word is never just rejected: the message tells you what it means and why it does not fit.</li>
+      <li>Decoys such as farce and proposal are real words from the chapter, so read the whole sentence.</li>
+      <li>Hysterics, palpitations and indignant are all words for strong feeling or its signs.</li>
+      <li>Use the Hint button for the first letter and the length.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim code ---- */
+
+var W={hypochondriac:"a person unduly anxious about his health",palpitations:"fast or irregular beating of the heart",hospitable:"friendly and generous to guests",indignant:"angry at unfair treatment",dispute:"an argument, here over who owns land",hysterics:"uncontrolled emotion",undershot:"with the lower jaw sticking out beyond the upper, a fault in a dog",match:"a marriage arrangement",farce:"a light comedy with exaggerated situations",proposal:"a formal offer of marriage",heir:"a person who inherits property",resign:"to accept something unwelcome"};
+var Sx=[["Lomov worries so much about his health that he is a ","hypochondriac","."],
+ ["Whenever he is excited he complains of ","palpitations"," of the heart."],
+ ["Chubukov welcomes his neighbour warmly, like a ","hospitable"," host."],
+ ["Natalya is ","indignant"," when Lomov claims land she thinks belongs to her family."],
+ ["The quarrel over the Oxen Meadows is a ","dispute"," about who owns the land."],
+ ["On learning why Lomov came, Natalya falls into ","hysterics"," and demands his return."],
+ ["Lomov says Squeezer's lower jaw is ","undershot",", a fault in a dog."],
+ ["Chubukov wants the marriage arrangement, the ","match",", fixed before anything else goes wrong."]];
+var cur=null,fill={},slips=0,wb={},bls=[];
+var wh=$("ws"),sh=$("ss");
+var ws=["farce","palpitations","indignant","heir","hospitable","match","resign","hysterics","proposal","dispute","hypochondriac","undershot"];
+ws.forEach(function(w){var b=document.createElement("button");b.textContent=w;b.onclick=function(){if(fill[w]){return;}cur=w;Object.keys(wb).forEach(function(k){wb[k].classList.toggle("sel",k===w);});$("msg").textContent="Selected \""+w+"\" ("+W[w]+"). Click a gap.";};wh.appendChild(b);wb[w]=b;});
+Sx.forEach(function(s,k){var d=document.createElement("div");d.className="sn2";
+ var a=document.createElement("span");a.textContent=s[0];var g=document.createElement("button");g.className="bl";g.textContent="______";g.setAttribute("aria-label","Gap in sentence "+(k+1));
+ var z=document.createElement("span");z.textContent=s[2];d.appendChild(a);d.appendChild(g);d.appendChild(z);sh.appendChild(d);bls[k]=g;
+ g.onclick=function(){
+  if(g.classList.contains("ok"))return;
+  if(!cur){$("msg").textContent="Pick a word first.";return;}
+  if(cur===s[1]){g.textContent=cur;g.classList.add("ok");fill[cur]=1;wb[cur].classList.add("used");wb[cur].classList.remove("sel");$("msg").textContent="Correct. \""+cur+"\" means "+W[cur]+".";cur=null;
+   var n=Object.keys(fill).length;$("pg").textContent="Filled "+n+" of 8";if(n===8)$("msg").textContent="Complete with "+slips+" slip"+(slips===1?"":"s")+". "+(slips===0?"A flawless run.":"Try again to reduce your slips.");}
+  else{slips++;$("sl2").textContent=slips;$("msg").textContent="Not \""+cur+"\" here: it means "+W[cur]+", which does not suit this sentence. Read it again.";}};});
+$("hn").onclick=function(){for(var k=0;k<Sx.length;k++){if(!bls[k].classList.contains("ok")){$("msg").textContent="Hint for sentence "+(k+1)+": the word starts with \""+Sx[k][1].charAt(0)+"\" and has "+Sx[k][1].length+" letters.";return;}}};
+$("rs").onclick=function(){fill={};slips=0;cur=null;$("sl2").textContent=0;$("pg").textContent="Filled 0 of 8";$("msg").textContent="Pick a word to begin.";bls.forEach(function(g){g.textContent="______";g.classList.remove("ok");});Object.keys(wb).forEach(function(k){wb[k].classList.remove("used");wb[k].classList.remove("sel");});};
+quiz([
+ {q:"Which theme is shown by quarrelling about a meadow and a dog while a marriage is at stake?",opts:["Love at first sight","The trivial taking the place of the important","Poverty","Fear of the dark"],ans:1,why:"Small things take over the stage while a lifetime partnership waits."},
+ {q:"Is the ending happy?",opts:["Entirely, with no doubt","Partly: the engagement is made, but the renewed quarrel warns of future arguments","Not at all","Unknown, it is not shown"],ans:1,why:"The play leaves us smiling and also slightly doubtful."},
+ {q:"In an extract-based answer, what should you identify first?",opts:["Only the spelling","Who is speaking, to whom and in what situation","The last line","The page number"],ans:1,why:"Then explain the underlined words, the feelings and the effect on the plot, in your own words."}]);
+
+</script>
+</body>
+</html>

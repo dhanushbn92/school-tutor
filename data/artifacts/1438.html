@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link the trick to Horace</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .tile{font-weight:500;text-align:left}
+  .tile.sel{outline:3px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .tile.done{opacity:.55}
+  .msg{font-size:.88rem;min-height:2.6em;margin:8px 0;padding:8px 10px;border-radius:9px;border:1px solid var(--line)}
+  .msg.ok{background:var(--okbg);border-color:var(--ok)}.msg.no{background:var(--badbg);border-color:var(--bad)}
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link the trick to Horace</h1>
+  <p class="goal" id="goal">Connect each move of the lady in red to the weakness in Horace that made it work.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal">The young lady made four moves. Link each move (left) to the part of Horace it used (right): press a move, then press a weakness.</p>
+    <div class="two"><div><h2 style="font-size:.9rem">Her moves</h2><div id="L" class="opts"></div></div>
+    <div><h2 style="font-size:.9rem">What it used in Horace</h2><div id="R" class="opts"></div></div></div>
+    <div class="msg" id="msg" aria-live="polite">Press one of her moves to start.</div>
+    <h2 style="font-size:.9rem">Links made</h2><ul id="links" style="margin:0 0 8px;padding-left:20px"></ul>
+    <div class="row"><span>Links: <span class="readout" id="cnt">0</span> / 4</span><button id="rst">Reset</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each pair gets a reason when you link it, and a wrong link explains what that weakness really is.</li>
+      <li>Her first move works on appearances: she looks and sounds like the owner's wife.</li>
+      <li>The jewels leave with her, but the proof stays with Horace.</li>
+      <li>Every weakness is Horace's own: the trick used what he already had.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var M=[
+ {t:"She speaks as if she owns the house and says she is the owner's wife",k:2,w:"Horace believes her at once because her manner is so sure and she sounds like the lady of the house."},
+ {t:"She does not raise the alarm; she makes opening the safe the way out",k:0,w:"A burglar caught in a house wants to avoid trouble, so he agrees to a reasonable-sounding request."},
+ {t:"She asks him to open the safe: a task for a lock expert",k:1,w:"Horace is an expert and proud of it, so he is glad to show he can do it."},
+ {t:"She takes the jewels and leaves no trace of herself in the room",k:3,w:"Horace took his gloves off and never thought about fingerprints, so only his marks remain."}
+];
+var W=[
+ {n:"His fear of being caught",d:"he wants to avoid being handed over"},
+ {n:"His professional pride",d:"he likes showing his skill with locks"},
+ {n:"His trust in appearances",d:"he believes whoever looks and sounds right"},
+ {n:"His overconfident carelessness",d:"he forgets what his bare hands leave behind"}
+];
+var selL=-1, linked={}, usedR={};
+function draw(){var L=$("L"),R=$("R");L.innerHTML="";R.innerHTML="";
+ M.forEach(function(m,i){var b=document.createElement("button");b.className="opt"+(linked[i]!==undefined?" right":"");b.textContent=(linked[i]!==undefined?"Linked: ":"")+m.t;
+  if(selL===i)b.style.outline="3px solid var(--accent)";b.disabled=linked[i]!==undefined;b.onclick=function(){selL=i;draw();say("Now press the weakness she used.","");};L.appendChild(b);});
+ W.forEach(function(w,j){var b=document.createElement("button");b.className="opt"+(usedR[j]?" right":"");b.textContent=w.n;b.disabled=!!usedR[j];b.onclick=function(){link(j);};R.appendChild(b);});
+ var ul=$("links");ul.innerHTML="";Object.keys(linked).forEach(function(i){var li=document.createElement("li");li.textContent=M[i].t+"  ->  "+W[linked[i]].n;ul.appendChild(li);});
+ $("cnt").textContent=Object.keys(linked).length;}
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+c;}
+function link(j){
+ if(selL<0){say("Press one of her moves first.","no");return;}
+ var m=M[selL];
+ if(m.k===j){linked[selL]=j;usedR[j]=true;say("Correct link. "+m.w,"ok");selL=-1;}
+ else{say("Not that one. \""+W[j].n+"\" means "+W[j].d+". This move used \""+W[m.k].n+"\" instead: "+m.w,"no");}
+ draw();
+ if(Object.keys(linked).length===4)say("All four links made. The trick worked because it used Horace's own fear, trust and pride, and then his carelessness about fingerprints did the rest.","ok");}
+$("rst").onclick=function(){selL=-1;linked={};usedR={};say("Press one of her moves to start.","");draw();};
+draw();
+
+quiz([
+ {
+  "q": "Why does Horace go along with the young woman?",
+  "opts": [
+   "He knows her well",
+   "He wants to share the jewels",
+   "He has orders from the owner",
+   "He is afraid of trouble and takes her story for true"
+  ],
+  "ans": 3,
+  "why": "Fear of being handed over, and her assured manner, make him agree."
+ },
+ {
+  "q": "Which of Horace's skills does she use?",
+  "opts": [
+   "His skill with locks",
+   "His skill with dogs",
+   "His skill at writing",
+   "His skill with books"
+  ],
+  "ans": 0,
+  "why": "He can open the safe and is proud to do so."
+ },
+ {
+  "q": "Who really has the jewels at the end of the scene?",
+  "opts": [
+   "Horace",
+   "The young woman, who is another thief",
+   "The housekeeper",
+   "The police"
+  ],
+  "ans": 1,
+  "why": "She leaves with them; Horace is left with his fingerprints and the blame."
+ }
+]);
+</script>
+</body>
+</html>

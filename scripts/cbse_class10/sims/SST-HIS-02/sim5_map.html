@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>March to Dandi on the map</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  svg text{fill:var(--ink);font-family:inherit}
+  .sea{fill:#9ec9f0;opacity:.55}
+  @media (prefers-color-scheme:dark){.sea{fill:#1f4f86;opacity:.8}}
+  .land{fill:var(--bg)}
+  .hs{cursor:pointer}
+  .hs circle{fill:var(--card);stroke:var(--accent);stroke-width:3}
+  .hs.sel circle{fill:var(--accent)}
+  .hs:focus-visible circle{stroke:var(--warn);stroke-width:5}
+  .hs.good circle{fill:var(--ok);stroke:var(--ok)}
+  .hs.miss circle{fill:var(--bad);stroke:var(--bad)}
+  .lab{font-size:22px;font-weight:600}
+  .info{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);margin-top:10px;font-size:.88rem;min-height:6.5em}
+  .info b{display:block;margin-bottom:2px}
+  .diff{margin-top:6px;color:var(--warn);font-size:.84rem}
+  .sl{display:grid;gap:4px;margin-bottom:8px}
+  #ch{font-weight:700;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">March to Dandi on the map</h1>
+  <p class="goal" id="goal">Follow the Salt March on a simple map and discover why salt mattered and how Civil Disobedience went beyond Non-Cooperation.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="tabs" role="group" aria-label="Mode">
+      <button id="mEx" aria-pressed="true">Explore</button>
+      <button id="mCh" aria-pressed="false">Find it challenge</button>
+    </div>
+    <div class="sl" id="slbox">
+      <label for="day">Walk the route: <span class="readout" id="dl"></span></label>
+      <input type="range" id="day" min="0" max="100" step="1" value="0" aria-label="Progress along the march from Sabarmati to Dandi">
+    </div>
+    <div id="ch" style="display:none" aria-live="polite"></div>
+    <svg class="stage" id="map" viewBox="0 0 760 440" role="img" aria-label="Schematic map of the Salt March route from Sabarmati Ashram inland to Dandi on the coast, with places to click"></svg>
+    <div class="info" id="info" aria-live="polite">Click a place on the map, or press Tab to move between places and Enter to open one. The map is schematic: distances and positions are not to scale.</div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The marker moves along the route as you slide; the day and the distance are computed from the chapter's figures (12 March start, 6 April at the sea, about 240 miles).</li>
+      <li>The date and mileage assume equal progress each day, so they are illustrative, not a day-by-day record.</li>
+      <li>Each place tells you what people did there, and the line in colour tells you how it differs from Non-Cooperation.</li>
+      <li>In the challenge, a green dot means you found the right place and a red dot means a different place; read the explanation either way.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var NS="http://www.w3.org/2000/svg";
+var PATH="M540,110 C 500,170 420,190 380,240 S 280,310 232,330";
+var HS=[
+ {id:"sab",x:540,y:110,l:"Sabarmati Ashram",t:"Where the march began",b:"On 31 January 1930 Gandhi sent the Viceroy a letter listing eleven demands, some of general interest and some for groups such as industrialists, peasants and workers, and warned that civil disobedience would follow if they were not met. Irwin did not agree to negotiate. On 12 March 1930 Gandhi set out from here with 78 volunteers.",d:"Different from 1921: the warning letter named demands first and promised a new stage, civil disobedience.",q:"Find the place the march set out from on 12 March 1930."},
+ {id:"dan",x:232,y:330,l:"Dandi",t:"Where the march ended",b:"After about 24 days and a march of about 240 miles the volunteers reached the coastal village of Dandi. On 6 April Gandhi ceremonially made salt, breaking the salt law. This marked the beginning of the Civil Disobedience Movement.",d:"Different from 1921: not only refusing cooperation but actively breaking a colonial law.",q:"Find where Gandhi ceremonially made salt on 6 April."},
+ {id:"salt",x:110,y:200,l:"Sea and salt",t:"Why salt was the symbol",b:"Salt was a daily necessity. The government taxed it and controlled its manufacture, so even the poorest person paid the tax. That made salt a symbol that could unite the country.",d:"A shared everyday grievance, unlike many earlier local causes.",q:"Find the place that stands for the salt tax everybody paid."},
+ {id:"vil",x:620,y:260,l:"Village",t:"Taxes and village officials",b:"In many places people refused to pay revenue and chaukidari taxes, and village officials resigned. Rich peasant communities like the Patidars of Gujarat and the Jats of Uttar Pradesh joined enthusiastically because falling prices hurt them and the revenue demand was not reduced.",d:"Different from 1921: refusing to pay taxes goes beyond boycott.",q:"Find the place where people refused to pay revenue and chaukidari taxes."},
+ {id:"for",x:600,y:370,l:"Forest area",t:"Forest laws broken",b:"In the forest areas people violated forest laws. The government responded with arrests, and large numbers of leaders and followers were jailed.",d:"Different from 1921: breaking colonial laws, not only withdrawing from them.",q:"Find the place where people violated forest laws."},
+ {id:"twn",x:410,y:60,l:"Town bazaar",t:"Boycott and picketing",b:"Foreign cloth was boycotted and shops were picketed. Women took part in large numbers, joining marches, making salt and picketing shops, though most came from high-caste urban and rich peasant families. Business groups funded the movement at first.",d:"Same as 1921: the boycott of foreign cloth continued, now alongside law-breaking.",q:"Find the place where foreign cloth was boycotted and shops picketed."}
+];
+var mode="ex", cur=null, order=[], qi=0, score=0, locked=false;
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+var pathEl=null, marker=null;
+function build(){
+  var m=$("map"); m.innerHTML="";
+  m.appendChild(el("rect",{x:0,y:0,width:760,height:440,"class":"land"}));
+  m.appendChild(el("path",{d:"M0,0 L330,0 L300,120 L270,230 L232,330 L200,440 L0,440 Z","class":"sea"}));
+  m.appendChild(el("text",{x:30,y:60,"class":"lab","font-style":"italic"},"Arabian Sea"));
+  m.appendChild(el("text",{x:750,y:30,"text-anchor":"end","class":"lab","font-size":18},"Inland (schematic)"));
+  pathEl=el("path",{d:PATH,fill:"none",stroke:"currentColor","stroke-width":3,"stroke-dasharray":"8 6",opacity:.5,id:"route"});
+  m.appendChild(pathEl);
+  HS.forEach(function(h){
+    var g=el("g",{"class":"hs",tabindex:0,role:"button","aria-label":h.l,id:"hs_"+h.id,transform:"translate("+h.x+","+h.y+")"});
+    g.appendChild(el("circle",{r:17,cx:0,cy:0}));
+    var tx=(h.x>400?-26:26), anc=(h.x>400?"end":"start");
+    g.appendChild(el("text",{x:tx,y:5,"class":"lab","text-anchor":anc},h.l));
+    g.addEventListener("click",function(){hit(h.id);});
+    g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();hit(h.id);}});
+    m.appendChild(g);
+  });
+  marker=el("g",{});
+  marker.appendChild(el("circle",{r:9,fill:"#e0a800",stroke:"#14202e","stroke-width":2}));
+  marker.appendChild(el("text",{x:14,y:30,"text-anchor":"start","class":"lab","font-size":18},"Marchers"));
+  m.appendChild(marker);
+  place();
+}
+function place(){
+  var f=(+$("day").value)/100, len=pathEl.getTotalLength?pathEl.getTotalLength():0, p={x:540,y:110};
+  if(len>0&&pathEl.getPointAtLength) p=pathEl.getPointAtLength(len*f);
+  marker.setAttribute("transform","translate("+p.x+","+p.y+")");
+  var off=Math.round(f*25), dd=12+off, txt= dd<=31? dd+" March 1930" : (dd-31)+" April 1930";
+  var miles=Math.round(240*f);
+  $("dl").textContent=txt+" - about "+miles+" of 240 miles (illustrative, equal progress each day)";
+}
+function sel(id){
+  HS.forEach(function(h){var g=$("hs_"+h.id); if(g){g.setAttribute("class","hs"+(id===h.id?" sel":""));}});
+}
+function showInfo(h){
+  var i=$("info"); i.innerHTML="";
+  var b=document.createElement("b"); b.textContent=h.l+": "+h.t; i.appendChild(b);
+  var p=document.createElement("div"); p.textContent=h.b; i.appendChild(p);
+  var d=document.createElement("div"); d.className="diff"; d.textContent=h.d; i.appendChild(d);
+}
+function hit(id){
+  var h=HS.filter(function(x){return x.id===id;})[0];
+  if(mode==="ex"){ cur=id; sel(id); showInfo(h); return; }
+  if(locked) return;
+  var want=HS[order[qi]];
+  locked=true;
+  var g=$("hs_"+id);
+  if(id===want.id){ score++; g.setAttribute("class","hs good"); $("ch").textContent="Correct. "+want.l+" - "+want.t+"."; }
+  else { g.setAttribute("class","hs miss"); $("ch").textContent="That was "+h.l+" ("+h.t+"). The place you wanted was "+want.l+"."; }
+  showInfo(want);
+  qi++;
+  setTimeout(function(){ locked=false; nextQ(); },1800);
+}
+function nextQ(){
+  sel(null);
+  if(qi>=order.length){ $("ch").textContent="Challenge finished: "+score+" of "+order.length+" found. Press Find it challenge again to restart."; return; }
+  $("ch").textContent="Question "+(qi+1)+" of "+order.length+": "+HS[order[qi]].q;
+}
+function setMode(m){
+  mode=m; $("mEx").setAttribute("aria-pressed",m==="ex"); $("mCh").setAttribute("aria-pressed",m==="ch");
+  $("ch").style.display= m==="ch"?"block":"none";
+  sel(null); locked=false;
+  if(m==="ch"){
+    order=[0,1,2,3,4,5]; for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}
+    qi=0; score=0; $("info").textContent="Click the place that matches the question above."; nextQ();
+  } else { $("info").textContent="Click a place on the map, or press Tab to move between places and Enter to open one. The map is schematic: distances and positions are not to scale."; }
+}
+$("mEx").onclick=function(){setMode("ex");};
+$("mCh").onclick=function(){setMode("ch");};
+$("day").addEventListener("input",place);
+build();
+quiz([
+  {q:"Why did Gandhi choose salt as the symbol of the movement?", opts:["Salt was rare and expensive to import","It was a daily necessity that was taxed and controlled, so even the poorest paid the tax","Salt was only used by rich peasants","The sea was near Sabarmati"], ans:1, why:"Salt touched every household, so the salt law was a grievance that could unite the country."},
+  {q:"On what date did Gandhi reach the sea at Dandi and make salt?", opts:["31 January 1930","12 March 1930","6 April 1930","26 January 1930"], ans:2, why:"He set out on 12 March and, after about 24 days, ceremonially made salt on 6 April."},
+  {q:"How did the Civil Disobedience Movement differ from Non-Cooperation?", opts:["People were asked to break colonial laws, not just refuse cooperation","It was only for the towns","It ended the boycott of foreign cloth","It was led by the Justice Party"], ans:0, why:"Making salt, refusing taxes and violating forest laws were acts of breaking laws."}
+]);
+</script>
+</body>
+</html>

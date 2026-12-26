@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drag the bars, find the mode</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  svg.stage{touch-action:none} .bar{cursor:ns-resize} .bar:focus{outline:none;stroke:var(--ink);stroke-width:3}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Drag the bars, find the mode</h1>
+  <p class="goal" id="goal">Drag the tops of the histogram bars and watch the modal class, the crossing lines and the mode formula move together.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="note">Drag the top of any bar up or down (or choose a class and use the buttons / arrow keys). Frequencies are illustrative.</p>
+    <svg id="svg" class="stage" viewBox="0 0 600 300" role="group" aria-label="Histogram with draggable bars"></svg>
+    <div class="row" style="margin-top:8px">
+      <label for="cl">Class: </label><select id="cl" aria-label="Choose a class"></select>
+      <button id="dn" aria-label="Decrease frequency">- 1</button><button id="up" aria-label="Increase frequency">+ 1</button>
+      <button id="rst">Reset</button><button id="sw">Set 2 values equal (tie)</button>
+    </div>
+    <div class="box" id="res" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The tallest bar is the modal class; the mode is somewhere inside it, not always in the middle.</li>
+      <li>Raise the bar before the modal class (f0) and the crossing point, and the mode, slides towards the lower limit; raise the bar after it (f2) and the mode slides up.</li>
+      <li>If f0 equals f2 the mode is exactly at the middle of the modal class.</li>
+      <li>Make two bars equally tall: the data become bimodal and the formula needs you to say which class to use.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var L0=[10,20,30,40,50,60], H=10, DEF=[5,9,16,24,12,4], f=DEF.slice(), sel=3;
+var W=600, Hh=300, X0=40, PW=550, BY=250, SC=8; // pixel per frequency
+function mode(){
+  var k=0; for(var i=1;i<f.length;i++) if(f[i]>f[k]) k=i;
+  var ties=0; f.forEach(function(v){if(v===f[k])ties++;});
+  var f1=f[k], f0=k>0?f[k-1]:0, f2=k<f.length-1?f[k+1]:0, den=2*f1-f0-f2;
+  return {k:k,ties:ties,f0:f0,f1:f1,f2:f2,den:den,l:L0[k],val:den>0?L0[k]+(f1-f0)/den*H:null};
+}
+function draw(){
+  var m=mode(), bw=PW/f.length, g='';
+  g+='<line x1="'+X0+'" y1="'+BY+'" x2="'+(W-6)+'" y2="'+BY+'" stroke="currentColor"/>';
+  f.forEach(function(v,i){var x=X0+i*bw,h=v*SC;
+    g+='<rect class="bar" data-i="'+i+'" tabindex="0" role="slider" aria-label="Frequency of class '+L0[i]+' to '+(L0[i]+H)+'" aria-valuemin="0" aria-valuemax="30" aria-valuenow="'+v+'" x="'+x+'" y="'+(BY-h)+'" width="'+bw+'" height="'+h+'" fill="'+(i===m.k?"#16803c":"#2563eb")+'" opacity="'+(i===sel?0.95:0.7)+'" stroke="'+(i===sel?"currentColor":"#fff")+'" stroke-width="'+(i===sel?3:1)+'"/>';
+    g+='<text x="'+(x+bw/2)+'" y="'+(BY-h-14)+'" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">'+v+'</text><text x="'+(x+bw/2)+'" y="'+(BY+18)+'" text-anchor="middle" font-size="12" fill="currentColor">'+L0[i]+'-'+(L0[i]+H)+'</text>';
+    g+='<circle cx="'+(x+bw/2)+'" cy="'+(BY-h)+'" r="8" fill="#fff" stroke="currentColor" stroke-width="2" pointer-events="none"/>';
+  });
+  if(m.ties===1&&m.den>0){
+    var xl=X0+m.k*bw, xr=xl+bw;
+    g+='<line x1="'+xl+'" y1="'+(BY-m.f0*SC)+'" x2="'+xr+'" y2="'+(BY-m.f1*SC)+'" stroke="#b45309" stroke-width="2.5"/><line x1="'+xl+'" y1="'+(BY-m.f1*SC)+'" x2="'+xr+'" y2="'+(BY-m.f2*SC)+'" stroke="#b45309" stroke-width="2.5"/>';
+    var s=(m.val-m.l)/H, px=xl+s*bw, py=BY-(m.f0+(m.f1-m.f0)*s)*SC;
+    g+='<line x1="'+px+'" y1="'+py+'" x2="'+px+'" y2="'+BY+'" stroke="#b42318" stroke-width="3" stroke-dasharray="5 3"/><circle cx="'+px+'" cy="'+py+'" r="6" fill="#b42318"/><text x="'+px+'" y="'+(BY+36)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#b42318">mode = '+m.val.toFixed(2)+'</text>';
+  }
+  $("svg").innerHTML=g;
+  Array.prototype.forEach.call($("svg").querySelectorAll(".bar"),function(r){
+    var i=+r.getAttribute("data-i");
+    r.addEventListener("keydown",function(e){if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();bump(i,1);} else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();bump(i,-1);}});
+    r.addEventListener("focus",function(){sel=i;$("cl").value=i;});
+  });
+  var h;
+  if(m.ties>1) h='<span class="no">Two or more classes share the highest frequency ('+m.f1+'): the data are bimodal, so a question must tell you which modal class to use.</span>';
+  else if(m.den<=0) h='Denominator 2 f1 - f0 - f2 is not positive here.';
+  else h='Modal class: <b>'+m.l+' - '+(m.l+H)+'</b> (highest frequency f1 = '+m.f1+')<br>l = '+m.l+', h = '+H+', f0 = '+m.f0+(m.k===0?' (no class before, so 0)':'')+', f2 = '+m.f2+(m.k===f.length-1?' (no class after, so 0)':'')
+    +'<br>mode = l + (f1 - f0) / (2 f1 - f0 - f2) x h = '+m.l+' + ('+m.f1+' - '+m.f0+') / (2 x '+m.f1+' - '+m.f0+' - '+m.f2+') x '+H+' = '+m.l+' + '+((m.f1-m.f0)/m.den*H).toFixed(2)+' = <b>'+m.val.toFixed(2)+'</b>'
+      +'<br>That is '+Math.round((m.val-m.l)/H*100)+'% of the way through the modal class.';
+  $("res").innerHTML=h;
+  var cl=$("cl"); if(!cl.options.length){L0.forEach(function(l,i){var o=document.createElement("option");o.value=i;o.textContent=l+" - "+(l+H);cl.appendChild(o);});}
+  cl.value=sel;
+}
+function bump(i,d){f[i]=Math.max(0,Math.min(30,f[i]+d)); sel=i; draw(); var el=$("svg").querySelector('[data-i="'+i+'"]'); if(el) el.focus();}
+var drag=-1;
+function fromEvent(e){var r=$("svg").getBoundingClientRect(); var y=(e.clientY-r.top)*Hh/r.height; return Math.max(0,Math.min(30,Math.round((BY-y)/SC)));}
+$("svg").addEventListener("pointerdown",function(e){var t=e.target; if(t&&t.getAttribute&&t.getAttribute("data-i")!==null){drag=+t.getAttribute("data-i");sel=drag;try{$("svg").setPointerCapture(e.pointerId);}catch(x){} f[drag]=fromEvent(e);draw();}});
+$("svg").addEventListener("pointermove",function(e){if(drag>=0){f[drag]=fromEvent(e);draw();}});
+function end(){drag=-1;}
+$("svg").addEventListener("pointerup",end); $("svg").addEventListener("pointercancel",end);
+$("cl").onchange=function(){sel=+$("cl").value;draw();};
+$("up").onclick=function(){f[sel]=Math.min(30,f[sel]+1);draw();};
+$("dn").onclick=function(){f[sel]=Math.max(0,f[sel]-1);draw();};
+$("rst").onclick=function(){f=DEF.slice();sel=3;draw();};
+$("sw").onclick=function(){var m=mode(); var j=m.k>0?m.k-1:m.k+1; f[j]=f[m.k]; sel=j; draw();};
+draw();
+quiz([
+ {q:"For the commute data (f = 5, 9, 16, 24, 12, 4 for 10-20 ... 60-70) what is the modal class?",opts:["30 - 40","40 - 50","50 - 60","10 - 20"],ans:1,why:"The modal class is the class with the highest frequency, 24, which is 40 - 50."},
+ {q:"With l = 40, h = 10, f1 = 24, f0 = 16, f2 = 12 the mode is:",opts:["40 + (24-16)/(24-16-12) x 10","40 + (24-16)/(2x24-16-12) x 10 = 44","44 + 40","24 + 4"],ans:1,why:"Mode = l + (f1 - f0)/(2 f1 - f0 - f2) x h = 40 + 8/20 x 10 = 44."},
+ {q:"If f0 becomes larger and nothing else changes, the mode:",opts:["Moves towards the lower end of the modal class","Moves towards the upper end","Stays exactly the same","Leaves the modal class"],ans:0,why:"A taller neighbour below pulls the mode down: (f1 - f0) gets smaller, so the fraction of the class width added to l is smaller."}
+]);
+
+</script>
+</body>
+</html>

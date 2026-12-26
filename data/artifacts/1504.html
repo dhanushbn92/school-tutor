@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn the dial on Mij's mood</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sl{margin:10px 0}
+.sl label{display:flex;justify-content:space-between}
+.gauge{height:22px;border-radius:11px;background:linear-gradient(90deg,#16a34a,#eab308,#dc2626);position:relative;margin:8px 0}
+.gauge i{position:absolute;top:-4px;width:6px;height:30px;background:var(--ink);border-radius:3px;transition:left .2s}
+.mood{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.9rem;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Turn the dial on Mij's mood</h1>
+<p class="goal" id="goal">Change the box, noise, smells and Maxwell's patience to see what makes the cub restless or calm.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p style="margin:0 0 6px;font-size:.9rem">Set up Mij's journey and see how restless he becomes. The scores are <b>illustrative</b>: they show which things push him up or calm him down, not real measurements.</p>
+<div class="sl"><label for="a">Closed, dark box (confinement) <span class="readout" id="av">3</span></label><input type="range" id="a" min="0" max="5" step="1" value="3" aria-label="How closed and dark the box is, 0 to 5"></div>
+<div class="sl"><label for="b">Engine noise <span class="readout" id="bv">3</span></label><input type="range" id="b" min="0" max="5" step="1" value="3" aria-label="Noise level, 0 to 5"></div>
+<div class="sl"><label for="c">Strange smells <span class="readout" id="cv">3</span></label><input type="range" id="c" min="0" max="5" step="1" value="3" aria-label="Unfamiliar smells, 0 to 5"></div>
+<div class="sl"><label for="d">Maxwell's patience and gentle firmness <span class="readout" id="dv">0</span></label><input type="range" id="d" min="0" max="5" step="1" value="0" aria-label="Keeper patience, 0 to 5"></div>
+<div class="row"><button id="rst">Reset</button><button id="pun" aria-pressed="false">What if Maxwell shouts and punishes?</button></div>
+<div class="gauge" aria-hidden="true"><i id="needle" style="left:50%"></i></div>
+<div class="row"><span>Restlessness score (0 to 100, illustrative): <span class="readout" id="score2">0</span></span></div>
+<svg id="bx" class="stage" viewBox="0 0 600 150" role="img" aria-label="Picture of the box with Mij inside; it shakes more when he is more restless"></svg>
+<div class="mood" id="mood" aria-live="polite"></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Raise the box, noise and smell sliders: the needle moves toward red and the box shakes more.</li><li>Raise Maxwell's patience: the score falls even though the cub is still confined.</li><li>The shouting toggle shows why punishment is the wrong response; the numbers are illustrative.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var punish=false;
+function val(id){return +$(id).value;}
+function calc(){
+  var base=(2*val("a")+1.5*val("b")+1.5*val("c"));   /* max 5*(2+1.5+1.5)=25 */
+  var calm=3*val("d");                                 /* max 15 */
+  var raw=base*4-calm*3;                                 /* base 0..100 */
+  if(punish) raw=raw+25;
+  return Math.max(0,Math.min(100,Math.round(raw)));
+}
+function draw(){
+  ["a","b","c","d"].forEach(function(k){$(k+"v").textContent=val(k);});
+  var s=calc(); $("score2").textContent=s; $("needle").style.left="calc("+s+"% - 3px)";
+  var w=20+s*0.25, sh=s/12;
+  var svg="<rect width='600' height='150' fill='#e8eef6'/><rect x='"+(240-sh)+"' y='30' width='200' height='95' rx='10' fill='#9a7b4f' stroke='#5a3a1c' stroke-width='4'/>";
+  svg+="<circle cx='"+(340-sh)+"' cy='80' r='"+(14+s/10)+"' fill='#7b5230'/><circle cx='"+(346-sh)+"' cy='76' r='3' fill='#111'/>";
+  var lines=Math.round(s/20); for(var i=0;i<lines;i++){svg+="<path d='M"+(200-i*14)+" 60q-10 15 0 30' fill='none' stroke='#b42318' stroke-width='3'/><path d='M"+(450+i*14)+" 60q10 15 0 30' fill='none' stroke='#b42318' stroke-width='3'/>";}
+  $("bx").innerHTML=svg;
+  var t;
+  if(punish) t="Shouting and punishing: Mij is frightened as well as confined, and the score climbs. Maxwell does not do this; he uses patience and gentle firmness.";
+  else if(s<=15) t="Calm. A wild cub is rarely this settled in a closed box; the frightening things are low and the keeper is helping.";
+  else if(s<=45) t="Uneasy. Mij is anxious and restless; his moods change quickly. Patience is already helping.";
+  else if(s<=75) t="Very restless. The dark box, noise and strange smells together make him struggle; this is when he may get out of the box on the flight.";
+  else t="Frantic. Confinement, noise and smells without any calm handling push the restless young otter to the top of the scale.";
+  $("mood").textContent=t;
+}
+["a","b","c","d"].forEach(function(k){$(k).addEventListener("input",draw);});
+$("pun").onclick=function(){punish=!punish; $("pun").setAttribute("aria-pressed",punish); $("pun").textContent=punish?"Undo: go back to Maxwell's way":"What if Maxwell shouts and punishes?"; draw();};
+$("rst").onclick=function(){punish=false;$("a").value=3;$("b").value=3;$("c").value=3;$("d").value=0;$("pun").setAttribute("aria-pressed","false");$("pun").textContent="What if Maxwell shouts and punishes?";draw();};
+draw();
+
+quiz([{"q": "Why was Mij restless in the box and on the flight?", "opts": ["He was a wild, active cub shut in a small dark space with strange noises and smells", "He was hungry for fish only", "He disliked Maxwell", "He was sleepy"], "ans": 0, "why": "Confinement, noise and unfamiliar smells together made him frightened and restless."}, {"q": "When the cub got out of the box during the flight, how did Maxwell respond?", "opts": ["He shouted and punished him", "He used patience and gentle firmness, without alarming the other passengers", "He ignored him", "He let him roam the plane"], "ans": 1, "why": "The chapter shows calm, careful handling, not punishment."}, {"q": "On the dial, which change lowers Mij's restlessness?", "opts": ["A darker box", "Louder noise", "More of Maxwell's patience", "More strange smells"], "ans": 2, "why": "The things around him raise the score; the keeper's patience brings it down."}]);
+</script>
+</body>
+</html>

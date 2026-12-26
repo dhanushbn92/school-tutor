@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancel the variable</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cancel the variable</h1>
+  <p class="goal">A puzzle: choose multipliers to eliminate a variable in as few moves as you can, then finish the solution.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p id="goal2" style="font-weight:700;margin:0 0 6px"></p>
+    <div class="eq" id="E1"></div><div class="eq" id="E2"></div>
+    <div class="row" style="margin-top:8px"><label for="m1">Multiply (1) by</label><input type="number" id="m1" min="-9" max="9" step="1" value="1"><label for="op">then</label><select id="op" aria-label="Add or subtract"><option value="1">add (2) times</option><option value="-1">subtract (2) times</option></select><input type="number" id="m2" min="-9" max="9" step="1" value="1" aria-label="Multiplier for equation 2"></div>
+    <div class="row" style="margin-top:6px"><button id="ap" class="primary" type="button">Combine</button><button id="nw" type="button">New puzzle</button></div>
+    <div class="verdict" id="res" aria-live="polite"></div>
+    <div id="solve" style="display:none"><div class="row"><label for="ans">Value of <span id="tv"></span>:</label><input type="number" id="ans" step="1"><button id="ck" type="button">Check</button></div></div>
+    <div class="fb" id="mv" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Equal coefficients with opposite signs mean add; equal with the same sign mean subtract.</li>
+      <li>Multiplying by 0 is not allowed: it throws an equation away.</li>
+      <li>One equation in one unknown is left once the variable cancels.</li>
+      <li>New puzzle gives other coefficients and a different target variable.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var G,moves=0,phase=0;
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function nz(a,b){var v;do{v=ri(a,b);}while(!v);return v;}
+function gen(){var g;do{g={x:nz(-5,5),y:nz(-5,5),a1:nz(-4,4),b1:nz(-4,4),a2:nz(-4,4),b2:nz(-4,4),t:Math.random()<.5?"x":"y"};}while(g.a1*g.b2-g.a2*g.b1===0||(Math.abs(g.a1)===Math.abs(g.a2)&&g.t==="x")||(Math.abs(g.b1)===Math.abs(g.b2)&&g.t==="y"));
+ g.c1=g.a1*g.x+g.b1*g.y;g.c2=g.a2*g.x+g.b2*g.y;G=g;moves=0;phase=0;draw();}
+function f(a,b,c){return a+"x "+(b<0?"-":"+")+" "+Math.abs(b)+"y = "+c;}
+function draw(){$("goal2").textContent="Goal: eliminate "+G.t+", then find both unknowns.";$("E1").textContent="(1)  "+f(G.a1,G.b1,G.c1);$("E2").textContent="(2)  "+f(G.a2,G.b2,G.c2);
+ $("res").className="verdict";$("res").textContent="Choose multipliers so "+G.t+" cancels (equal size, then subtract; or opposite sign, then add).";$("solve").style.display="none";$("mv").textContent="Moves: 0";$("ans").value="";}
+function other(){return G.t==="x"?"y":"x";}
+$("ap").onclick=function(){var m1=Math.round(+$("m1").value),m2=Math.round(+$("m2").value),s=+$("op").value;moves++;
+ var A=m1*G.a1+s*m2*G.a2,B=m1*G.b1+s*m2*G.b2,C=m1*G.c1+s*m2*G.c2,T=G.t==="x"?A:B,O=G.t==="x"?B:A,r=$("res");
+ if(!m1||!m2){r.className="verdict n";r.textContent="A multiplier of 0 wipes out an equation, which loses information. Use non-zero multipliers.";}
+ else if(T===0&&O!==0){r.className="verdict u";r.textContent="New equation: "+O+other()+" = "+C+". "+G.t.toUpperCase()+" is eliminated! Solve it below.";phase=1;$("tv").textContent=other();$("solve").style.display="block";}
+ else if(T===0){r.className="verdict n";r.textContent="Both variables cancelled: 0 = "+C+". That tells you nothing, so try other multipliers.";}
+ else{r.className="verdict i";r.textContent="Result: "+f(A,B,C)+". The "+G.t+" coefficient is "+T+", not 0. Make the "+G.t+" coefficients the same size first.";}
+ $("mv").textContent="Moves: "+moves;};
+$("ck").onclick=function(){var v=+$("ans").value,tgt=other()==="x"?G.x:G.y,r=$("res");
+ if(v===tgt&&$("ans").value!==""){r.className="verdict u";r.textContent="Correct: "+other()+" = "+tgt+". Substitute it into either equation to get "+G.t+" = "+(G.t==="x"?G.x:G.y)+". Combine moves used: "+moves+" (one well-chosen move is possible).";}
+ else{r.className="verdict n";r.textContent="Not "+$("ans").value+". Divide the right-hand side of the new equation by its coefficient, and mind the signs.";}};
+$("nw").onclick=gen;gen();
+
+quiz([{"q": "To eliminate y from 2x + 3y = 13 and 5x - 2y = 4 you multiply by 2 and by 3. What then?", "opts": ["Subtract", "Add, because the y coefficients are +6 and -6", "Divide", "Multiply again"], "ans": 1, "why": "4x + 6y = 26 and 15x - 6y = 12 have opposite y terms, so adding cancels y."}, {"q": "Adding the equations gives 0 = 7 (a false statement). What does it say about the pair?", "opts": ["Infinitely many solutions", "x = 0", "No solution, inconsistent", "y = 7"], "ans": 2, "why": "Variables vanish and a false statement remains: the lines are parallel."}, {"q": "Why multiply an equation by a non-zero number?", "opts": ["It changes the solution", "It keeps the same solution while making coefficients match", "It makes the equation shorter", "It removes both unknowns"], "ans": 1, "why": "Multiplying both sides by the same non-zero number gives an equivalent equation with the same solution."}]);
+</script>
+</body>
+</html>

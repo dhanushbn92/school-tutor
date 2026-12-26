@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit the target resistance</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .chip{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .chip b{min-width:3.2em}
+  .chip button{padding:4px 10px;min-height:40px}
+  .lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:6px 0}
+  .lists div.box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:64px}
+  .goalbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-weight:700;margin-bottom:6px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Hit the target resistance</h1>
+  <p class="goal" id="goal">Use the given resistors in series and in parallel to build a circuit with exactly the target equivalent resistance, and watch how the current splits among parallel branches.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="goalbar"><span id="lvl">Level 1 of 5</span><span>Target: <span class="readout" id="tgt"></span></span><span>Your circuit: <span class="readout" id="cur"></span></span><span class="badge warn" id="st" aria-live="polite">-</span></div>
+    <p class="fb" id="hint" style="color:var(--muted)"></p>
+    <div><strong style="font-size:.85rem">Resistors you can use (each only once)</strong></div>
+    <div class="chips" id="pool"></div>
+    <div class="lists">
+      <div><strong style="font-size:.85rem">In series (end to end)</strong><div class="box" id="sbox"></div></div>
+      <div><strong style="font-size:.85rem">In parallel (side by side block)</strong><div class="box" id="pbox"></div></div>
+    </div>
+    <div class="row" style="margin-bottom:6px"><button id="hbtn">Show a hint</button><button id="clr">Clear the circuit</button><button class="primary" id="nxt" disabled>Next level</button><span class="readout" id="score">Solved 0 of 5</span></div>
+    <svg id="stage" class="stage" viewBox="0 0 760 320" role="img" aria-label="The circuit you built: series resistors on the main line followed by a parallel block, connected to a 12 volt battery"></svg>
+    <p class="info" id="msg" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In a parallel block the equivalent resistance is always smaller than the smallest branch: 1/R_p = 1/R1 + 1/R2 + ...</li>
+      <li>Every branch has the same voltage, so the branch with the smaller resistance carries the larger current, and the branch currents add up to the main current.</li>
+      <li>In series, resistances simply add. A series part plus a parallel block gives a mixed combination.</li>
+      <li>Adding another resistor in parallel always lowers the total resistance and raises the total current. That is why home circuits are parallel.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var V=12;
+var LV=[
+ {pool:[4,12],t:3,h:"Two resistors side by side give less than either one. Try R1 x R2 / (R1 + R2)."},
+ {pool:[2,3,5],t:10,h:"Series resistances add."},
+ {pool:[6,6,3],t:8,h:"A mixed combination: one resistor in series with a parallel block of the other two."},
+ {pool:[10,10,10],t:3.33,h:"For n equal resistors R in parallel, R_p = R / n."},
+ {pool:[4,6,12,3],t:2,h:"Which two of these make 2 ohm in parallel? 1/6 + 1/3 = 1/2."}
+];
+var lv=0, ser=[], par=[], solved=[false,false,false,false,false];
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function calc(){
+  var L=LV[lv], rs=0, gp=0;
+  ser.forEach(function(i){rs+=L.pool[i];}); par.forEach(function(i){gp+=1/L.pool[i];});
+  var rp=par.length?1/gp:0, tot=rs+rp, empty=!ser.length&&!par.length;
+  return {rs:rs,rp:rp,tot:tot,empty:empty};
+}
+function pool(){
+  var L=LV[lv], h=$("pool"); h.innerHTML="";
+  L.pool.forEach(function(r,i){
+    if(ser.indexOf(i)>=0||par.indexOf(i)>=0) return;
+    var d=document.createElement("div");d.className="chip";
+    d.innerHTML='<b>'+r+' ohm</b>';
+    var a=document.createElement("button");a.textContent="Series";a.setAttribute("aria-label","Add "+r+" ohm in series");a.onclick=function(){ser.push(i);draw();};
+    var b=document.createElement("button");b.textContent="Parallel";b.setAttribute("aria-label","Add "+r+" ohm in parallel");b.onclick=function(){par.push(i);draw();};
+    d.appendChild(a);d.appendChild(b);h.appendChild(d);
+  });
+  function lst(arr,host){
+    var el=$(host); el.innerHTML="";
+    if(!arr.length){el.textContent="(empty)";return;}
+    arr.forEach(function(i,k){var c=document.createElement("button");c.textContent=L.pool[i]+" ohm  x remove";c.setAttribute("aria-label","Remove "+L.pool[i]+" ohm");c.onclick=function(){arr.splice(k,1);draw();};el.appendChild(c);});
+  }
+  lst(ser,"sbox"); lst(par,"pbox");
+}
+function draw(){
+  var L=LV[lv], c=calc(), ok=!c.empty&&Math.abs(c.tot-L.t)<=0.01*L.t+0.005;
+  $("lvl").textContent="Level "+(lv+1)+" of 5"; $("tgt").textContent=L.t+" ohm";
+  $("cur").textContent=c.empty?"empty":f2(c.tot)+" ohm";
+  var st=$("st"); st.className="badge "+(ok?"ok":"warn"); st.textContent=ok?"Target reached":(c.empty?"Add resistors":(c.tot>L.t?"Too high":"Too low"));
+  if(ok) solved[lv]=true;
+  $("nxt").disabled=!solved[lv]||lv>=4;
+  var n=0;solved.forEach(function(s){if(s)n++;}); $("score").textContent="Solved "+n+" of 5";
+  pool();
+  // svg
+  var m=par.length, x0=150, bot=60+Math.max(0,m-1)*50+50;
+  var h='<polyline points="70,60 '+x0+',60" class="ink" stroke-width="3"/>';
+  h+='<line x1="50" y1="'+(bot/2-20)+'" x2="90" y2="'+(bot/2-20)+'" class="ink" stroke-width="3"/><line x1="60" y1="'+(bot/2-8)+'" x2="80" y2="'+(bot/2-8)+'" class="ink" stroke-width="3"/><line x1="50" y1="'+(bot/2+14)+'" x2="90" y2="'+(bot/2+14)+'" class="ink" stroke-width="3"/><line x1="60" y1="'+(bot/2+26)+'" x2="80" y2="'+(bot/2+26)+'" class="ink" stroke-width="3"/><text x="14" y="'+(bot/2+4)+'" font-size="13">'+V+' V</text><text x="94" y="'+(bot/2-20)+'" font-size="13">+</text>';
+  h+='<polyline points="70,60 70,'+(bot/2-20)+'" class="ink" stroke-width="3"/><polyline points="70,'+(bot/2+26)+' 70,'+bot+' 700,'+bot+'" class="ink" stroke-width="3"/>';
+  ser.forEach(function(i){
+    h+='<rect x="'+x0+'" y="44" width="80" height="32" rx="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/><text x="'+(x0+8)+'" y="66" font-size="14" font-weight="700">'+L.pool[i]+' ohm</text><line x1="'+(x0+80)+'" y1="60" x2="'+(x0+100)+'" y2="60" class="ink" stroke-width="3"/>';
+    x0+=100;
+  });
+  var I=c.empty||c.tot===0?0:V/c.tot;
+  if(m>0){
+    var xr=x0+190;
+    h+='<line x1="'+x0+'" y1="60" x2="'+x0+'" y2="'+(60+(m-1)*50)+'" class="ink" stroke-width="3"/><line x1="'+xr+'" y1="60" x2="'+xr+'" y2="'+(60+(m-1)*50)+'" class="ink" stroke-width="3"/>';
+    var vp=I*c.rp;
+    par.forEach(function(i,k){var y=60+k*50;
+      h+='<line x1="'+x0+'" y1="'+y+'" x2="'+(x0+20)+'" y2="'+y+'" class="ink" stroke-width="3"/><rect x="'+(x0+20)+'" y="'+(y-16)+'" width="80" height="32" rx="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/><text x="'+(x0+28)+'" y="'+(y+5)+'" font-size="14" font-weight="700">'+L.pool[i]+' ohm</text><line x1="'+(x0+100)+'" y1="'+y+'" x2="'+xr+'" y2="'+y+'" class="ink" stroke-width="3"/><text x="'+(x0+108)+'" y="'+(y-6)+'" font-size="13" style="fill:var(--accent)">'+f2(vp/L.pool[i])+' A</text>';});
+    h+='<line x1="'+xr+'" y1="'+(60+(m-1)*50)+'" x2="'+xr+'" y2="'+bot+'" class="ink" stroke-width="3"/><text x="'+(x0)+'" y="'+(bot+22)+'" font-size="13">same V across each branch = '+f2(vp)+' V</text>';
+  } else { h+='<line x1="'+x0+'" y1="60" x2="700" y2="60" class="ink" stroke-width="3"/><line x1="700" y1="60" x2="700" y2="'+bot+'" class="ink" stroke-width="3"/>'; }
+  h+='<text x="150" y="'+(bot+44)+'" font-size="14" font-weight="700">Total current I = V / R = '+(c.empty?"-":f2(I)+" A")+'</text>';
+  $("stage").innerHTML=h;
+  var msg="";
+  if(c.empty) msg="Add resistors to the series part or the parallel block.";
+  else{
+    var parts=[];
+    if(ser.length) parts.push("series part "+f2(c.rs)+" ohm");
+    if(par.length) parts.push("parallel block "+f2(c.rp)+" ohm"+(par.length>1?" (less than the smallest branch, "+Math.min.apply(null,par.map(function(i){return L.pool[i];}))+" ohm)":""));
+    msg="R = "+parts.join(" + ")+" = "+f2(c.tot)+" ohm. "+(ok?"Well done! Branch currents add to the total: "+(par.length?par.map(function(i){return f2(I*c.rp/L.pool[i]);}).join(" + ")+" = "+f2(I)+" A.":"Press Next level."):"");
+  }
+  $("msg").textContent=msg;
+}
+$("hbtn").onclick=function(){$("hint").textContent="Hint: "+LV[lv].h;};
+$("clr").onclick=function(){ser=[];par=[];draw();};
+$("nxt").onclick=function(){if(lv<4){lv++;ser=[];par=[];$("hint").textContent="";draw();}};
+$("hint").textContent="";
+draw();
+quiz([
+ {q:"A 4 ohm and a 12 ohm resistor are in parallel across 12 V. What is the equivalent resistance and the total current?", opts:["16 ohm and 0.75 A","3 ohm and 4 A","8 ohm and 1.5 A","3 ohm and 1 A"], ans:1, why:"R_p = 4 x 12 / 16 = 3 ohm; branch currents 3 A + 1 A = 4 A = 12 / 3."},
+ {q:"Which statement about resistors in parallel is correct?", opts:["The current is the same in every branch","The equivalent resistance is greater than the largest resistance","The voltage is the same across every branch and R_p is less than the smallest resistance","The voltage divides in proportion to resistance"], ans:2, why:"Parallel branches connect the same two points, so V is equal; 1/R_p is the sum of 1/R, which makes R_p smaller than any branch."},
+ {q:"A 6 ohm resistor is in series with a parallel pair of 6 ohm and 3 ohm. The total resistance is...", opts:["15 ohm","2 ohm","8 ohm","4 ohm"], ans:2, why:"The parallel pair gives 6 x 3 / 9 = 2 ohm; adding the series 6 ohm gives 8 ohm."}
+]);
+
+</script>
+</body>
+</html>

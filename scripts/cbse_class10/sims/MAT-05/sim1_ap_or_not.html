@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP or not an AP?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums;font-weight:600;background:var(--card)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:96px}
+  table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">AP or not an AP?</h1>
+  <p class="goal" id="goal">Decide for each list whether it is an arithmetic progression by checking that every difference (next minus previous) is the same.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="note">For each list, press <b>AP</b> or <b>Not an AP</b>. The differences are computed after you answer.</p>
+    <div id="items"></div>
+    <p class="readout" id="sc" aria-live="polite">Sorted: 0 of 8 correct</p>
+    <button id="rst">Reset</button>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Every AP shows the same number each time you subtract next minus previous; that number is d.</li><li>d &gt; 0 means the terms grow, d &lt; 0 means they shrink, d = 0 means they never change.</li><li>2, 4, 8, 16 and 1, 4, 9, 16 have changing differences, so they are not APs.</li><li>Terms need not be whole numbers: 0.5, 1, 1.5, 2 has d = 0.5.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var LISTS=[[3,7,11,15],[2,4,8,16],[20,17,14,11],[1,4,9,16],[5,5,5,5],[0.5,1,1.5,2],[1,-1,-3,-5],[1,1,2,3,5]];
+var st=[];
+function diffs(L){var d=[];for(var i=1;i<L.length;i++)d.push(Math.round((L[i]-L[i-1])*1000)/1000);return d;}
+function isAP(L){var d=diffs(L);return d.every(function(x){return Math.abs(x-d[0])<1e-9;});}
+function render(){
+  var h=$("items");h.innerHTML="";var good=0;
+  LISTS.forEach(function(L,i){
+    var div=document.createElement("div");div.className="item";
+    var d=diffs(L),ap=isAP(L);
+    var t=document.createElement("div");t.className="readout";t.textContent=L.join(", ")+", ...";div.appendChild(t);
+    if(st[i]===undefined){
+      ["AP","Not an AP"].forEach(function(lab,k){var b=document.createElement("button");b.textContent=lab;b.setAttribute("aria-label",lab+" for list "+L.join(" "));
+        b.onclick=function(){st[i]=(k===0);render();};div.appendChild(b);});
+    }else{
+      var right=(st[i]===ap);if(right)good++;div.className="item "+(right?"ok":"no");
+      var m=document.createElement("div");m.className="note";
+      var s=(right?"Correct. ":"Not quite. ")+"Differences: "+d.join(", ")+". ";
+      if(ap){s+="All equal, so it is an AP with a = "+L[0]+" and d = "+d[0]+" ("+(d[0]>0?"increasing":d[0]<0?"decreasing":"constant")+").";}
+      else{s+="They are not all equal, so it is not an AP.";}
+      m.textContent=s;div.appendChild(m);
+    }
+    h.appendChild(div);
+  });
+  $("sc").textContent="Sorted: "+good+" of "+LISTS.length+" correct ("+st.filter(function(x){return x!==undefined;}).length+" answered)";
+}
+$("rst").onclick=function(){st=[];render();};
+render();
+quiz([
+{q:"What is d for 20, 17, 14, 11, ...?",opts:["3","-3","-17","31"],ans:1,why:"Next minus previous: 17 - 20 = -3. The terms decrease, so d is negative."},
+{q:"Three numbers p, q, r are in AP exactly when:",opts:["q = p + r","2q = p + r","q*q = p*r","p + q = r"],ans:1,why:"q - p = r - q rearranges to 2q = p + r."},
+{q:"Which list is an AP?",opts:["1, 4, 9, 16","2, 4, 8, 16","6, 6, 6, 6","1, 2, 4, 7"],ans:2,why:"6, 6, 6, 6 has every difference 0, so it is an AP with d = 0. The others have changing differences."}
+]);
+</script>
+</body>
+</html>

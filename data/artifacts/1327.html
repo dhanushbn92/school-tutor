@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run a small bank</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sl{margin:8px 0}
+  .tag{display:inline-block;background:var(--badbg);color:var(--bad);border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:700}
+  .tbl{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+  .tbl td{border:1px solid var(--line);padding:6px}.tbl td:last-child{text-align:right;font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Run a small bank</h1>
+  <p class="goal" id="goal">Change deposits, cash kept and interest rates to see how a bank lends and earns from the rate gap.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 8px;font-size:.88rem"><span class="tag">Illustrative rates</span> Change the bank's numbers and watch where the money goes.</p>
+    <div class="sl"><label for="dep">Deposits: Rs <span class="readout" id="depv"></span> crore</label><input id="dep" type="range" min="20" max="200" step="10" value="100"></div>
+    <div class="sl"><label for="cash">Kept as cash: <span class="readout" id="cashv"></span>% of deposits</label><input id="cash" type="range" min="5" max="30" step="1" value="15"></div>
+    <div class="sl"><label for="dr">Interest paid on deposits: <span class="readout" id="drv"></span>% a year</label><input id="dr" type="range" min="1" max="8" step="0.5" value="4"></div>
+    <div class="sl"><label for="lr">Interest charged on loans: <span class="readout" id="lrv"></span>% a year</label><input id="lr" type="range" min="2" max="15" step="0.5" value="10"></div>
+    <div class="sl"><label for="wd">Depositors withdrawing today: <span class="readout" id="wdv"></span>% of deposits</label><input id="wd" type="range" min="0" max="40" step="1" value="8"></div>
+    <svg id="bar" class="stage" viewBox="0 0 600 90" role="img" aria-label="Deposits split into cash kept and money lent as loans"></svg>
+    <table class="tbl" id="tbl"></table>
+    <p class="fb" id="msg" aria-live="polite" style="color:var(--ink)"></p>
+    <div class="row"><button id="reset">Reset</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The blue part of the bar is the money lent; drag the cash slider and it changes at once.</li>
+      <li>Defaults give the chapter's example: Rs 85 crore lent, Rs 8.5 crore received, Rs 4 crore paid, Rs 4.5 crore left.</li>
+      <li>Set the loan rate below the deposit rate and the difference turns negative.</li>
+      <li>Push withdrawals above the cash kept to see why some cash must be held.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var IDS=["dep","cash","dr","lr","wd"],DEF=[100,15,4,10,8];
+function r1(x){return Math.round(x*100)/100;}
+function draw(){
+  var dep=+$("dep").value,c=+$("cash").value,dr=+$("dr").value,lr=+$("lr").value,wd=+$("wd").value;
+  IDS.forEach(function(id){$(id+"v").textContent=$(id).value;});
+  var cash=dep*c/100,loans=dep-cash,inc=loans*lr/100,paid=dep*dr/100,mar=inc-paid,need=dep*wd/100;
+  var W=580,cw=W*c/100;
+  $("bar").innerHTML='<rect x="10" y="10" width="'+cw+'" height="40" fill="#b45309"/><rect x="'+(10+cw)+'" y="10" width="'+(W-cw)+'" height="40" fill="#2563eb"/>'+
+   '<text x="14" y="75" font-size="14" fill="currentColor">Cash kept: '+r1(cash)+'</text><text x="300" y="75" font-size="14" fill="currentColor">Lent as loans: '+r1(loans)+'</text>';
+  $("tbl").innerHTML='<tr><td>Cash kept for withdrawals</td><td>Rs '+r1(cash)+' crore</td></tr><tr><td>Available for loans</td><td>Rs '+r1(loans)+' crore</td></tr>'+
+   '<tr><td>Interest received from borrowers ('+lr+'% of loans)</td><td>Rs '+r1(inc)+' crore</td></tr><tr><td>Interest paid to depositors ('+dr+'% of deposits)</td><td>Rs '+r1(paid)+' crore</td></tr>'+
+   '<tr><td>Difference before salaries, rent and bad-loan risk</td><td>Rs '+r1(mar)+' crore</td></tr>';
+  var m="";
+  if(need<=cash) m+="Withdrawals today are Rs "+r1(need)+" crore and the cash kept is Rs "+r1(cash)+" crore: the bank manages, because only some depositors come on any day. ";
+  else m+="Withdrawals today (Rs "+r1(need)+" crore) are more than the cash kept (Rs "+r1(cash)+" crore): this is why banks must keep enough cash, though only a small part of deposits. ";
+  if(mar<0) m+="The rate on loans is below the rate on deposits, so the bank loses money. Banks charge a higher rate on loans than they pay on deposits.";
+  else m+="The bank earns from the gap between the lending rate and the deposit rate.";
+  $("msg").textContent=m;
+}
+IDS.forEach(function(id){$(id).addEventListener("input",draw);});
+$("reset").onclick=function(){IDS.forEach(function(id,i){$(id).value=DEF[i];});draw();};
+draw();
+
+quiz([
+ {
+  "q": "A bank has Rs 100 crore deposits and keeps 15% as cash. How much is available for loans?",
+  "opts": [
+   "Rs 15 crore",
+   "Rs 85 crore",
+   "Rs 100 crore",
+   "Rs 115 crore"
+  ],
+  "ans": 1,
+  "why": "Cash = 15, so loans = 100 - 15 = Rs 85 crore."
+ },
+ {
+  "q": "With a 10% loan rate on Rs 85 crore and a 4% deposit rate on Rs 100 crore, what is the interest income left before costs?",
+  "opts": [
+   "Rs 4.5 crore",
+   "Rs 8.5 crore",
+   "Rs 6 crore",
+   "Rs 4 crore"
+  ],
+  "ans": 0,
+  "why": "Received 8.5, paid 4, so 8.5 - 4 = Rs 4.5 crore."
+ },
+ {
+  "q": "Why can a bank lend most of its deposits?",
+  "opts": [
+   "Depositors never withdraw",
+   "On any day only some depositors come to withdraw, so a small cash reserve is enough",
+   "The RBI pays for the loans",
+   "Banks print money"
+  ],
+  "ans": 1,
+  "why": "Banks keep a small proportion as cash and use the major portion to extend loans, mediating between depositors and borrowers."
+ }
+]);
+</script>
+</body>
+</html>

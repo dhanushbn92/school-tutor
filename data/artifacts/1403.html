@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a multi-purpose dam works</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .stepbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .cap{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:72px;font-size:.92rem}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);margin-right:4px;vertical-align:middle}
+  .dot.on{background:var(--accent)}
+  .sg{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:.9rem}
+  select{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .glow{animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.45}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">How a multi-purpose dam works</h1>
+  <p class="goal" id="goal">Step through the work of a multi-purpose dam to see its uses, then match eight important dams to their rivers.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="dm" class="stage" viewBox="0 0 640 300" role="img" aria-label="Cross-section of a dam: river on the left, reservoir behind the dam wall, turbine house at the foot, a canal to fields on the right and a town">
+      <rect x="0" y="0" width="640" height="300" fill="var(--card)"/>
+      <path d="M0 215 L250 215 L250 280 L0 280z" fill="#8b7355" opacity=".5"/>
+      <rect id="res" x="10" y="150" width="240" height="65" fill="#2563eb" opacity=".55"/>
+      <path d="M250 80 L300 80 L330 215 L225 215z" fill="var(--muted)"/>
+      <text x="262" y="72" font-size="15" fill="var(--ink)" text-anchor="middle">Dam wall</text>
+      <text x="100" y="260" font-size="15" fill="var(--ink)" text-anchor="middle">Reservoir</text>
+      <text x="55" y="40" font-size="15" fill="var(--ink)">River (monsoon flow)</text>
+      <g id="rain" opacity="0"><path d="M30 10 l-6 14 M60 6 l-6 14 M90 12 l-6 14 M120 6 l-6 14 M150 12 l-6 14" stroke="#2563eb" stroke-width="3"/></g>
+      <rect id="tur" x="310" y="205" width="70" height="40" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+      <text x="345" y="230" font-size="14" fill="var(--ink)" text-anchor="middle">Turbine</text>
+      <path id="bolt" d="M395 205 l-10 22 h14 l-10 22" fill="none" stroke="#b45309" stroke-width="4" opacity="0"/>
+      <path id="gate" d="M300 120 q40 -10 70 20" fill="none" stroke="#2563eb" stroke-width="5" stroke-dasharray="6 5" opacity="0"/>
+      <path d="M380 260 L560 260 L570 240 L380 240z" fill="#2563eb" opacity=".35"/>
+      <text x="470" y="285" font-size="14" fill="var(--ink)" text-anchor="middle">Canal</text>
+      <g id="fields" opacity=".3"><rect x="470" y="195" width="150" height="40" fill="#16803c"/><path d="M480 195 v40 M510 195 v40 M540 195 v40 M570 195 v40 M600 195 v40" stroke="#fff" stroke-width="2"/></g>
+      <text x="545" y="188" font-size="14" fill="var(--ink)" text-anchor="middle">Dry fields</text>
+      <g id="town" opacity=".3"><rect x="500" y="90" width="30" height="40" fill="var(--muted)"/><rect x="540" y="70" width="30" height="60" fill="var(--muted)"/><rect x="580" y="100" width="30" height="30" fill="var(--muted)"/></g>
+      <text x="560" y="62" font-size="14" fill="var(--ink)" text-anchor="middle">Town and industry</text>
+      <path id="pipe" d="M400 215 H500 L520 130" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="5 5" opacity="0"/>
+    </svg>
+    <p class="goal" style="margin:2px 0 6px">Schematic, not to scale.</p>
+    <div class="stepbar"><button id="prev">Back</button><button id="play" class="primary">Play</button><button id="nxt">Step</button><button id="rst">Reset</button><span id="dots" aria-hidden="true"></span><span class="readout" id="sn"></span></div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <h2 style="margin-top:16px">Map work: dam and river</h2>
+    <div id="mt"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="mchk">Check matches</button><span class="readout" id="mres" aria-live="polite"></span></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>One reservoir feeds several uses at once: that is why a dam is called multi-purpose.</li>
+      <li>Watch the water level: storing the monsoon flow is what makes irrigation in the dry season, power and flood control possible.</li>
+      <li>Irrigation, hydroelectricity, water supply, flood control, navigation and fish breeding are all dam purposes.</li>
+      <li>Map work: learn the eight dams with their rivers, for example Bhakra Nangal on the Sutlej and Sardar Sarovar on the Narmada.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var STEPS=[
+ ["The monsoon swells the river. Without a dam this water rushes to the sea, causing floods in July and little left in April.",{res:0.6,rain:1,gate:0,tur:0,fields:0,town:0,pipe:0}],
+ ["The dam wall blocks the river. A reservoir fills and stores the monsoon flow for the dry months.",{res:1,rain:0,gate:0,tur:0,fields:0,town:0,pipe:0}],
+ ["Flood control: gates release water slowly, so the river downstream does not flood.",{res:0.9,rain:0,gate:1,tur:0,fields:0,town:0,pipe:0}],
+ ["Falling water spins the turbines and generates hydroelectricity.",{res:0.8,rain:0,gate:0,tur:1,fields:0,town:0,pipe:0}],
+ ["Canals carry stored water to dry fields in winter and summer. Farmers can grow two or three crops a year instead of one.",{res:0.7,rain:0,gate:0,tur:0,fields:1,town:0,pipe:0}],
+ ["Water is piped to towns and industries. The reservoir can also serve navigation, fish breeding and recreation.",{res:0.6,rain:0,gate:0,tur:0,fields:0,town:1,pipe:1}]];
+var cur=0,timer=null;
+function show(){var s=STEPS[cur][1];
+ $("res").setAttribute("y",215-65*s.res);$("res").setAttribute("height",65*s.res);
+ $("rain").setAttribute("opacity",s.rain?1:0);$("gate").setAttribute("opacity",s.gate?1:0);$("pipe").setAttribute("opacity",s.pipe?1:0);
+ $("bolt").setAttribute("opacity",s.tur?1:0);$("tur").setAttribute("stroke",s.tur?"#b45309":"currentColor");
+ $("fields").setAttribute("opacity",s.fields?1:.3);$("town").setAttribute("opacity",s.town?1:.3);
+ $("cap").textContent="Step "+(cur+1)+": "+STEPS[cur][0];$("sn").textContent=(cur+1)+" / "+STEPS.length;
+ var d=$("dots");d.innerHTML="";STEPS.forEach(function(x,i){var e=document.createElement("span");e.className="dot"+(i===cur?" on":"");d.appendChild(e);});}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+$("nxt").onclick=function(){stop();cur=Math.min(STEPS.length-1,cur+1);show();};
+$("prev").onclick=function(){stop();cur=Math.max(0,cur-1);show();};
+$("rst").onclick=function(){stop();cur=0;show();};
+$("play").onclick=function(){if(timer){stop();return;}$("play").textContent="Pause";if(cur>=STEPS.length-1)cur=0;show();timer=setInterval(function(){if(cur>=STEPS.length-1){stop();return;}cur++;show();},2600);};
+show();
+var RV=["Choose...","Sutlej","Mahanadi","Krishna","Tungabhadra","Narmada","Bhagirathi","Chambal","Chenab"];
+var DM=[["Bhakra Nangal",1],["Hirakud",2],["Nagarjuna Sagar",3],["Tungabhadra",4],["Sardar Sarovar",5],["Tehri",6],["Rana Pratap Sagar",7],["Salal",8]];
+var sels=[];function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+DM.forEach(function(m,i){var d=el("div","sg");d.appendChild(document.createTextNode(m[0]+" dam is on the river "));var s=el("select");s.setAttribute("aria-label","River for "+m[0]);
+ RV.forEach(function(r,k){var o=el("option","",r);o.value=k;s.appendChild(o);});var f=el("span","fb");f.setAttribute("aria-live","polite");f.style.marginLeft="8px";d.appendChild(s);d.appendChild(f);$("mt").appendChild(d);sels.push([s,f]);});
+$("mchk").onclick=function(){var r=0;DM.forEach(function(m,i){var v=+sels[i][0].value,f=sels[i][1];if(!v){f.className="fb no";f.textContent="Choose a river.";return;}
+ if(v===m[1]){r++;f.className="fb ok";f.textContent="Correct.";}else{f.className="fb no";f.textContent="Not "+RV[v]+".";}});$("mres").textContent=r+" of "+DM.length+" correct";};
+quiz([
+ {q:"Why are modern dams called multi-purpose?", opts:["They are built of many materials","One dam serves irrigation, power, water supply, flood control, navigation and fish breeding","They have many walls","They are built in many states"], ans:1, why:"Dams were once built mainly for irrigation; today the same dam serves many purposes."},
+ {q:"In the animation, what makes dry-season irrigation possible?", opts:["The reservoir stores the monsoon flow, and canals carry it later","Rain falls all year","The turbines make water","Fields do not need water"], ans:0, why:"Stored water is released through canals to dry fields in winter and summer."},
+ {q:"On which river is the Bhakra Nangal dam built?", opts:["Narmada","Sutlej","Mahanadi","Krishna"], ans:1, why:"Bhakra Nangal is on the Sutlej; Hirakud is on the Mahanadi and Sardar Sarovar on the Narmada."}
+]);
+</script>
+</body>
+</html>

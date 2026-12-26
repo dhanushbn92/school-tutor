@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the middle term</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .eq{font-family:Consolas,Menlo,monospace;font-weight:700}
+  .tile{min-width:52px}.tile.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;margin:4px 0}.item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .line{padding:6px 10px;border-left:4px solid var(--accent);background:var(--bg);margin:6px 0;border-radius:6px}
+  .msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:.9rem}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--badbg);color:var(--bad)}.msg.info{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  svg.stage{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Split the middle term</h1>
+  <p class="goal" id="goal">Win each round by choosing two tiles whose product is a×c and whose sum is b, then read off the two roots.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span>Round <b id="rn">1</b> of <b id="rt">5</b>: solve <span class="eq" id="eqn"></span></span></div>
+    <div class="msg info" id="goal2"></div>
+    <div class="row" id="tiles" style="margin-top:8px" role="group" aria-label="Number tiles"></div>
+    <div class="msg info" id="live" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="chk">Split and check</button><button id="nx" disabled>Next round</button><button id="rs">Restart game</button></div>
+    <div class="msg info" id="res" aria-live="polite"></div>
+    <p class="readout" id="stat"></p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Live product and sum update as you choose tiles; both must hit their targets together.</li>
+      <li>Positive a×c means the two numbers have the same sign; negative a×c means opposite signs.</li>
+      <li>The factors come out of the grouped form, and the roots follow from the zero product property.</li>
+      <li>Fewer wrong checks gives a higher star rating.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function N(v){var r=Math.round(v*10000)/10000; if(r===0) r=0; return String(r).replace("-","−");}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(n,d){ if(d<0){n=-n;d=-d;} var g=gcd(n,d); n/=g; d/=g; return d===1?N(n):N(n)+"/"+d; }
+var R=[[1,-7,12],[6,7,-3],[2,-5,-3],[1,2,-15],[3,-2,-1]], r=0, pick=[], wrong=0, solved=false, stars=0;
+function divs(n){var o=[];n=Math.abs(n);for(var d=1;d<=n;d++){if(n%d===0){o.push(d);o.push(-d);}}return o.sort(function(a,b){return a-b;});}
+function eqs(a,b,c){function t(v,p){if(v===0)return"";var s=v<0?" − ":" + ",ab=Math.abs(v);return s+((ab===1&&p)?"":ab)+p;}var s=(a===1?"":a)+"x²"+t(b,"x")+t(c,"");return s+" = 0";}
+function load(){var q=R[r],a=q[0],b=q[1],c=q[2];pick=[];solved=false;$("rn").textContent=r+1;$("rt").textContent=R.length;$("eqn").textContent=eqs(a,b,c);
+ $("goal2").textContent="a = "+a+", b = "+b+", c = "+c+". Target: product a×c = "+(a*c)+" and sum = "+b+".";
+ var h=$("tiles");h.innerHTML="";divs(a*c).forEach(function(v){var bt=document.createElement("button");bt.className="tile";bt.textContent=N(v);bt.setAttribute("aria-label","tile "+v);bt.onclick=function(){var i=pick.indexOf(v);if(i>=0)pick.splice(i,1);else if(pick.length<2)pick.push(v);else{pick=[v];}upd();};bt.dataset.v=v;h.appendChild(bt);});
+ $("res").className="msg info";$("res").textContent="";$("nx").disabled=true;$("chk").disabled=false;upd();}
+function upd(){Array.prototype.forEach.call($("tiles").children,function(b){b.classList.toggle("sel",pick.indexOf(+b.dataset.v)>=0);});var q=R[r],l=$("live");
+ if(pick.length<2){l.textContent="Choose two tiles (you picked "+pick.length+").";}else{l.textContent="Product = "+N(pick[0]*pick[1])+" (need "+(q[0]*q[2])+"),  sum = "+N(pick[0]+pick[1])+" (need "+q[1]+").";}
+ $("stat").textContent="Wrong checks so far: "+wrong+"   |   Rounds won: "+stars+" of "+R.length;}
+function roots(a,b,c){var D=b*b-4*a*c,s=Math.round(Math.sqrt(D));return [frac(-b+s,2*a),frac(-b-s,2*a)];}
+$("chk").onclick=function(){var q=R[r],a=q[0],b=q[1],c=q[2],m=$("res");if(pick.length<2){m.className="msg no";m.textContent="Pick exactly two tiles first.";return;}
+ var p=pick[0],s=pick[1];if(p*s===a*c&&p+s===b){var rs=roots(a,b,c);m.className="msg ok";m.textContent="Yes! "+p+" × "+s+" = "+(a*c)+" and "+p+" + "+s+" = "+b+". So the middle term "+b+"x splits into "+N(p)+"x + "+N(s)+"x, you group and factorise, and the roots are x = "+rs[0]+" or x = "+rs[1]+".";solved=true;stars++;$("nx").disabled=false;$("chk").disabled=true;}
+ else{wrong++;var why=[];if(p*s!==a*c)why.push("the product is "+(p*s)+", not "+(a*c));if(p+s!==b)why.push("the sum is "+(p+s)+", not "+b);m.className="msg no";m.textContent="Not yet: "+why.join(" and ")+". Try again.";}upd();};
+$("nx").onclick=function(){if(r<R.length-1){r++;load();}else{$("res").className="msg ok";$("res").textContent="Game complete! You won "+stars+" of "+R.length+" rounds with "+wrong+" wrong checks. Restart to play again.";$("nx").disabled=true;}};
+$("rs").onclick=function(){r=0;wrong=0;stars=0;load();};load();
+quiz([
+ {q:"To split the middle term of 6x² + 7x − 3, which pair do you look for?", opts:["Product −18, sum 7","Product 6, sum 7","Product −3, sum 7","Product 7, sum −18"], ans:0, why:"The product must be a×c = 6 × (−3) = −18 and the sum must be b = 7 (the numbers are 9 and −2)."},
+ {q:"If (x − 3)(x − 4) = 0, then", opts:["x = −3 and x = −4","x = 3 or x = 4","x = 12","x = 7"], ans:1, why:"By the zero product property one factor must be zero: x − 3 = 0 or x − 4 = 0."},
+ {q:"Why is dividing x² = 5x by x a mistake?", opts:["It gives x = 5, which is wrong","It loses the root x = 0","It makes the equation cubic","It changes the sign of 5"], ans:1, why:"x(x − 5) = 0 has roots 0 and 5; dividing by x silently throws away x = 0."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द और अर्थ का जोड़ा बनाइए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .chip{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:20px;margin:3px;background:var(--card);font-size:.88rem}
+  .note{background:var(--okbg);border:1px solid var(--ok);border-radius:9px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  .note.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid{display:grid;gap:8px}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">शब्द और अर्थ का जोड़ा बनाइए</h1>
+  <p class="goal" id="goal">पर्यायवाची, विलोम और शब्दार्थ के जोड़े मिलाकर कविता की भाषा और अंतिम संदेश को समझिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+
+    <p style="margin:0 0 8px;font-size:.9rem">बाएँ से कोई शब्द चुनिए, फिर दाएँ से उसका अर्थ / पर्यायवाची / विलोम चुनकर जोड़िए। सही जोड़ हरी रेखा से और गलत जोड़ लाल बिंदीदार रेखा से दिखेगा।</p>
+    <div id="box" style="position:relative">
+      <svg id="lines" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"></svg>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;position:relative">
+        <div id="left" class="grid"></div><div id="right" class="grid"></div></div></div>
+    <div class="row" style="margin-top:8px"><span class="readout" id="prog"></span><button id="reset">फिर से शुरू करें</button></div>
+    <div id="msg" class="note" aria-live="polite">पहले बाएँ से कोई शब्द चुनिए।</div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>हर जोड़ के बाद उसका कारण या संकेत नीचे लिखा आता है।</li>
+      <li>सही जोड़ बनने पर वह विकल्प दाएँ से बंद हो जाता है, ताकि एक ही उत्तर दो बार न लगे।</li>
+      <li>कुछ जोड़ पर्यायवाची के हैं और कुछ विलोम के: ‘यथार्थ’ और ‘भविष्य’ के विलोम कविता के विचार से सीधे जुड़ते हैं।</li>
+      <li>सभी जोड़ पूरे होने पर कविता का अंतिम संदेश दोहराया जाता है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>खुद को परखिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+right+" उत्तर सही हैं, कुल "+items.length+" में से।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var L=[
+ ["यामिनी (पर्यायवाची)","a","यामिनी का अर्थ रात है; इसके पर्याय रजनी और निशा भी हैं।"],
+ ["चंद्रिका (पर्यायवाची)","b","चंद्रिका यानी चाँदनी; इसके पर्याय ज्योत्स्ना और कौमुदी हैं।"],
+ ["कुंतल (पर्यायवाची)","c","कुंतल का अर्थ केश या बाल है; पर्याय अलक भी है।"],
+ ["पंथ (पर्यायवाची)","d","पंथ यानी राह, मार्ग, रास्ता।"],
+ ["यथार्थ (विलोम)","e","यथार्थ (वास्तविकता) का विलोम कल्पना (आदर्श) है।"],
+ ["भविष्य (विलोम)","f","भविष्य का विलोम अतीत है: कविता में भविष्य-वरण और अतीत की छाया आमने-सामने हैं।"],
+ ["वरण (अर्थ)","g","वरण का अर्थ स्वीकार करना, चयन करना है; विलोम त्याग है।"]];
+var R=[["a","रात"],["b","चाँदनी"],["c","केश / बाल"],["d","राह / मार्ग"],["e","कल्पना"],["f","अतीत"],["g","स्वीकार, चयन"]];
+var sel=-1, done={}, okc=0, links=[];
+function nm(k){for(var i=0;i<R.length;i++) if(R[i][0]===k) return R[i][1];}
+function build(){
+  var l=$("left"), r=$("right"); l.innerHTML=""; r.innerHTML="";
+  L.forEach(function(it,i){var b=document.createElement("button"); b.id="L"+i; b.className="opt"+(sel===i?" sel":""); b.textContent=it[0]; b.disabled=!!done[i];
+    b.onclick=function(){sel=i; $("msg").className="note"; $("msg").textContent="चुना गया शब्द: "+it[0]+" — अब दाएँ से उसका जोड़ा चुनिए."; build(); lines();}; l.appendChild(b);});
+  var used={}; Object.keys(done).forEach(function(i){used[L[i][1]]=1;});
+  R.forEach(function(it){var b=document.createElement("button"); b.id="R"+it[0]; b.className="opt"; b.textContent=it[1]; b.disabled=!!used[it[0]]; b.onclick=function(){pick(it[0]);}; r.appendChild(b);});
+  $("prog").textContent=okc+" / "+L.length+" जोड़ सही";
+}
+function pick(k){
+  var m=$("msg");
+  if(sel<0){m.className="note bad"; m.textContent="पहले बाएँ से कोई शब्द चुनिए."; return;}
+  var it=L[sel], good=it[1]===k;
+  links.push({i:sel,k:k,good:good});
+  if(good){done[sel]=1; okc++; m.className="note"; m.textContent="सही जोड़: "+it[0]+" → "+nm(k)+". "+it[2]; sel=-1;
+    if(okc===L.length) m.textContent+=" सभी जोड़ पूरे! कविता का अंतिम संदेश भी यही है: अतीत की छाया छोड़कर यथार्थ को स्वीकारो और भविष्य का वरण करो।";}
+  else{m.className="note bad"; m.textContent="‘"+nm(k)+"’ इस शब्द का जोड़ा नहीं है। संकेत: "+it[2];}
+  build(); lines();
+  if(!good){setTimeout(function(){links=links.filter(function(x){return x.good;}); lines();},2500);}
+}
+function lines(){
+  var s=$("lines"), box=$("box").getBoundingClientRect(), h="";
+  s.setAttribute("viewBox","0 0 "+box.width+" "+box.height);
+  links.forEach(function(x){
+    var a=$("L"+x.i), b=$("R"+x.k); if(!a||!b) return;
+    var A=a.getBoundingClientRect(), B=b.getBoundingClientRect();
+    h+='<line x1="'+(A.right-box.left)+'" y1="'+(A.top+A.height/2-box.top)+'" x2="'+(B.left-box.left)+'" y2="'+(B.top+B.height/2-box.top)+'" stroke="'+(x.good?"#16803c":"#b42318")+'" stroke-width="3"'+(x.good?"":' stroke-dasharray="6 5"')+'/>';
+  });
+  s.innerHTML=h;
+}
+$("reset").onclick=function(){sel=-1;done={};okc=0;links=[];$("msg").className="note";$("msg").textContent="पहले बाएँ से कोई शब्द चुनिए।";build();lines();};
+window.addEventListener("resize",lines);
+build();
+
+quiz([{q: "‘छाया मत छूना मन, होगा दुख दूना’ बार-बार (टेक के रूप में) क्यों आता है?", opts: ["क्योंकि कवि को दूसरी पंक्तियाँ नहीं आतीं", "क्योंकि वही मूल संदेश है; दोहराव से वह मन में बैठता है और कविता गेय बनती है", "क्योंकि यह मुक्त छंद का नियम है", "क्योंकि यह कविता का शीर्षक है"], ans: 1, why: "टेक कविता को गीत जैसी लय देती है और संदेश को पक्का करती है; हर बार उसका अर्थ थोड़ा गहरा होता जाता है।"}, {q: "कविता का अंतिम और सबसे सकारात्मक संदेश क्या है?", opts: ["अतीत में डूबे रहो", "यश के पीछे दौड़ो", "जो न मिला उसे भूलकर भविष्य को अपनाओ", "यथार्थ से भागो"], ans: 2, why: "तीसरे छंद का ‘भविष्य-वरण’ ही कविता का निर्णायक मोड़ है: व्यावहारिक आशावाद।"}, {q: "शब्द ‘सरमाया’ किस प्रकार के शब्द का उदाहरण है?", opts: ["संस्कृत का तत्सम शब्द", "उर्दू-मूल का शब्द", "अंग्रेज़ी का शब्द", "बोली का ध्वन्यात्मक शब्द"], ans: 1, why: "कविता की भाषा तत्सम-प्रधान खड़ी बोली है, पर ‘सरमाया’ उर्दू-मूल का शब्द है।"}]);
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Short weight and overcharge</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.out div{margin:3px 0}
+.note{font-size:.85rem;color:var(--muted)}
+.svg{max-width:460px;margin:0 auto}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Short weight and overcharge</h1>
+  <p class="goal" id="goal">Move the sliders to compute how much a small cheat costs consumers, per pack and in total.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Part A uses the chapter's sugar example. Part B uses the MRP example. All figures are illustrative.</p>
+    <div class="grid2">
+      <div>
+        <h3>A. Short weight</h3>
+        <p class="note">A pack is labelled 1 kg (1,000 g).</p>
+        <div class="ctl"><label for="act">Actual weight in each pack <span class="readout" id="actV"></span></label><input id="act" type="range" min="800" max="1000" step="5" value="950"></div>
+        <div class="ctl"><label for="ppk">Price per kg <span class="readout" id="ppkV"></span></label><input id="ppk" type="range" min="20" max="100" step="1" value="48"></div>
+        <div class="ctl"><label for="packs">Packs sold in a week <span class="readout" id="packsV"></span></label><input id="packs" type="range" min="10" max="500" step="10" value="200"></div>
+        <svg id="packs_svg" class="stage svg" viewBox="0 0 360 120" role="img" aria-label="Two bars: labelled 1000 grams and actual weight"></svg>
+        <div class="out" aria-live="polite" id="outA"></div>
+      </div>
+      <div>
+        <h3>B. Overcharging above MRP</h3>
+        <div class="ctl"><label for="mrp">Printed MRP <span class="readout" id="mrpV"></span></label><input id="mrp" type="range" min="50" max="400" step="5" value="120"></div>
+        <div class="ctl"><label for="paid">Price actually paid <span class="readout" id="paidV"></span></label><input id="paid" type="range" min="50" max="450" step="5" value="130"></div>
+        <svg id="mrp_svg" class="stage svg" viewBox="0 0 360 120" role="img" aria-label="Two bars: MRP and price paid"></svg>
+        <div class="out" aria-live="polite" id="outB"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="reset">Reset to chapter values</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Slide the actual weight down from 1,000 g: the grey gap in the bar is the shortfall, and the weekly loss in kg and rupees rises with the number of packs.</li>
+      <li>With 950 g, 200 packs and Rs 48 a kg, the readout shows 50 g (5%), 10 kg and Rs 480: a small loss per pack becomes a large one in total.</li>
+      <li>In part B the overcharge is price paid minus MRP, and the per cent is taken on the MRP, not on the price paid.</li>
+      <li>The text under each readout names the form of exploitation: underweighing or overcharging.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+function v(id){return +$(id).value;}
+function rs(n){return "Rs "+(Math.round(n*100)/100).toLocaleString("en-IN");}
+function bar(svgId,rows){
+  var s="";
+  rows.forEach(function(r,i){
+    var y=10+i*54, w=Math.max(2,r.v/r.max*230);
+    s+="<rect x='100' y='"+y+"' width='230' height='36' fill='none' stroke='currentColor' opacity='.4'/>";
+    s+="<rect x='100' y='"+y+"' width='"+w+"' height='36' fill='"+r.c+"'/>";
+    s+="<text x='94' y='"+(y+23)+"' text-anchor='end' font-size='15' fill='currentColor'>"+r.l+"</text>";
+    s+="<text x='"+(104)+"' y='"+(y+23)+"' font-size='15' fill='#fff' stroke='#000' stroke-width='.4'>"+r.t+"</text>";
+  });
+  $(svgId).innerHTML=s;
+}
+function draw(){
+  var act=v("act"), ppk=v("ppk"), packs=v("packs"), mrp=v("mrp"), paid=v("paid");
+  $("actV").textContent=act+" g"; $("ppkV").textContent=rs(ppk); $("packsV").textContent=packs; $("mrpV").textContent=rs(mrp); $("paidV").textContent=rs(paid);
+  var short=1000-act, pct=short/1000*100, totalG=packs*short, totalKg=totalG/1000, loss=totalKg*ppk;
+  bar("packs_svg",[{l:"Label",v:1000,max:1000,c:"#2563eb",t:"1000 g"},{l:"Actual",v:act,max:1000,c:"#b45309",t:act+" g"}]);
+  $("outA").innerHTML="<div>Shortfall per pack: <b>"+short+" g</b> ("+pct.toFixed(1)+"% of the label)</div><div>Total missing in a week: "+packs+" x "+short+" g = <b>"+totalG.toLocaleString("en-IN")+" g = "+totalKg+" kg</b></div><div>Value lost by customers: "+totalKg+" x "+rs(ppk)+" = <b>"+rs(loss)+"</b></div><div>"+(short>0?"Form of exploitation: underweighing and short measures.":"The pack holds the full labelled weight: no short weight.")+"</div>";
+  var over=paid-mrp, op=over/mrp*100;
+  bar("mrp_svg",[{l:"MRP",v:mrp,max:450,c:"#2563eb",t:rs(mrp)},{l:"Paid",v:paid,max:450,c:"#b45309",t:rs(paid)}]);
+  var msg;
+  if(over>0) msg="<div>Overcharge: "+rs(paid)+" - "+rs(mrp)+" = <b>"+rs(over)+"</b></div><div>As a share of MRP: "+over+" / "+mrp+" x 100 = <b>"+op.toFixed(1)+"%</b></div><div>Form of exploitation: overcharging above the MRP.</div>";
+  else if(over===0) msg="<div>Paid exactly the MRP: no overcharge.</div>";
+  else msg="<div>Paid "+rs(-over)+" below the MRP: no overcharge (a seller may sell below MRP).</div>";
+  $("outB").innerHTML=msg;
+}
+["act","ppk","packs","mrp","paid"].forEach(function(id){$(id).addEventListener("input",draw);});
+$("reset").onclick=function(){$("act").value=950;$("ppk").value=48;$("packs").value=200;$("mrp").value=120;$("paid").value=130;draw();};
+draw();
+
+quiz([
+ {q:"A pack labelled 1 kg really holds 950 g. What per cent short is it?", opts:["0.5%","5%","50%","10%"], ans:1, why:"Shortfall 50 g out of 1,000 g is 5 per cent."},
+ {q:"A product has MRP Rs 120 and you pay Rs 130. By what per cent of the MRP were you overcharged (nearest tenth)?", opts:["7.7%","8.3%","10%","12%"], ans:1, why:"Overcharge Rs 10; 10/120 x 100 = 8.3 per cent of the MRP."},
+ {q:"200 packs are each 50 g short, at Rs 48 per kg. What is the customers' total loss?", opts:["Rs 480","Rs 48","Rs 4,800","Rs 10"], ans:0, why:"200 x 50 g = 10 kg; 10 x 48 = Rs 480."}
+]);
+</script>
+</body>
+</html>

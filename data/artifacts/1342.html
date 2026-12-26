@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make the reserves last</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px}
+  .sub{color:var(--muted);font-size:.8rem;margin:6px 0}
+  .tg.on{background:var(--accent);color:var(--accent-ink)}
+  .fs{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:8px}.fs legend{font-size:.85rem;color:var(--muted)}
+  .fs label{display:flex;gap:8px;align-items:center;min-height:36px;color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Make the reserves last</h1>
+  <p class="goal" id="goal">Switch conservation measures on and off, change demand growth and read how long an illustrative fuel or metal reserve lasts.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row"><span class="sub">Dataset:</span><button id="dF" class="tg on" aria-pressed="true">Fossil fuel reserve</button><button id="dM" class="tg" aria-pressed="false">Metal ore reserve</button></div>
+    <div class="grid2">
+      <div>
+        <label for="gr">Yearly growth in demand: <span class="readout" id="grv">3</span> %</label>
+        <input id="gr" type="range" min="0" max="6" step="0.5" value="3">
+        <fieldset class="fs"><legend>Switch on conservation measures</legend><div id="ms"></div></fieldset>
+        <button id="reset">Reset</button>
+      </div>
+      <div>
+        <svg class="stage" id="ch" viewBox="0 0 440 250" role="img" aria-label="Line chart of the reserve remaining over 60 years, with and without conservation"></svg>
+        <p id="out" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="sub">All numbers are illustrative: a model reserve of 100 units, using 2 units in year 0. Percentages are examples, not measured values.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The dashed red line is the reserve without measures; the green line is with your measures.</li>
+      <li>Faster growth in demand brings the runout year closer, even with measures.</li>
+      <li>Measures multiply: switching on several stretches the reserve further than one alone.</li>
+      <li>The metal dataset uses recycling, substitutes and low-grade ore technology; the fuel dataset uses saving and renewables.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,t){var e=document.createElementNS(NS,n); for(var k in a)e.setAttribute(k,a[k]); if(t!==undefined)e.textContent=t; return e;}
+var DS={
+ fuel:{n:"fossil fuel",m:[["Use energy-efficient devices and switch off when not needed",0.15],["Use public transport and share vehicles",0.10],["Shift part of demand to solar, wind and other renewables",0.20]]},
+ metal:{n:"metal ore",m:[["Recycle metals and use scrap",0.20],["Use substitutes for the metal",0.10],["Better technology to use low-grade ore (stretches the reserve)",0.10]]}
+};
+var cur="fuel", on={};
+function build(){
+  var h=$("ms"); h.innerHTML="";
+  DS[cur].m.forEach(function(m,i){
+    var l=document.createElement("label"), c=document.createElement("input"); c.type="checkbox"; c.id="m"+i; c.checked=!!on[cur+i];
+    c.onchange=function(){on[cur+i]=c.checked; upd();};
+    l.appendChild(c); l.appendChild(document.createTextNode(m[0]+" (cuts use by "+Math.round(m[1]*100)+"%, illustrative)")); h.appendChild(l);
+  });
+}
+function sim(g,f){ /* returns remaining reserve at years 0..60 and the depletion year (or null) */
+  var rem=100, pts=[100], dep=null;
+  for(var t=0;t<60;t++){ rem-=2*Math.pow(1+g/100,t)*f; if(rem<=0&&dep===null){dep=t+1;} pts.push(Math.max(rem,0)); }
+  return {pts:pts,dep:dep};
+}
+function upd(){
+  var g=+$("gr").value; $("grv").textContent=g;
+  var f=1; DS[cur].m.forEach(function(m,i){if(on[cur+i]) f*=(1-m[1]);});
+  var a=sim(g,1), b=sim(g,f);
+  var s=$("ch"); s.innerHTML="";
+  s.appendChild(el("line",{x1:40,y1:210,x2:430,y2:210,stroke:"var(--muted)"})); s.appendChild(el("line",{x1:40,y1:10,x2:40,y2:210,stroke:"var(--muted)"}));
+  s.appendChild(el("text",{x:4,y:20,"font-size":12,fill:"var(--muted)"},"100")); s.appendChild(el("text",{x:20,y:214,"font-size":12,fill:"var(--muted)"},"0"));
+  s.appendChild(el("text",{x:40,y:230,"font-size":12,fill:"var(--muted)"},"year 0")); s.appendChild(el("text",{x:370,y:230,"font-size":12,fill:"var(--muted)"},"year 60"));
+  s.appendChild(el("text",{x:150,y:245,"font-size":12,fill:"var(--muted)"},"Reserve left (units, illustrative)"));
+  function line(p,col,dash){var d=p.map(function(v,i){return (i?"L":"M")+(40+i*390/60)+" "+(210-v*2);}).join(" "); s.appendChild(el("path",{d:d,fill:"none",stroke:col,"stroke-width":3,"stroke-dasharray":dash||"0"}));}
+  line(a.pts,"#b42318","6 4"); line(b.pts,"#16803c");
+  s.appendChild(el("text",{x:230,y:30,"font-size":13,fill:"#b42318"},"- - without measures"));
+  s.appendChild(el("text",{x:230,y:48,"font-size":13,fill:"#16803c"},"\u2014 with chosen measures"));
+  var ta=a.dep===null?"lasts beyond year 60":"runs out in year "+a.dep, tb=b.dep===null?"lasts beyond year 60":"runs out in year "+b.dep;
+  $("out").innerHTML="Without measures the "+DS[cur].n+" reserve "+ta+". With your measures it "+tb+". Use per year is "+(f*100).toFixed(0)+"% of normal (illustrative).";
+}
+function setDs(d){cur=d; $("dF").classList.toggle("on",d==="fuel"); $("dM").classList.toggle("on",d==="metal"); $("dF").setAttribute("aria-pressed",d==="fuel"); $("dM").setAttribute("aria-pressed",d==="metal"); build(); upd();}
+$("dF").onclick=function(){setDs("fuel");}; $("dM").onclick=function(){setDs("metal");};
+$("gr").addEventListener("input",upd);
+$("reset").onclick=function(){on={}; $("gr").value=3; setDs("fuel");};
+build(); upd();
+
+quiz([
+ {q:"Why must minerals and fossil fuels be conserved?", opts:["They renew themselves each year","Deposits are finite and form over millions of years, far slower than we use them","They are only found in one state","They never run out"], ans:1, why:"They are non-renewable in practice: the time they take to form is tiny compared with the speed of use."},
+ {q:"Which pair are measures to conserve minerals?", opts:["Recycling metals and using substitutes","Burning more coal","Dumping mining waste in streams","Mining only the richest ore and throwing the rest away"], ans:0, why:"Recycling, using scrap, substitutes and better technology for low-grade ores stretch the life of reserves."},
+ {q:"What does 'Energy saved is energy produced' suggest an individual can do?", opts:["Leave lights on","Use public transport, switch off appliances and choose energy-efficient or solar options","Burn more firewood","Use only coal"], ans:1, why:"Saving energy and using more renewable sources are the two supports of a sustainable energy path."}
+]);
+</script>
+</body>
+</html>

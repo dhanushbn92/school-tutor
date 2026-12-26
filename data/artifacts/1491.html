@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who carried what, and where</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .land{fill:var(--bg);stroke:var(--line);stroke-width:2}
+  .ar{stroke:var(--muted);stroke-width:4;fill:none}
+  .ar.on{stroke:var(--accent);stroke-width:6}
+  .ar.done{stroke:var(--ok)}
+  .num{fill:var(--accent);stroke:none}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;padding:8px;border:1px dashed var(--line);border-radius:10px;margin:10px 0}
+  .tk{font-size:.82rem;min-height:44px}
+  .tk.sel{outline:3px solid var(--accent);background:var(--bg)}
+  .arrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .acard{border:1px solid var(--line);border-radius:10px;padding:8px}
+  .acard h3{font-size:.85rem;margin:0 0 6px}
+  .acard button{width:100%;margin-bottom:6px;font-size:.8rem}
+  .acard ul{margin:0;padding-left:18px;font-size:.8rem;min-height:1.6em}
+  #msg{margin-top:10px;font-size:.88rem;min-height:2.6em}
+  #msg.ok{color:var(--ok)}#msg.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Who carried what, and where</h1>
+  <p class="goal" id="goal">Complete a simple world diagram by placing each item on the arrow it travelled along, before and after Columbus reached the Americas in 1492.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <svg class="stage" id="svg" viewBox="0 0 760 300" role="img" aria-label="Simple diagram: the Americas on the left, Europe and Africa in the middle, Asia on the right, with four numbered arrows between them"></svg>
+    <p class="sub" style="margin:8px 0 0;font-size:.86rem;color:var(--muted)">Choose an item below, then press the button on the arrow card where it belongs. <span class="readout" id="cnt"></span></p>
+    <div class="pool" id="pool" aria-label="Items to place"></div>
+    <div class="arrows" id="arrows"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="rs">Start again</button></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The two upper arrows are the old links across Asia, Europe and northern Africa; the two lower arrows exist only after 1492.</li>
+      <li>Crops and silver travelled from the Americas; smallpox and settlers travelled to them. Exchange was not one-way and not always kind.</li>
+      <li>The arrow glows green when everything on it is placed correctly.</li>
+      <li>Silver from the mines of Potosi (present-day Bolivia) helped finance trade with Asia: it belongs on the arrow leaving the Americas.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+var NS="http://www.w3.org/2000/svg";
+var AR=[
+ {id:1,t:"1. Silk routes: from Asia towards Europe and northern Africa",x1:600,x2:470,y:110,why:"The silk routes carried Chinese pottery and textiles and Indian spices and cloth west; noodles are believed to have travelled west from China."},
+ {id:2,t:"2. Silk routes: from Europe towards Asia",x1:470,x2:600,y:200,why:"In the other direction came precious metals from Europe."},
+ {id:3,t:"3. From the Americas to the Old World (after 1492)",x1:160,x2:300,y:110,why:"Potatoes, maize, chillies, groundnuts and other crops came from the Americas, and silver from Potosi helped finance trade with Asia."},
+ {id:4,t:"4. From Europe to the Americas (after 1492)",x1:300,x2:160,y:200,why:"Europeans settled in the Americas, and the diseases they carried, such as smallpox, killed large numbers of people who had no immunity."}
+];
+var TK=[
+ {t:"Chinese pottery",a:1},{t:"Indian spices",a:1},{t:"Noodles (believed to travel west from China)",a:1},
+ {t:"Precious metals from Europe",a:2},
+ {t:"Potatoes",a:3},{t:"Maize",a:3},{t:"Chillies",a:3},{t:"Groundnuts",a:3},{t:"Silver from Potosi",a:3},
+ {t:"Smallpox and other illnesses",a:4},{t:"Settlers from Spain and Portugal",a:4}
+];
+var placed={}, sel=-1, order=[];
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function arrowDone(id){ var ok=true,any=false; TK.forEach(function(k,i){ if(k.a===id){ any=true; if(!placed[i]) ok=false; } }); return any&&ok; }
+function shuffle(){ order=TK.map(function(_,i){return i;}); for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;} }
+function draw(){
+  var s=$("svg"); s.innerHTML="";
+  [[20,60,150,200,"Americas"],[300,40,170,220,"Europe, N. Africa"],[600,60,150,200,"Asia"]].forEach(function(r){
+    s.appendChild(el("rect",{x:r[0],y:r[1],width:r[2],height:r[3],rx:26,"class":"land"}));
+    s.appendChild(el("text",{x:r[0]+r[2]/2,y:r[1]+r[3]+22,"text-anchor":"middle","font-size":20,"font-weight":700},r[4]));
+  });
+  s.appendChild(el("text",{x:230,y:20,"text-anchor":"middle","font-size":17,style:"fill:var(--muted)"},"After 1492"));
+  s.appendChild(el("text",{x:535,y:20,"text-anchor":"middle","font-size":17,style:"fill:var(--muted)"},"Silk routes (about 2,000 years)"));
+  s.appendChild(el("defs",{})).innerHTML="";
+  AR.forEach(function(a){
+    var cls="ar"+(arrowDone(a.id)?" done":"")+((sel>=0)?" on":"");
+    s.appendChild(el("line",{x1:a.x1,y1:a.y,x2:a.x2,y2:a.y,"class":cls}));
+    var dir=a.x2>a.x1?1:-1;
+    s.appendChild(el("polygon",{points:(a.x2)+","+a.y+" "+(a.x2-14*dir)+","+(a.y-9)+" "+(a.x2-14*dir)+","+(a.y+9),"class":"ar "+(arrowDone(a.id)?"done":""),style:"fill:currentColor"}));
+    var cx=(a.x1+a.x2)/2;
+    s.appendChild(el("circle",{cx:cx,cy:a.y-22,r:17,"class":"num"}));
+    s.appendChild(el("text",{x:cx,y:a.y-16,"text-anchor":"middle","font-size":19,"font-weight":700,style:"fill:var(--accent-ink)"},String(a.id)));
+  });
+}
+function render(){
+  var pool=$("pool"); pool.innerHTML="";
+  order.forEach(function(i){
+    if(placed[i]) return;
+    var b=document.createElement("button"); b.className="tk"+(sel===i?" sel":""); b.textContent=TK[i].t;
+    b.onclick=function(){ sel=(sel===i?-1:i); render(); };
+    pool.appendChild(b);
+  });
+  var left=TK.length-Object.keys(placed).length;
+  if(left===0){ var d=document.createElement("div"); d.textContent="All items placed."; pool.appendChild(d); }
+  var host=$("arrows"); host.innerHTML="";
+  AR.forEach(function(a){
+    var c=document.createElement("div"); c.className="acard";
+    var h=document.createElement("h3"); h.textContent=a.t; c.appendChild(h);
+    var b=document.createElement("button"); b.className="primary"; b.textContent="Put selected item here"; b.setAttribute("aria-label","Put the selected item on arrow "+a.id);
+    b.onclick=function(){ drop(a.id); }; c.appendChild(b);
+    var ul=document.createElement("ul");
+    Object.keys(placed).forEach(function(k){ if(TK[k].a===a.id){ var li=document.createElement("li"); li.textContent=TK[k].t; ul.appendChild(li);} });
+    c.appendChild(ul); host.appendChild(c);
+  });
+  $("cnt").textContent="Placed "+Object.keys(placed).length+" of "+TK.length;
+  draw();
+}
+function drop(id){
+  var m=$("msg");
+  if(sel<0){ m.className="no"; m.textContent="First choose an item from the pool."; return; }
+  var k=TK[sel], A=AR.filter(function(x){return x.id===k.a;})[0];
+  if(k.a===id){ placed[sel]=true; sel=-1; m.className="ok"; m.textContent="Yes. "+A.why; }
+  else { m.className="no"; m.textContent="Not on that arrow. "+k.t+" belongs on arrow "+A.id+". "+A.why; }
+  render();
+  if(Object.keys(placed).length===TK.length){ m.className="ok"; m.textContent="Diagram complete. The old silk routes linked Asia, Europe and northern Africa; after 1492 crops and silver flowed out of the Americas while disease and settlers flowed in."; }
+}
+$("rs").onclick=function(){ placed={}; sel=-1; shuffle(); $("msg").textContent=""; render(); };
+shuffle(); render();
+quiz([
+  {q:"Which of these travelled from the Americas to the rest of the world after 1492?", opts:["Noodles","Potatoes and maize","Indian spices","Chinese pottery"], ans:1, why:"Potatoes, maize, tomatoes, chillies, groundnuts and sweet potatoes came from the Americas."},
+  {q:"Why was it easier for Spain and Portugal to take control in the Americas?", opts:["The original inhabitants had no immunity to illnesses such as smallpox carried by Europeans","The silk routes ended","There was no silver","Columbus had steamships"], ans:0, why:"Disease killed large numbers of the original inhabitants, which helped European control."},
+  {q:"What did the silver of Potosi (present-day Bolivia) do?", opts:["It ended the silk routes","It helped finance trade with Asia","It was used to pay for the Corn Laws","It was sent to Africa as food"], ans:1, why:"The chapter says silver found at Potosi helped finance European trade with Asia."}
+]);
+</script>
+</body>
+</html>

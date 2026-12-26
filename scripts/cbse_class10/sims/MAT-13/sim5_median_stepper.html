@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk to the median class</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  tr.mc td{background:var(--okbg);font-weight:700} .seg button{margin:0 6px 6px 0} .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Walk to the median class</h1>
+  <p class="goal" id="goal">Step through the median of grouped data: correct the classes, build cumulative frequencies, find n/2, pick the median class and substitute.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Choose data set" id="sets"></div>
+    <div class="row"><button class="primary" id="play">Play</button><button id="back">Back</button><button id="step">Step</button><button id="rst">Reset</button>
+      <span class="tag" id="ctr"></span></div>
+    <div class="box" id="cap" aria-live="polite" style="font-weight:600"></div>
+    <div class="tw"><table id="tb"></table></div>
+    <svg id="bar" class="stage" viewBox="0 0 600 110" role="img" aria-label="Stacked bar of all observations with a marker at n over 2"></svg>
+    <div class="box" id="calc"></div>
+    <p class="note">All figures are illustrative.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The marker at n/2 sits in the segment where the running total first reaches half the data: that class is the median class.</li>
+      <li>The cf used in the formula is the one of the class BEFORE the median class, not its own cf.</li>
+      <li>For the inclusive library data the first step moves every limit by 0.5, and the median is found on the corrected classes.</li>
+      <li>The final marker lies inside the median class, so the answer always passes the sense check.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var SETS=[
+ {name:"Marks, 60 students",inc:false,cls:[[0,20,4],[20,40,10],[40,60,18],[60,80,20],[80,100,8]]},
+ {name:"Library ages, 50 visitors (inclusive)",inc:true,cls:[[10,19,7],[20,29,12],[30,39,20],[40,49,9],[50,59,2]]},
+ {name:"Text messages, 40 students",inc:false,cls:[[0,10,4],[10,20,8],[20,30,14],[30,40,9],[40,50,5]]}];
+var cur=0, st=0, timer=null;
+function model(){
+  var s=SETS[cur], adj=s.inc?0.5:0, cf=0, n=0, r=[];
+  s.cls.forEach(function(c){n+=c[2];});
+  s.cls.forEach(function(c){cf+=c[2];r.push({olo:c[0],ohi:c[1],lo:c[0]-adj,hi:c[1]+adj,f:c[2],cf:cf});});
+  var half=n/2, k=0; while(k<r.length-1&&r[k].cf<half)k++;
+  var h=r[k].hi-r[k].lo, cfb=k>0?r[k-1].cf:0, med=r[k].lo+(half-cfb)/r[k].f*h;
+  return {r:r,n:n,half:half,k:k,h:h,cfb:cfb,med:med,inc:s.inc};
+}
+function steps(m){
+  var a=[];
+  a.push({t:"Start with the table: classes and frequencies f.",conv:0,cf:0,half:0,mc:0,par:0,res:0});
+  if(m.inc)a.push({t:"These classes are inclusive (a gap between 19 and 20). Subtract 0.5 from each lower limit and add 0.5 to each upper limit.",conv:1,cf:0,half:0,mc:0,par:0,res:0});
+  for(var i=0;i<m.r.length;i++)a.push({t:"Cumulative frequency of "+m.r[i].lo+" - "+m.r[i].hi+": add f to the cf before it, giving "+m.r[i].cf+".",conv:1,cf:i+1,half:0,mc:0,par:0,res:0});
+  a.push({t:"The last cf is "+m.n+", so n = "+m.n+" and n/2 = "+m.half+".",conv:1,cf:m.r.length,half:1,mc:0,par:0,res:0});
+  a.push({t:"Median class = first class whose cf is at least "+m.half+": that is "+m.r[m.k].lo+" - "+m.r[m.k].hi+" (cf = "+m.r[m.k].cf+").",conv:1,cf:m.r.length,half:1,mc:1,par:0,res:0});
+  a.push({t:"Read off l = "+m.r[m.k].lo+", cf (class before) = "+m.cfb+", f = "+m.r[m.k].f+", h = "+m.h+".",conv:1,cf:m.r.length,half:1,mc:1,par:1,res:0});
+  a.push({t:"Substitute: median = l + (n/2 - cf)/f x h = "+m.med.toFixed(2)+". It lies inside the median class, so it is sensible.",conv:1,cf:m.r.length,half:1,mc:1,par:1,res:1});
+  return a;
+}
+function render(){
+  var m=model(), S=steps(m); if(st>=S.length)st=S.length-1; var v=S[st];
+  $("ctr").textContent="Step "+(st+1)+" of "+S.length;
+  $("cap").textContent=v.t;
+  var h='<thead><tr><th>Class</th><th>f</th><th>cf</th></tr></thead><tbody>';
+  m.r.forEach(function(r,i){var lim=(v.conv||!m.inc)?(r.lo+" - "+r.hi):(r.olo+" - "+r.ohi);
+    h+='<tr class="'+((v.mc&&i===m.k)?"mc":"")+'"><td>'+lim+'</td><td>'+r.f+'</td><td>'+(i<v.cf?r.cf:"")+'</td></tr>';});
+  $("tb").innerHTML=h+'</tbody>';
+  var W=560,x0=20,g='',acc=0,cols=["#93c5fd","#a7f3d0","#fde68a","#fecaca","#ddd6fe","#bae6fd"];
+  m.r.forEach(function(r,i){var w=W*r.f/m.n;g+='<rect x="'+(x0+W*acc/m.n)+'" y="40" width="'+w+'" height="34" fill="'+cols[i%6]+'" stroke="'+((v.mc&&i===m.k)?"#16803c":"#64748b")+'" stroke-width="'+((v.mc&&i===m.k)?4:1)+'"/><text x="'+(x0+W*acc/m.n+w/2)+'" y="62" text-anchor="middle" font-size="14" fill="#14202e">'+r.f+'</text>';acc+=r.f;});
+  if(v.half){var xm=x0+W/2;g+='<line x1="'+xm+'" y1="28" x2="'+xm+'" y2="86" stroke="#b45309" stroke-width="3"/><text x="'+xm+'" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">n/2 = '+m.half+'</text>';}
+  if(v.res){var xr=x0+W*(m.cfb+(m.med-m.r[m.k].lo)/m.h*m.r[m.k].f)/m.n;g+='<circle cx="'+xr+'" cy="80" r="7" fill="#b42318"/><text x="'+xr+'" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#b42318">median '+m.med.toFixed(2)+'</text>';}
+  g+='<text x="'+x0+'" y="100" font-size="12" fill="currentColor">all '+m.n+' observations, left to right in class order</text>';
+  $("bar").innerHTML=g;
+  var c="";
+  if(v.par)c+="l = "+m.r[m.k].lo+", cf = "+m.cfb+", f = "+m.r[m.k].f+", h = "+m.h+"<br>";
+  if(v.res)c+="median = "+m.r[m.k].lo+" + ("+m.half+" - "+m.cfb+") / "+m.r[m.k].f+" x "+m.h+" = "+m.r[m.k].lo+" + "+((m.half-m.cfb)/m.r[m.k].f*m.h).toFixed(2)+" = <b>"+m.med.toFixed(2)+"</b>";
+  $("calc").innerHTML=c||"The working appears here as you step.";
+  $("back").disabled=(st===0); $("step").disabled=(st>=S.length-1);
+}
+function stop(){if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play";}
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  var S=steps(model()); if(st>=S.length-1)st=0;
+  $("play").textContent="Pause"; render();
+  timer=setInterval(function(){var S2=steps(model()); if(st<S2.length-1){st++;render();}else stop();},1700);
+};
+$("step").onclick=function(){stop();st++;render();};
+$("back").onclick=function(){stop();if(st>0)st--;render();};
+$("rst").onclick=function(){stop();st=0;render();};
+var sb=$("sets");
+SETS.forEach(function(s,i){var b=document.createElement("button");b.textContent=s.name;b.setAttribute("aria-pressed",String(i===0));b.onclick=function(){stop();cur=i;st=0;Array.prototype.forEach.call(sb.children,function(q,j){q.setAttribute("aria-pressed",String(j===i));});render();};sb.appendChild(b);});
+render();
+quiz([
+ {q:"n = 60 and the cumulative frequencies are 4, 14, 32, 52, 60. Which is the median class?",opts:["The class with cf 14","The class with cf 32","The class with the highest frequency","The class with cf 52"],ans:1,why:"n/2 = 30 and 32 is the first cf that is at least 30, so that class (40 - 60 in the example) is the median class."},
+ {q:"In median = l + (n/2 - cf)/f x h, the cf is:",opts:["The cf of the median class itself","The cf of the class just before the median class","The sum of all frequencies","The frequency of the median class"],ans:1,why:"cf counts the observations already passed when we reach the start of the median class."},
+ {q:"For the inclusive classes 10-19, 20-29, 30-39 the median class has l = 29.5, not 30, because:",opts:["30 is not in the data","The gap of 1 is removed by subtracting 0.5 from each lower limit","The class width is 9","The mean needs it"],ans:1,why:"We convert to continuous classes (9.5 - 19.5, 19.5 - 29.5, 29.5 - 39.5 ...) before using the median formula."}
+]);
+
+</script>
+</body>
+</html>

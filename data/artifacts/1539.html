@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow Herriot's four-part cure</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow Herriot's four-part cure</h1>
+  <p class="goal" id="goal">Step through the cure and see why separation, plain diet and company make Tricki well.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="sv" class="stage" viewBox="0 0 640 190" role="img" aria-label="Tricki the dog moves from Mrs Pumphrey's house to the vet's premises while his weight, energy and appetite levels change"></svg>
+    <p><b id="stt"></b></p><p id="cap" aria-live="polite" class="msg" style="min-height:3em"></p>
+    <div class="row"><button class="primary" id="play">Play</button><button id="pause">Pause</button><button id="step">Step</button><button id="rst">Reset</button>
+    <label><input type="checkbox" id="skip"> What if Herriot skips separation?</label></div>
+    <p class="tag">Levels are illustrative (0 to 10), not measured values.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Weight falls and energy and appetite rise only after Tricki leaves Mrs Pumphrey's house.</li><li>Tick the what-if box: with no separation the levels stay stuck, because the feeding goes on.</li><li>Diet, exercise and company are three different parts of the cure, each with its own reason.</li><li>Hunger itself becomes the best appetite-maker.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg";
+var STEPS=[
+ {n:"Start: the problem",c:"Tricki is fat, wheezing, slow and bored, and has no appetite. Mrs Pumphrey is frightened that he is seriously ill.",w:[9,2,2],loc:0},
+ {n:"1. Diagnosis by observation",c:"Herriot looks at the dog and at the owner's habits. The cause is over-feeding and no exercise, so no medicine or operation is needed.",w:[9,2,2],loc:0},
+ {n:"2. Separation",c:"Herriot takes Tricki away. Her love would constantly undo any treatment, so this is the key decision. She is upset but trusts him.",w:[9,2,2],loc:1},
+ {n:"3. Plain diet and exercise",c:"Simple, limited food and regular movement. Hunger itself makes the best appetite, so he accepts plain food. The first days are sulky and hard.",w:[6,5,6],loc:1},
+ {n:"4. Company",c:"Playing with the other dogs gives him a normal dog's life, the most natural medicine of all. He runs, is curious and slims down.",w:[2,9,8],loc:1},
+ {n:"Result: cured by common sense",c:"A lean, cheerful dog and a grateful owner. The cure was a change of habits, the cheapest and most effective one.",w:[2,9,8],loc:1}
+];
+var SK=[
+ {n:"Start: the problem",c:"Tricki is fat, wheezing, slow and bored, and has no appetite.",w:[9,2,2]},
+ {n:"1. Diagnosis by observation",c:"Herriot sees the cause is over-feeding and no exercise.",w:[9,2,2]},
+ {n:"2. No separation",c:"Tricki stays at home. Every plan is now at the mercy of Mrs Pumphrey, who cannot say no to him.",w:[9,2,2]},
+ {n:"3. Diet advice at home",c:"The plain diet is impossible under her eye; the treats and the lying about carry on. Nothing improves.",w:[9,2,2]},
+ {n:"4. No company",c:"With no other dogs to play with there is no natural reason to run about. He is still bored.",w:[9,2,2]},
+ {n:"Result: no cure",c:"Without separation the problem remains. That is why separation is the key decision of the story.",w:[9,2,2]}
+];
+var cur=0, timer=null;
+function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function draw(){
+  var sk=$("skip").checked, s=(sk?SK:STEPS)[cur], loc=sk?0:STEPS[cur].loc, sv=$("sv"); sv.innerHTML="";
+  sv.appendChild(mk("rect",{x:10,y:10,width:200,height:150,rx:10,fill:loc===0?"#fde7c8":"none",stroke:"#b45309","stroke-width":2}));
+  sv.appendChild(mk("text",{x:110,y:32,"text-anchor":"middle","font-size":14,fill:"#b45309"},"Mrs Pumphrey's house"));
+  sv.appendChild(mk("rect",{x:230,y:10,width:200,height:150,rx:10,fill:loc===1?"#d6ecff":"none",stroke:"#2563eb","stroke-width":2}));
+  sv.appendChild(mk("text",{x:330,y:32,"text-anchor":"middle","font-size":14,fill:"#2563eb"},"Vet's place + other dogs"));
+  var fat=s.w[0], x=loc===0?110:330, rx=18+fat*2.6, ry=14+fat*1.6;
+  sv.appendChild(mk("ellipse",{cx:x,cy:92,rx:rx,ry:ry,fill:"#c58a4a",stroke:"#6b4420","stroke-width":2}));
+  sv.appendChild(mk("circle",{cx:x+rx-4,cy:82,r:12,fill:"#c58a4a",stroke:"#6b4420","stroke-width":2}));
+  sv.appendChild(mk("text",{x:x,y:150,"text-anchor":"middle","font-size":13,fill:"currentColor"},"Tricki"));
+  if(loc===1&&!sk&&cur>=4){ sv.appendChild(mk("ellipse",{cx:395,cy:112,rx:18,ry:12,fill:"#9aa6b2"})); sv.appendChild(mk("ellipse",{cx:262,cy:114,rx:16,ry:11,fill:"#9aa6b2"})); }
+  var names=["Weight","Energy","Appetite"], cols=["#b42318","#16803c","#2563eb"];
+  names.forEach(function(nm,i){var y=40+i*44;
+    sv.appendChild(mk("text",{x:450,y:y,"font-size":13,fill:"currentColor"},nm+" "+s.w[i]+"/10"));
+    sv.appendChild(mk("rect",{x:450,y:y+6,width:170,height:12,rx:5,fill:"none",stroke:"#8a97a6"}));
+    sv.appendChild(mk("rect",{x:450,y:y+6,width:17*s.w[i],height:12,rx:5,fill:cols[i]}));});
+  $("stt").textContent=s.n; $("cap").textContent=s.c;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+function adv(){ if(cur<5){cur++;draw();} else stop(); }
+$("step").onclick=function(){stop();adv();};
+$("play").onclick=function(){stop(); if(cur>=5) cur=0; draw(); timer=setInterval(adv,2600);};
+$("pause").onclick=stop;
+$("rst").onclick=function(){stop();cur=0;draw();};
+$("skip").onchange=function(){stop();cur=0;draw();};
+draw();
+
+quiz([{"q": "Which step does the story call the key decision?", "opts": ["Giving expensive medicine", "Taking Tricki away from his own home", "Sending presents", "Telephoning the vet"], "ans": 1, "why": "Her love would undo any treatment at home, so separation makes the cure possible."}, {"q": "Why does Tricki come to accept plain food?", "opts": ["He is forced to swallow tablets", "Hunger itself becomes the best appetite-maker, along with exercise", "Mrs Pumphrey visits daily", "The other dogs eat his food"], "ans": 1, "why": "Limited plain food plus movement makes him hungry enough to eat it."}, {"q": "What does Herriot's choice of cure show about him?", "opts": ["He likes dramatic operations", "He is practical: the cheapest, most effective cure is a change of habits", "He is careless", "He wants gifts only"], "ans": 1, "why": "A weaker vet might have tried costly medicines or an operation to impress the owner."}]);
+</script>
+</body>
+</html>

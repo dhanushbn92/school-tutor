@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where to make the jackets?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0}
+.site{text-align:left;font-weight:500;line-height:1.35;padding:10px}
+.site[aria-pressed=true]{border:3px solid var(--accent)}
+.site b{display:block;font-size:.95rem}
+table.cost{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+table.cost td{padding:5px 6px;border-bottom:1px solid var(--line)}
+table.cost td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.sit{border-top:1px solid var(--line);padding:8px 0}
+.sit select{font:inherit;min-height:40px;max-width:100%}
+.note{font-size:.85rem;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Where to make the jackets?</h1>
+  <p class="goal" id="goal">Decide as an MNC manager where to produce and how, and see why costs, policy and infrastructure matter.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p><b>Step 1 - You manage the factories of Northwind Apparel</b> (a made-up firm). At home a jacket costs Rs 1,500 to make and you plan to make 10,000. Choose a country for a new factory. <span class="note">All figures here are illustrative.</span></p>
+    <div class="sites" id="sites" role="group" aria-label="Choose a site"></div>
+    <div id="result" aria-live="polite"></div>
+    <p><b>Step 2 - How will Northwind spread production?</b> Pick the way that fits each situation.</p>
+    <div id="sits"></div>
+    <button id="reset">Reset</button>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The cheapest base cost is not always the cheapest site: look at the extra rows (transport, poor infrastructure, unfavourable policy) added to the base cost.</li>
+      <li>The saving is computed as (Rs 1,500 minus the total cost per jacket) x 10,000, the same method the chapter uses.</li>
+      <li>Each site is described by the reasons an MNC considers: markets, cost of labour, skills and raw materials, government policy, infrastructure.</li>
+      <li>In Step 2, each way of spreading production (own unit with FDI, joint production, takeover, subcontracting) fits a different need.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var HOME=1500, UNITS=10000;
+var SITES=[
+ {n:"Aldoria",base:1000,tr:60,inf:0,pol:0,facts:["Market: medium distance","Labour: low wages","Skills: good supply of workers","Policy: supportive, stable","Infrastructure: good power and ports"]},
+ {n:"Berland",base:850,tr:90,inf:180,pol:120,facts:["Market: far away","Labour: very low wages","Skills: mostly unskilled","Policy: rules change often","Infrastructure: power cuts, slow ports"]},
+ {n:"Costana",base:1250,tr:20,inf:0,pol:0,facts:["Market: right next door","Labour: higher wages","Skills: very good","Policy: supportive","Infrastructure: very good"]},
+ {n:"Dremia",base:950,tr:70,inf:40,pol:200,facts:["Market: medium distance","Labour: low wages","Skills: fair","Policy: heavy taxes and restrictions","Infrastructure: average"]}
+];
+var chosen=-1;
+function money(n){return "Rs "+Math.round(n).toLocaleString("en-IN");}
+function eff(s){return s.base+s.tr+s.inf+s.pol;}
+function renderSites(){
+  var h=$("sites"); h.innerHTML="";
+  SITES.forEach(function(s,i){
+    var b=document.createElement("button"); b.className="site"; b.setAttribute("aria-pressed",chosen===i?"true":"false");
+    b.innerHTML="<b>"+s.n+"</b>"+s.facts.join("<br>");
+    b.onclick=function(){chosen=i; renderSites(); renderResult();};
+    h.appendChild(b);
+  });
+}
+function renderResult(){
+  var r=$("result");
+  if(chosen<0){r.innerHTML="<p class='note'>Choose a site to see the cost of making one jacket there.</p>";return;}
+  var s=SITES[chosen], e=eff(s), save=(HOME-e)*UNITS;
+  var best=0; SITES.forEach(function(x,i){if(eff(x)<eff(SITES[best])) best=i;});
+  var t="<table class='cost'><tr><td>Base cost of making a jacket</td><td>"+money(s.base)+"</td></tr>"+
+   "<tr><td>+ Transport to buyers</td><td>"+money(s.tr)+"</td></tr>"+
+   "<tr><td>+ Delays and losses from poor infrastructure</td><td>"+money(s.inf)+"</td></tr>"+
+   "<tr><td>+ Extra cost of unfavourable policy and taxes</td><td>"+money(s.pol)+"</td></tr>"+
+   "<tr><td><b>Total cost per jacket</b></td><td><b>"+money(e)+"</b></td></tr>"+
+   "<tr><td>Cost at home</td><td>"+money(HOME)+"</td></tr>"+
+   "<tr><td><b>Saving on "+UNITS.toLocaleString("en-IN")+" jackets</b></td><td><b>"+(save>=0?money(save):"- "+money(-save))+"</b></td></tr></table>";
+  var msg=(chosen===best)?"Good choice: this site gives the lowest total cost of the four. The saving shows why firms, and the governments that want their investment, compete."
+   :"This works, but "+SITES[best].n+" gives a lower total cost ("+money(eff(SITES[best]))+"). A low base cost was not enough: "+(s.inf>0||s.pol>0?"poor infrastructure and unfavourable policy added to the bill.":"higher labour cost or distance added to the bill.");
+  r.innerHTML=t+"<p>"+msg+"</p>";
+}
+var MODES=["Choose a way...","Own unit (FDI)","Joint production with a local firm","Buy up a local company","Subcontract to small producers"];
+var SIT=[
+ {t:"Northwind spends its own money on land, buildings and machines to start a new factory abroad.",a:1,why:"Investing directly in a production unit in another country is foreign direct investment (FDI)."},
+ {t:"A local firm knows the suppliers and the market and wants new machines and technology. The two firms produce together.",a:2,why:"Joint production gives the local firm money and know-how while it supplies local market knowledge."},
+ {t:"Northwind wants to start quickly by taking over the factories of a well-established local firm.",a:3,why:"Buying up a local company lets the MNC expand using that company's factories."},
+ {t:"Northwind places orders with many small units, fixes price, quality and delivery time, and sells under its own brand without owning the units.",a:4,why:"This is subcontracting (outsourcing): the MNC controls distant production without owning it."}
+];
+function renderSits(){
+  var h=$("sits"); h.innerHTML="";
+  SIT.forEach(function(s,i){
+    var d=document.createElement("div"); d.className="sit";
+    var id="sel"+i;
+    d.innerHTML="<label for='"+id+"'>"+(i+1)+". "+s.t+"</label><br>";
+    var sel=document.createElement("select"); sel.id=id;
+    MODES.forEach(function(m,k){var o=document.createElement("option"); o.value=k; o.textContent=m; sel.appendChild(o);});
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    sel.onchange=function(){
+      var v=+sel.value; if(v===0){fb.textContent="";fb.className="fb";return;}
+      if(v===s.a){fb.className="fb ok"; fb.textContent="Correct. "+s.why;}
+      else{fb.className="fb no"; fb.textContent="Not this one. "+s.why;}
+    };
+    d.appendChild(sel); d.appendChild(fb); h.appendChild(d);
+  });
+}
+$("reset").onclick=function(){chosen=-1; renderSites(); renderResult(); renderSits();};
+renderSites(); renderResult(); renderSits();
+
+quiz([
+ {q:"The jacket costs Rs 1,500 at home and Rs 1,000 abroad. What is the saving on 10,000 jackets?", opts:["Rs 5,00,000","Rs 50,00,000","Rs 5,000","Rs 1,50,00,000"], ans:1, why:"(1,500 - 1,000) x 10,000 = Rs 50,00,000."},
+ {q:"Berland had the lowest base cost but not the lowest total cost. Which reasons explain this?", opts:["It was too close to buyers","Poor infrastructure and unfavourable policy added costs","It had too many skilled workers","Its government welcomed MNCs"], ans:1, why:"MNCs look at infrastructure and policy as well as cheap labour, since delays and rules raise real cost."},
+ {q:"A large firm sells jackets under its own brand but orders them from small units, deciding price, quality and delivery time. This is:", opts:["Foreign direct investment in a factory","A takeover","Subcontracting","Joint production"], ans:2, why:"Subcontracting lets the MNC control production without owning the small units."}
+]);
+</script>
+</body>
+</html>

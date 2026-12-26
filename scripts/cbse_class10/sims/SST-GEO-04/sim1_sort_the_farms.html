@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the farms</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+  .cardb{text-align:left;font-weight:500;font-size:.84rem}
+  .cardb.sel{outline:3px solid var(--accent);background:var(--bg)}
+  .cardb.done{opacity:.45}
+  .buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0}
+  .bk{border:1px dashed var(--line);border-radius:10px;padding:8px;font-size:.8rem;min-height:70px}
+  .bk b{display:block;margin-bottom:4px}
+  .tw{overflow-x:auto}table.w{border-collapse:collapse;font-size:.78rem;margin-top:10px}table.w td,table.w th{border:1px solid var(--line);padding:3px 6px;text-align:left}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the farms</h1>
+  <p class="goal" id="goal">Sort eleven farm clues into primitive subsistence, intensive subsistence, commercial and plantation farming, and say why.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="sub">Click a farm clue to select it, then click the type of farming it describes.</p>
+    <div id="cards" class="cards"></div>
+    <div class="row" id="types" style="margin-top:10px"></div>
+    <p class="fb" id="msg" aria-live="polite" style="min-height:2.4em"></p>
+    <div id="buckets" class="buckets"></div>
+    <div class="row"><span class="readout" id="prog"></span><button id="reset">Reset</button></div>
+    <div class="tw"><table class="w"><thead><tr><th>Type</th><th>Tools and inputs</th><th>Labour</th><th>Purpose</th></tr></thead><tbody>
+      <tr><td>Primitive subsistence</td><td>Hoe, dao, digging stick; no fertiliser</td><td>Family or village</td><td>Own food (jhumming)</td></tr>
+      <tr><td>Intensive subsistence</td><td>Small plots, manure, fertiliser, irrigation</td><td>Many workers, more than needed</td><td>Mostly eaten at home</td></tr>
+      <tr><td>Commercial</td><td>HYV seeds, chemical fertiliser, pesticides</td><td>Varies</td><td>Sale; high productivity</td></tr>
+      <tr><td>Plantation</td><td>Big estate, heavy capital, one crop</td><td>Large, often brought from elsewhere</td><td>Raw material for industry</td></tr>
+    </tbody></table></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Clues about tools, inputs, labour and purpose decide the type, not the crop.</li>
+      <li>Each correct card moves into its type box, so you can compare what the boxes share.</li>
+      <li>Burning and moving on points to primitive subsistence; too many workers on a small plot points to intensive subsistence.</li>
+      <li>Estates with one crop that feed industry are plantations; heavy modern inputs for sale mean commercial farming.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var TYPES=[["P","Primitive subsistence"],["I","Intensive subsistence"],["C","Commercial"],["L","Plantation"]];
+var CARDS=[
+ ["A family clears a hill slope in north-east India by burning the trees and digs with a dao.","P","Cutting and burning (slash and burn) with hand tools is primitive subsistence farming, called jhumming in the north-east."],
+ ["After two years the yield falls, so the farmer leaves the plot and clears a new one.","P","Moving on and letting the old plot recover by itself is why it is also called shifting cultivation."],
+ ["A farmer depends on the monsoon and natural fertility; no fertiliser is used and yields are low.","P","No modern input and reliance on natural fertility mark primitive subsistence farming."],
+ ["Tiny inherited plots in a crowded delta; many family members work, heavy manure, rice mostly eaten at home.","I","Small plots, many workers and high output per hectare for home use is intensive subsistence farming."],
+ ["Few jobs outside farming, so more people work a plot than it truly needs.","I","Extra labour on small plots because there is no other work is a feature of intensive subsistence farming."],
+ ["Irrigated plots with manure and fertiliser, two crops a year, to raise output of every hectare.","I","Working hard to raise output of each hectare, often with more than one crop a year, is intensive subsistence."],
+ ["Wheat grown with HYV seeds, chemical fertiliser and pesticides, mostly to be sold.","C","Higher doses of modern inputs for high productivity and sale is commercial farming."],
+ ["Rice in Punjab and Haryana, grown with heavy inputs and sold in the market.","C","Rice is a commercial crop in Punjab and Haryana (but subsistence in Odisha): it depends on how much is sold."],
+ ["Tea on a big estate; workers brought from other regions; leaf processed in the estate.","L","One crop on a big estate with heavy capital and a large labour force is plantation agriculture."],
+ ["Coffee on large Nilgiri-region estates, with rail and road links carrying the produce to factories.","L","A plantation links agriculture with industry through transport and processing."],
+ ["Rubber on a large estate; the produce goes to industry as raw material.","L","Plantation produce is raw material for industry; rubber is a plantation crop."]
+];
+var sel=-1, placed={}, count=0;
+var cards=$("cards"), types=$("types"), msg=$("msg");
+function render(){
+  cards.innerHTML="";
+  CARDS.forEach(function(c,i){
+    var b=document.createElement("button"); b.className="cardb"+(i===sel?" sel":"")+(placed[i]?" done":"");
+    b.textContent=c[0]; b.disabled=!!placed[i]; b.setAttribute("aria-pressed",i===sel?"true":"false");
+    b.onclick=function(){sel=i; msg.className="fb"; msg.textContent="Selected. Now choose a type."; render();};
+    cards.appendChild(b);
+  });
+  var bk=$("buckets"); bk.innerHTML="";
+  TYPES.forEach(function(t){
+    var d=document.createElement("div"); d.className="bk"; var h=document.createElement("b"); h.textContent=t[1]; d.appendChild(h);
+    CARDS.forEach(function(c,i){ if(placed[i]&&c[1]===t[0]){var p=document.createElement("div"); p.textContent="- "+c[0].split(/[,;.]/)[0]; d.appendChild(p);} });
+    bk.appendChild(d);
+  });
+  $("prog").textContent=count+" of "+CARDS.length+" sorted";
+}
+TYPES.forEach(function(t){
+  var b=document.createElement("button"); b.textContent=t[1]; b.className="primary";
+  b.onclick=function(){
+    if(sel<0){msg.className="fb no"; msg.textContent="First click a farm clue above."; return;}
+    var c=CARDS[sel];
+    if(c[1]===t[0]){placed[sel]=true; count++; msg.className="fb ok"; msg.textContent="Correct. "+c[2]; sel=-1;}
+    else{var right=TYPES.filter(function(x){return x[0]===c[1];})[0][1]; msg.className="fb no"; msg.textContent="Not "+t[1]+". "+c[2]+" (So it belongs under "+right+".)";}
+    render();
+    if(count===CARDS.length){msg.className="fb ok"; msg.textContent="All sorted. Remember: the same crop (rice) can be commercial in Punjab and subsistence in Odisha, depending on how much is sold.";}
+  };
+  types.appendChild(b);
+});
+$("reset").onclick=function(){sel=-1;placed={};count=0;msg.textContent="";render();};
+render();
+
+quiz([
+ {q:"A family burns a forest patch, grows paddy for two years with a dao, then moves on. Which type of farming is this?", opts:["Intensive subsistence","Primitive subsistence (jhumming)","Commercial farming","Plantation agriculture"], ans:1, why:"Slash and burn with hand tools, leaving the plot after a short time, is primitive subsistence or shifting cultivation."},
+ {q:"Rice is a commercial crop in Punjab and Haryana but a subsistence crop in Odisha. What does this show?", opts:["Rice cannot grow in Odisha","The same crop can be commercial or subsistence depending on how much is sold","Punjab farmers use no fertiliser","Subsistence farming only grows rice"], ans:1, why:"The type depends on the degree of commercialisation, not on the crop itself."},
+ {q:"Which feature separates plantation agriculture from other commercial farming?", opts:["Use of the digging stick","One crop on a big estate with heavy capital and a large labour force, supplying industry","Tiny family plots","No use of roads or rail"], ans:1, why:"A plantation grows a single crop on a large estate and links agriculture with industry (tea, coffee, rubber)."}
+]);
+</script>
+</body>
+</html>

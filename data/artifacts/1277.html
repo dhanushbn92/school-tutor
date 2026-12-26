@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow the putting-out chain</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:.92rem;min-height:3.4em}
+.nodebox{fill:var(--card);stroke:var(--line);stroke-width:2}
+.nodebox.done{fill:var(--okbg);stroke:var(--ok)}
+.nodebox.now{fill:var(--accent);stroke:var(--accent)}
+.nt{font-size:15px;fill:var(--ink);text-anchor:middle;font-weight:600}
+.nt.now{fill:var(--accent-ink)}
+.ns{font-size:12px;fill:var(--muted);text-anchor:middle}
+.ns.now{fill:var(--accent-ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow the putting-out chain</h1>
+  <p class="goal" id="goal">Step through how a clothier organised cloth-making across many households before factories.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+  <button class="primary" id="play" type="button">Play</button>
+  <button id="step" type="button">Step</button>
+  <button id="reset" type="button">Reset</button>
+  <span class="readout" id="stepno" aria-live="polite"></span>
+</div>
+<svg id="svg" class="stage" viewBox="0 0 720 270" role="img" aria-label="A cloth network: the clothier sends wool through stapler, spinners, weavers, fullers, dyers and London finishers, then it is exported."></svg>
+<p id="cap" class="cap" aria-live="polite"></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The bundle moves along the chain: each stage is done in a different place, not under one roof.</li>
+      <li>Step 1 shows why the merchant leaves the town: the guild box is blocked.</li>
+      <li>Completed stages turn green with a tick, so you can see how far the cloth has come.</li>
+      <li>The clothier never owns a workshop; he only puts out material and collects the product.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var NS="http://www.w3.org/2000/svg";
+var nodes=[
+ {t:"Clothier",s:"merchant",x:10,y:40},{t:"Wool stapler",s:"sorts wool",x:190,y:40},
+ {t:"Spinners",s:"village homes",x:370,y:40},{t:"Weavers",s:"make cloth",x:550,y:40},
+ {t:"Fullers",s:"finish cloth",x:550,y:150},{t:"Dyers",s:"colour it",x:370,y:150},
+ {t:"London finishers",s:"final finish",x:190,y:150},{t:"Export",s:"faraway markets",x:10,y:150}];
+var steps=[
+ {c:"Start: the clothier is a town merchant. Town guilds set rules and limited who could enter the trade, so he had little room to expand there. He looks to the countryside, where there were no such restrictions."},
+ {c:"The clothier buys wool from a wool stapler, who sorts it by quality."},
+ {c:"The wool is put out to spinners in village homes. Poor cottagers welcomed the extra income: common land was being fenced off and tiny plots could not feed a family."},
+ {c:"The yarn goes to weavers. The clothier does not own a workshop; the work is done in many households."},
+ {c:"The woven cloth goes to fullers."},
+ {c:"Then to dyers."},
+ {c:"The cloth is finished in London."},
+ {c:"The finished cloth is exported to faraway markets. This is the putting-out system: the merchant puts out raw material, collects the product, and controls a wide network."}];
+var cur=0, timer=null, svg=$("svg");
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function cx(i){return nodes[i].x+75;} function cy(i){return nodes[i].y+25;}
+function draw(){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  for(var i=0;i<nodes.length-1;i++){
+    svg.appendChild(el("line",{x1:cx(i),y1:cy(i),x2:cx(i+1),y2:cy(i+1),stroke:i<cur?"var(--ok)":"var(--line)","stroke-width":3,"stroke-dasharray":i<cur?"0":"6 5"}));
+  }
+  nodes.forEach(function(n,i){
+    var st=i<cur?"done":(i===cur?"now":"");
+    svg.appendChild(el("rect",{x:n.x,y:n.y,width:150,height:50,rx:10,"class":"nodebox "+st}));
+    svg.appendChild(el("text",{x:n.x+75,y:n.y+22,"class":"nt "+(st==="now"?"now":"")},(i<cur?"\u2713 ":"")+n.t));
+    svg.appendChild(el("text",{x:n.x+75,y:n.y+40,"class":"ns "+(st==="now"?"now":"")},n.s));
+  });
+  svg.appendChild(el("circle",{cx:cx(cur),cy:cy(cur)-36,r:9,fill:"var(--warn)",stroke:"var(--ink)","stroke-width":1.5}));
+  svg.appendChild(el("text",{x:360,y:122,"text-anchor":"middle","font-size":13,fill:"var(--muted)"},"The orange dot is the bundle of wool / yarn / cloth"));
+  if(cur===0){
+    svg.appendChild(el("rect",{x:200,y:215,width:320,height:44,rx:8,fill:"var(--badbg)",stroke:"var(--bad)"}));
+    svg.appendChild(el("text",{x:360,y:243,"text-anchor":"middle","font-size":14,fill:"var(--bad)"},"Town guilds: closed to newcomers (blocked)"));
+  }
+  $("cap").textContent=steps[cur].c;
+  $("stepno").textContent="Step "+(cur+1)+" of "+steps.length;
+  $("step").disabled=(cur>=steps.length-1);
+}
+function stop(){if(timer){clearInterval(timer);timer=null;} $("play").textContent="Play";}
+function next(){ if(cur<steps.length-1){cur++;draw();} if(cur>=steps.length-1) stop(); }
+$("play").onclick=function(){
+  if(timer){stop();return;}
+  if(cur>=steps.length-1){cur=0;draw();}
+  $("play").textContent="Pause"; timer=setInterval(next,2600);
+};
+$("step").onclick=function(){stop();next();};
+$("reset").onclick=function(){stop();cur=0;draw();};
+draw();
+
+quiz([
+ {
+  "q": "Why did town merchants in the seventeenth and eighteenth centuries go into the countryside?",
+  "opts": [
+   "Guilds in towns limited who could produce and set rules, while the countryside had no such restrictions",
+   "Villages had better roads to the sea",
+   "Wool could only be sorted in villages",
+   "Rulers had banned all trade in towns"
+  ],
+  "ans": 0,
+  "why": "Guilds controlled quality, prices and entry to the trade, so a newcomer merchant had little room to expand in town."
+ },
+ {
+  "q": "Why did poor peasants and cottagers accept the merchant's advances?",
+  "opts": [
+   "They wanted to start their own guilds",
+   "Common land was being fenced off, and an advance meant extra income and work for family members without moving to a city",
+   "They were forced to by the king's soldiers",
+   "Machines had already replaced farming"
+  ],
+  "ans": 1,
+  "why": "With tiny plots and less common land, farming alone was not enough, so work from the merchant helped."
+ },
+ {
+  "q": "In the putting-out system, what does the merchant (clothier) do?",
+  "opts": [
+   "Builds a factory and hires all workers under one roof",
+   "Puts out raw material to households and collects the product, without owning a workshop",
+   "Only buys finished cloth in London",
+   "Makes the cloth himself and sells to the guild"
+  ],
+  "ans": 1,
+  "why": "The clothier controlled a wide network of households while the work stayed scattered."
+ }
+]);
+</script>
+</body>
+</html>

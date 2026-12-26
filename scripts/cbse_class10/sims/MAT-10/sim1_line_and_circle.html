@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide the line across the circle</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin-bottom:8px}
+  .verdict{border-radius:10px;padding:10px;margin-top:8px;font-size:.92rem;border:1px solid var(--line);background:var(--bg);overflow-wrap:anywhere}
+  .verdict b.v{font-size:1.05rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Slide the line across the circle</h1>
+  <p class="goal" id="goal">Change how far a line is from the centre, or turn a secant about a point, and see when it is non-intersecting, a secant or a tangent.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="tabs" role="group" aria-label="Choose an activity">
+      <button id="m1" aria-pressed="true">Move the line away from the centre</button>
+      <button id="m2" aria-pressed="false">Turn a secant into a tangent</button>
+    </div>
+    <div id="p1">
+      <div class="grid">
+        <div><label for="r">Radius r: <span class="readout" id="rv"></span> cm</label><input id="r" type="range" min="2" max="8" step="1" value="5" aria-label="Radius in centimetres"></div>
+        <div><label for="d">Distance d of the line from the centre: <span class="readout" id="dv"></span> cm</label><input id="d" type="range" min="0" max="10" step="0.5" value="3" aria-label="Distance of the line from the centre in centimetres"></div>
+      </div>
+    </div>
+    <div id="p2" style="display:none">
+      <div class="grid">
+        <div><label for="phi">Angle POQ at the centre: <span class="readout" id="phiv"></span>&deg; (Q slides towards P)</label><input id="phi" type="range" min="0" max="120" step="1" value="90" aria-label="Angle POQ in degrees"></div>
+      </div>
+    </div>
+    <svg id="sv" class="stage" viewBox="0 0 600 300" role="img" aria-label="Circle with centre O and a line, with common points marked"></svg>
+    <div class="verdict" id="vd" aria-live="polite"></div>
+    <button id="reset" style="margin-top:8px">Reset</button>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Compare d with r: d greater than r gives no common point, d equal to r gives exactly one (a tangent), d less than r gives two (a secant).</li>
+      <li>At d = r the foot of the perpendicular from O is the point of contact. At d = 0 the chord is a diameter, 2r long.</li>
+      <li>The chord length 2 sqrt(r squared minus d squared) shrinks to 0 exactly when d reaches r.</li>
+      <li>In the second activity, as Q slides towards P the secant turns and its angle with the radius OP approaches 90 degrees; at Q = P the secant is the tangent at P.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv"),R=Math.PI/180,mode=1,CX=300,CY=165;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function draw(){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:600,height:300,fill:css("--card")},sv);
+  var t,vd=$("vd");
+  if(mode===1){
+    var r=+$("r").value,d=+$("d").value,U=14;
+    $("rv").textContent=r;$("dv").textContent=d;
+    var rp=r*U,ly=CY-d*U;
+    el("circle",{cx:CX,cy:CY,r:rp,fill:acc,"fill-opacity":.1,stroke:ink,"stroke-width":2.5},sv);
+    el("circle",{cx:CX,cy:CY,r:4,fill:ink},sv);
+    t=el("text",{x:CX+8,y:CY+18,"font-size":14,"font-weight":700,fill:ink},sv);t.textContent="O";
+    var kind=d>r?0:(d===r?1:2),col=kind===0?bad:(kind===1?ok:warn);
+    el("line",{x1:20,y1:ly,x2:580,y2:ly,stroke:col,"stroke-width":3.5},sv);
+    el("line",{x1:CX,y1:CY,x2:CX,y2:ly,stroke:ink,"stroke-width":2,"stroke-dasharray":"5 4"},sv);
+    t=el("text",{x:CX+8,y:(CY+ly)/2+4,"font-size":13,"font-weight":700,fill:ink},sv);t.textContent="d = "+d;
+    el("line",{x1:CX,y1:CY,x2:CX+rp*Math.cos(30*R),y2:CY+rp*Math.sin(30*R),stroke:mut,"stroke-width":1.5},sv);
+    t=el("text",{x:CX+rp*0.5*Math.cos(30*R)-4,y:CY+rp*0.5*Math.sin(30*R)+16,"font-size":13,fill:mut},sv);t.textContent="r = "+r;
+    var h;
+    if(kind===2){
+      var half=Math.sqrt(r*r-d*d)*U;
+      el("circle",{cx:CX-half,cy:ly,r:6,fill:col},sv);el("circle",{cx:CX+half,cy:ly,r:6,fill:col},sv);
+      h="<b class='v' style='color:var(--warn)'>d = "+d+" is less than r = "+r+": a secant.</b> It meets the circle at 2 points and the chord inside is 2 x sqrt("+r+"&sup2; - "+d+"&sup2;) = 2 x sqrt("+(r*r-d*d)+") = <b>"+f2(2*Math.sqrt(r*r-d*d))+" cm</b>."+(d===0?" With d = 0 the chord is a diameter, 2r = "+2*r+" cm.":"");
+    } else if(kind===1){
+      el("circle",{cx:CX,cy:ly,r:7,fill:col},sv);
+      t=el("text",{x:CX+12,y:ly-10,"font-size":13,"font-weight":700,fill:ok},sv);t.textContent="point of contact";
+      h="<b class='v' style='color:var(--ok)'>d = r = "+r+": a tangent.</b> It has exactly 1 point in common with the circle, the point of contact, and the radius to it is the perpendicular from O.";
+    } else {
+      h="<b class='v' style='color:var(--bad)'>d = "+d+" is greater than r = "+r+": a non-intersecting line.</b> No common point. The line has to come "+f2(d-r)+" cm closer before it just touches.";
+    }
+    vd.innerHTML=h;
+  } else {
+    var rr=110,phi=+$("phi").value;$("phiv").textContent=phi;
+    var Px=CX,Py=CY-rr;
+    el("circle",{cx:CX,cy:CY,r:rr,fill:acc,"fill-opacity":.1,stroke:ink,"stroke-width":2.5},sv);
+    el("circle",{cx:CX,cy:CY,r:4,fill:ink},sv);
+    t=el("text",{x:CX+8,y:CY+18,"font-size":14,"font-weight":700,fill:ink},sv);t.textContent="O";
+    var qa=(90+phi)*R,Qx=CX+rr*Math.cos(qa),Qy=CY-rr*Math.sin(qa);
+    el("line",{x1:CX,y1:CY,x2:Px,y2:Py,stroke:ink,"stroke-width":2},sv);
+    var dx,dy;
+    if(phi===0){dx=1;dy=0;}else{dx=Qx-Px;dy=Qy-Py;var L=Math.hypot(dx,dy);dx/=L;dy/=L;}
+    var tcol=phi===0?ok:warn;
+    el("line",{x1:Px-dx*280,y1:Py-dy*280,x2:Px+dx*280,y2:Py+dy*280,stroke:tcol,"stroke-width":3.5},sv);
+    el("circle",{cx:Px,cy:Py,r:7,fill:ink},sv);t=el("text",{x:Px+10,y:Py-8,"font-size":14,"font-weight":700,fill:ink},sv);t.textContent="P";
+    if(phi>0){el("circle",{cx:Qx,cy:Qy,r:7,fill:warn},sv);t=el("text",{x:Qx-12,y:Qy+4,"text-anchor":"end","font-size":14,"font-weight":700,fill:warn},sv);t.textContent="Q";}
+    // angle between line and OP (vectors from P)
+    var ox=CX-Px,oy=CY-Py,lo=Math.hypot(ox,oy),cosv=(dx*ox+dy*oy)/lo,ang=Math.acos(Math.max(-1,Math.min(1,cosv)))/R;
+    if(ang>90)ang=180-ang;
+    vd.innerHTML=phi>0?
+      "<b class='v' style='color:var(--warn)'>A secant through P and Q: 2 common points.</b> The angle between the line and the radius OP is <b>"+f2(ang)+"&deg;</b>. Slide Q closer to P and this angle climbs towards 90&deg;."
+     :"<b class='v' style='color:var(--ok)'>Q has reached P: the secant has become the tangent at P.</b> 1 common point, and the angle with the radius OP is exactly <b>"+f2(ang)+"&deg;</b>.";
+  }
+}
+function setMode(m){mode=m;$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);$("p1").style.display=m===1?"":"none";$("p2").style.display=m===2?"":"none";draw();}
+$("m1").onclick=function(){setMode(1);};
+$("m2").onclick=function(){setMode(2);};
+["r","d","phi"].forEach(function(i){$(i).addEventListener("input",draw);});
+$("reset").onclick=function(){$("r").value=5;$("d").value=3;$("phi").value=90;draw();};
+draw();
+quiz([
+ {q:"A circle has radius 5 cm. A line is 3 cm from the centre. What is it, and how long is the chord?", opts:["A tangent; no chord","A secant; chord 8 cm","A secant; chord 6 cm","A non-intersecting line"], ans:1, why:"d = 3 is less than r = 5, so it is a secant; half the chord is sqrt(25 - 9) = 4, so the chord is 8 cm."},
+ {q:"For a circle of radius 6 cm, for which distance d from the centre is the line a tangent?", opts:["d = 3 cm","d = 6 cm","d = 9 cm","d = 0 cm"], ans:1, why:"A tangent is at distance exactly r from the centre, so d = 6 cm."},
+ {q:"As the second point Q slides along the circle towards P, the secant PQ...", opts:["stays a secant for ever","becomes the tangent at P when Q reaches P","becomes a diameter","moves away from the circle"], ans:1, why:"The tangent is the limiting position of the secant: when Q coincides with P, only one common point is left."}
+]);
+</script>
+</body>
+</html>

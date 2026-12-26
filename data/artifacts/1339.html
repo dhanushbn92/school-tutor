@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mineral detective</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 8px}
+  .clues{font-size:.9rem;min-height:5em;padding-left:22px}.clues li{margin:3px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Mineral detective</h1>
+  <p class="goal" id="goal">Reveal clues about copper, bauxite, mica and limestone, guess the mineral using as few clues as you can and learn why each is useful.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="sub">Mystery mineral! Reveal clues one at a time, then guess. Fewer clues means more points (4 points for a one-clue answer). Four rounds.</p>
+    <div class="row"><span class="readout" id="rd"></span><span class="readout" id="sc"></span></div>
+    <ol id="clues" class="clues"></ol>
+    <div class="row"><button id="more" class="primary">Reveal next clue</button></div>
+    <div class="row" id="guess" style="margin-top:8px"></div>
+    <p class="fb" id="msg" aria-live="polite" style="min-height:3em"></p>
+    <div class="row"><button id="next" disabled>Next mineral</button><button id="reset">Start again</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The score drops with every extra clue and every wrong guess.</li>
+      <li>Properties explain uses: electrical conduction gives cables, non-conduction gives insulators.</li>
+      <li>Bauxite and limestone connect to other industries: aluminium and cement or iron smelting.</li>
+      <li>Each wrong guess tells you what that mineral really is, so compare it with the clues.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+var MIN={
+ copper:{n:"Copper",c:["I can be bent and stretched without breaking.","I conduct heat and electricity well.","I am used for electric cables, electronics and the chemical industry.","More than half of India's output comes from the Balaghat mines of Madhya Pradesh; Khetri and Singhbhum are also noted."],w:"Copper is malleable and ductile and a good conductor, so it suits cables."},
+ bauxite:{n:"Bauxite",c:["I form when rocks rich in aluminium silicates weather.","I am the chief ore of a light, easily shaped metal.","Alumina is extracted from me first.","Odisha is the largest producer, with Panchpatmali in Koraput the best-known deposit."],w:"Bauxite is the ore of aluminium and forms by weathering."},
+ mica:{n:"Mica",c:["I am built of thin plates that peel off into transparent sheets.","I come in several colours.","I resist high voltage and lose very little power.","The Koderma-Gaya-Hazaribagh belt of Jharkhand leads in producing me."],w:"Mica does not conduct electricity, so it is a key insulator in electrical goods."},
+ limestone:{n:"Limestone",c:["I am a rock mineral of calcium carbonate or calcium and magnesium carbonates.","I am found in sedimentary rocks.","I am the basic raw material for cement.","I am also needed as a flux in the blast furnace for smelting iron."],w:"Limestone is the raw material of cement and acts as a flux in iron smelting."}
+};
+var KEYS=Object.keys(MIN), order, r, shown, pts, wrong, total, over;
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+var gh=$("guess");
+KEYS.forEach(function(k){var b=document.createElement("button"); b.textContent=MIN[k].n; b.className="gb"; b.onclick=function(){guess(k);}; gh.appendChild(b);});
+function render(){
+  $("rd").textContent="Round "+Math.min(r+1,4)+" of 4"; $("sc").textContent="Score: "+total;
+  var ol=$("clues"); ol.innerHTML="";
+  if(r<4) for(var i=0;i<shown;i++){var li=document.createElement("li"); li.textContent=MIN[order[r]].c[i]; ol.appendChild(li);}
+  $("more").disabled=over||r>=4||shown>=4;
+  Array.prototype.forEach.call(gh.children,function(b){b.disabled=over||r>=4;});
+}
+function start(){order=shuffle(KEYS); r=0; shown=1; wrong=0; total=0; over=false; $("msg").textContent=""; $("next").disabled=true; $("next").textContent="Next mineral"; render();}
+$("more").onclick=function(){if(shown<4){shown++; render();}};
+function guess(k){
+  if(over) return; var ans=order[r];
+  if(k===ans){
+    var p=Math.max(0,5-shown-wrong); total+=p; over=true; $("msg").className="fb ok";
+    $("msg").textContent="Correct, it is "+MIN[ans].n+"! +"+p+" points. "+MIN[ans].w;
+    $("next").disabled=false; if(r===3) $("next").textContent="See final score";
+  } else { wrong++; $("msg").className="fb no"; $("msg").textContent="Not "+MIN[k].n+". "+MIN[k].w+" Does that match the clues? Try again (each wrong guess costs a point)."; }
+  render();
+}
+$("next").onclick=function(){
+  if(r<3){r++; shown=1; wrong=0; over=false; $("msg").textContent=""; $("next").disabled=true; render();}
+  else{r=4; $("msg").className="fb ok"; $("msg").textContent="Final score "+total+" out of 16. Copper conducts, bauxite is the aluminium ore, mica insulates, limestone makes cement."; $("next").disabled=true; render();}
+};
+$("reset").onclick=start;
+start();
+
+quiz([
+ {q:"Which mineral resists high voltage, does not conduct electricity and peels into thin sheets?", opts:["Copper","Mica","Bauxite","Limestone"], ans:1, why:"Mica is one of the most useful insulators in electrical and electronic goods."},
+ {q:"Aluminium is obtained by first extracting alumina from which ore?", opts:["Limestone","Mica","Bauxite","Copper"], ans:2, why:"Bauxite, formed by weathering of rocks rich in aluminium silicates, is the chief ore of aluminium."},
+ {q:"Which mineral is the basic raw material for cement and also acts as a flux in iron smelting?", opts:["Copper","Mica","Bauxite","Limestone"], ans:3, why:"Limestone (calcium carbonate) is used for cement and as a flux in the blast furnace."}
+]);
+</script>
+</body>
+</html>

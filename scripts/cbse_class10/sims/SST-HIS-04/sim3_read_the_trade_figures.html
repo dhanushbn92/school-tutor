@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the trade figures</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cap{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:.92rem}
+button.ds[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.optl{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:.88rem;color:var(--ink)}
+.optl input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the trade figures</h1>
+  <p class="goal" id="goal">Toggle datasets on Indian textile trade, read the fall and the shifts, and link each to its cause.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row" role="group" aria-label="Choose a dataset">
+  <button type="button" class="ds" data-k="0" aria-pressed="true">Trade through Surat</button>
+  <button type="button" class="ds" data-k="1" aria-pressed="false">Cotton goods in India's imports</button>
+  <button type="button" class="ds" data-k="2" aria-pressed="false">Cloth vs raw cotton exports</button>
+</div>
+<div class="row" id="opts" style="margin-top:8px"></div>
+<svg id="chart" class="stage" viewBox="0 0 720 300" role="img" aria-label="Bar chart for the selected dataset" style="margin-top:8px"></svg>
+<p class="cap" id="read" aria-live="polite"></p>
+<p class="cap" id="why" aria-live="polite" style="border-style:dashed"></p>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>On the Surat chart the gap between the two bars is the fall; the readout computes it as a share.</li>
+      <li>On the imports chart the bars climb: Manchester cloth took over India's home market.</li>
+      <li>On the third chart, switch each series off and on to compare cloth exports with raw cotton exports (illustrative values, direction only).</li>
+      <li>Under every chart the 'Why' box links the pattern to a cause in the chapter.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var NS="http://www.w3.org/2000/svg", svg=$("chart"), cur=0, gap=true, showCloth=true, showRaw=true;
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+var D=[
+ {groups:["End of 17th century","1740s"],series:[{n:"Trade through Surat (Rs million)",v:[16,3],lab:["Rs 16 million","Rs 3 million"]}],max:18,
+  why:"Why: from the 1750s European companies won concessions and monopoly rights, trade shifted away from Surat and Hooghly, credit dried up and local bankers went bankrupt. Bombay and Calcutta grew instead."},
+ {groups:["Before 1772","1850","1870s"],series:[{n:"Share of cotton piece goods in the value of India's imports (%)",v:[1,30,50],lab:["almost none","over 30%","over 50%"]}],max:60,
+  why:"Why: British manufacturers persuaded their government to put duties on cloth entering Britain, and pushed the Company to sell British goods in India. Weavers lost export markets and then the home market."},
+ {groups:["Early 19th century","Middle","Later"],series:[{n:"Cotton cloth exports",v:[100,60,30],lab:["100","60","30"]},{n:"Raw cotton exports",v:[20,60,100],lab:["20","60","100"]}],max:115,
+  why:"Why: exports of Indian cotton cloth fell steeply while exports of raw cotton rose. In the 1860s the American Civil War cut off US cotton to Britain, raw cotton exports from India rose and prices shot up, so weavers could not afford yarn."}];
+function drawChart(){
+  var d=D[cur]; while(svg.firstChild) svg.removeChild(svg.firstChild);
+  var base=250, top=40, ph=base-top, left=40, W=660, gw=W/d.groups.length;
+  svg.appendChild(el("line",{x1:left,y1:base,x2:700,y2:base,stroke:"var(--muted)","stroke-width":2}));
+  var ss=d.series.filter(function(s,i){return cur!==2||(i===0?showCloth:showRaw);});
+  var bw=Math.min(90,(gw-30)/Math.max(1,d.series.length));
+  d.groups.forEach(function(g,gi){
+    var x0=left+gi*gw+(gw-bw*d.series.length)/2;
+    d.series.forEach(function(s,si){
+      if(cur===2&&((si===0&&!showCloth)||(si===1&&!showRaw))) return;
+      var h=ph*s.v[gi]/d.max, x=x0+si*bw, y=base-h;
+      svg.appendChild(el("rect",{x:x+3,y:y,width:bw-6,height:h,fill:si===0?"var(--accent)":"var(--warn)",opacity:si===0?1:.85,stroke:"var(--ink)","stroke-width":si===0?0:1.5,"stroke-dasharray":si===0?"0":"5 3"}));
+      svg.appendChild(el("text",{x:x+bw/2,y:y-6,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"var(--ink)"},s.lab[gi]));
+    });
+    svg.appendChild(el("text",{x:left+gi*gw+gw/2,y:base+22,"text-anchor":"middle","font-size":15,fill:"var(--ink)"},g));
+  });
+  if(cur===0&&gap){
+    var yA=base-ph*16/d.max, yB=base-ph*3/d.max, xr=left+gw+gw/2+50;
+    svg.appendChild(el("line",{x1:left+gw/2+50,y1:yA,x2:xr,y2:yA,stroke:"var(--bad)","stroke-dasharray":"6 4","stroke-width":2}));
+    svg.appendChild(el("line",{x1:xr,y1:yA,x2:xr,y2:yB,stroke:"var(--bad)","stroke-width":3}));
+    svg.appendChild(el("text",{x:xr-8,y:(yA+yB)/2,"text-anchor":"end","font-size":14,fill:"var(--bad)","font-weight":700},"fall"));
+  }
+  var legend=d.series.map(function(s,i){return (i===0?"Solid bars: ":"Dashed bars: ")+s.n;}).join("   |   ");
+  svg.appendChild(el("text",{x:360,y:24,"text-anchor":"middle","font-size":13,fill:"var(--muted)"},legend));
+  if(cur>0) svg.appendChild(el("text",{x:700,y:290,"text-anchor":"end","font-size":12,fill:"var(--muted)"},cur===2?"ILLUSTRATIVE index values: they show the direction of change only":"Bar for 'almost none' is drawn tiny; the chapter gives no exact figure"));
+  readout();
+}
+function readout(){
+  var t="";
+  if(cur===0){var a=16,b=3,f=a-b,p=f/a*100;t="Fall = "+a+" - "+b+" = "+f+" million. As a share of Rs "+a+" million: "+f+"/"+a+" = "+p.toFixed(1)+"%, about "+Math.round(p)+" per cent.";}
+  else if(cur===1){t="Cotton piece goods grew from almost none (before 1772) to over 30% of the value of India's imports by 1850 and over 50% by the 1870s. The share kept rising decade after decade.";}
+  else{var s=[];if(showCloth)s.push("cloth exports fall from 100 to 30 (illustrative)");if(showRaw)s.push("raw cotton exports rise from 20 to 100 (illustrative)");t=s.length?("Read the lines you switched on: "+s.join("; ")+"."):"Switch on at least one series to read it.";}
+  $("read").textContent=t; $("why").textContent=D[cur].why;
+}
+function opts(){
+  var h=$("opts"); h.innerHTML="";
+  function cb(label,val,fn){var l=document.createElement("label");l.className="optl";var i=document.createElement("input");i.type="checkbox";i.checked=val;i.onchange=function(){fn(i.checked);drawChart();};l.appendChild(i);l.appendChild(document.createTextNode(label));h.appendChild(l);}
+  if(cur===0) cb("Show the fall",gap,function(v){gap=v;});
+  if(cur===2){cb("Cotton cloth exports",showCloth,function(v){showCloth=v;});cb("Raw cotton exports",showRaw,function(v){showRaw=v;});}
+}
+var btns=document.querySelectorAll("button.ds");
+for(var b=0;b<btns.length;b++){(function(bt){bt.onclick=function(){cur=+bt.getAttribute("data-k");for(var j=0;j<btns.length;j++)btns[j].setAttribute("aria-pressed",String(btns[j]===bt));opts();drawChart();};})(btns[b]);}
+opts(); drawChart();
+
+quiz([
+ {
+  "q": "Trade through Surat fell from Rs 16 million to Rs 3 million. About how big was the fall?",
+  "opts": [
+   "About 19 per cent",
+   "About 50 per cent",
+   "About 81 per cent",
+   "About 100 per cent"
+  ],
+  "ans": 2,
+  "why": "The fall is 13 million; 13 divided by 16 is about 81 per cent."
+ },
+ {
+  "q": "Why were Indian weavers said to be 'hit twice' in the early nineteenth century?",
+  "opts": [
+   "They lost export markets and cheaper machine-made cloth took over the home market",
+   "They lost their looms and their land",
+   "Gomasthas paid them too much",
+   "Cotton became too cheap to grow"
+  ],
+  "ans": 0,
+  "why": "Exports of Indian cloth fell while imports of British cotton cloth grew, so the home market was lost too."
+ },
+ {
+  "q": "What did the American Civil War of the 1860s do to Indian weavers?",
+  "opts": [
+   "Raw cotton exports from India rose and prices shot up, so weavers could not afford yarn",
+   "It closed Manchester's mills so weavers prospered",
+   "It ended the gomastha system",
+   "It reopened Surat as a major port"
+  ],
+  "ans": 0,
+  "why": "Britain turned to India for cotton when US supplies stopped; higher raw cotton prices left weavers unable to buy yarn."
+ }
+]);
+</script>
+</body>
+</html>

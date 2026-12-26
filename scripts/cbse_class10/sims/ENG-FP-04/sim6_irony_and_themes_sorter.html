@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort irony, craft and themes</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .tile{font-weight:500;text-align:left}
+  .tile.sel{outline:3px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .tile.done{opacity:.55}
+  .msg{font-size:.88rem;min-height:2.6em;margin:8px 0;padding:8px 10px;border-radius:9px;border:1px solid var(--line)}
+  .msg.ok{background:var(--okbg);border-color:var(--ok)}.msg.no{background:var(--badbg);border-color:var(--bad)}
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort irony, craft and themes</h1>
+  <p class="goal" id="goal">Sort moments from the story into the writer's devices and the chapter's themes, with a reason for every wrong choice.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row"><button id="m0" class="primary">Irony and craft</button><button id="m1">Themes</button></div>
+    <p id="how" style="margin:8px 0"></p>
+    <div class="msg" id="card" style="font-weight:600"></div>
+    <div class="opts" id="cats"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row"><span>Correct: <span class="readout" id="sc">0</span> / <span id="tot">0</span></span><button id="nx" class="primary" style="display:none">Next card</button><button id="rst">Reset</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A wrong choice never just says no: it explains what that device or theme means and why the card differs.</li>
+      <li>Situational irony reverses an expectation; dramatic irony depends on what the reader knows.</li>
+      <li>Humour and symbols do different jobs: one lightens the mood, the other carries an idea.</li>
+      <li>Switch to Themes to match evidence from the story to trust, overconfidence, appearances and crime not paying.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var MODES=[
+ {how:"Decide which device the writer uses in each moment.",
+  cats:[["Situational irony","the result is the opposite of what was expected"],["Dramatic irony","the reader senses more than the character does"],["Humour","a light, comic detail that makes the reader smile"],["Symbol","an object that stands for a larger idea"],["Ironic title","the title suggests one thing and the story shows another"]],
+  cards:[
+  {t:"A professional thief is outwitted by another thief",a:0,w:"a skilled planner is undone by a stranger, the reverse of what we expect"},
+  {t:"The reader may suspect the lady before Horace does",a:1,w:"the reader gets ahead of Horace while he is too worried to notice"},
+  {t:"A burglar with hay fever who calms a dog by calling its name",a:2,w:"a gentle, comic detail that lightens the mood"},
+  {t:"The lock and the safe stand for security and for trust",a:3,w:"ordinary objects carry the idea of security and of whom we trust"},
+  {t:"A title about a question of trust, yet the lesson is that a thief should trust nobody",a:4,w:"the title promises faith between people but the story answers it differently"},
+  {t:"The skill Horace is proud of, opening safes, leads to his arrest",a:0,w:"the thing he is proud of becomes the cause of his downfall"}]},
+ {how:"Decide which theme each piece of evidence supports.",
+  cats:[["Trust and betrayal","believing someone who then breaks that trust"],["Overconfidence","too much belief in one's own plan or ability"],["Appearances and reality","what people seem to be differs from what they are"],["Crime does not pay","wrongdoing leads to loss in the end"]],
+  cards:[
+  {t:"Horace believes the stranger because she looks and sounds like the lady of the house",a:0,w:"he places trust in someone with no reason to be trusted"},
+  {t:"Years of success make Horace sure nothing can go wrong",a:1,w:"his belief in himself blinds him to the unforeseen"},
+  {t:"The respected locksmith is a thief and the elegant lady is a thief too",a:2,w:"neither person is what they seem"},
+  {t:"Horace loses the jewels, the books, his freedom and his good name",a:3,w:"the wrongdoing ends in loss, not gain"}]}
+];
+var mode=0, idx=0, right=0, locked=false;
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+c;}
+function start(m){mode=m;idx=0;right=0;$("m0").className=m===0?"primary":"";$("m1").className=m===1?"primary":"";$("how").textContent=MODES[m].how;$("tot").textContent=MODES[m].cards.length;show();}
+function show(){var M=MODES[mode];$("sc").textContent=right;$("nx").style.display="none";locked=false;say("","");
+ if(idx>=M.cards.length){$("card").textContent="Round finished: "+right+" of "+M.cards.length+" right on the first try. Switch mode or press Reset.";$("cats").innerHTML="";return;}
+ $("card").textContent="Card "+(idx+1)+": "+M.cards[idx].t;var h=$("cats");h.innerHTML="";
+ M.cats.forEach(function(c,k){var b=document.createElement("button");b.className="opt";b.textContent=c[0];b.onclick=function(){pick(k,b);};h.appendChild(b);});}
+function pick(k,b){var M=MODES[mode],c=M.cards[idx];if(locked)return;
+ if(k===c.a){locked=true;b.classList.add("right");right+=b.dataset.tried?0:1;$("sc").textContent=right;say("Yes: "+M.cats[k][0]+". "+c.w.charAt(0).toUpperCase()+c.w.slice(1)+".","ok");$("nx").style.display="";}
+ else{b.classList.add("wrong");b.dataset.tried=1;b.disabled=true;say("Not "+M.cats[k][0]+": that means "+M.cats[k][1]+". This card is different: "+c.w+". Try again.","no");
+  var all=$("cats").children;for(var i=0;i<all.length;i++)all[i].dataset.tried=1;}}
+$("nx").onclick=function(){idx++;show();};
+$("m0").onclick=function(){start(0);};$("m1").onclick=function(){start(1);};$("rst").onclick=function(){start(mode);};
+start(0);
+
+quiz([
+ {
+  "q": "Which is situational irony?",
+  "opts": [
+   "A dog is quiet",
+   "A thief is outwitted by another thief",
+   "Horace sneezes",
+   "The lock is made of iron"
+  ],
+  "ans": 1,
+  "why": "The result is the opposite of what we expect from a careful planner."
+ },
+ {
+  "q": "Why is the title 'A Question of Trust' ironic?",
+  "opts": [
+   "It names the dog",
+   "It has no connection to the story",
+   "It suggests faith between people, but the lesson is that a thief should trust nobody",
+   "It shows Horace is honest"
+  ],
+  "ans": 2,
+  "why": "The expected meaning and the actual lesson do not match."
+ },
+ {
+  "q": "Which theme does 'years of success make him sure nothing can go wrong' support?",
+  "opts": [
+   "Humour",
+   "Symbol",
+   "The ironic title",
+   "Overconfidence"
+  ],
+  "ans": 3,
+  "why": "Too much belief in his own plan is what blinds Horace to the unexpected."
+ }
+]);
+</script>
+</body>
+</html>

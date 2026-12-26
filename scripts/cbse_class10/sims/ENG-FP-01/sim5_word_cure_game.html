@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocabulary cure: fix the diary</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Vocabulary cure: fix the diary</h1>
+  <p class="goal" id="goal">Win the game by putting each new word in the sentence where it fits, then spot the humour devices.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="tag">Round 1: click a sentence to choose it, then click a word. Every wrong word is explained.</p>
+    <div id="sents" aria-label="Sentences with blanks"></div>
+    <div id="bank" class="box" aria-label="Word bank"></div>
+    <p class="msg" id="m" aria-live="polite">Choose a sentence to begin.</p>
+    <p>Tricki's fitness: <svg id="bar" width="220" height="14" viewBox="0 0 220 14" role="img" aria-label="Progress bar"></svg> <span class="readout" id="sc">0 of 8</span> <button id="rst">Reset</button></p>
+    <div id="r2" style="display:none"><h2>Round 2: name the humour device</h2><div id="dv"></div></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Wrong words are not just rejected: the game tells you what that word means and why it does not fit.</li><li>Words such as pamper and indulge are close in meaning, so read the whole sentence for the clue.</li><li>Round 2 shows how the narrator's calm tone, comic exaggeration and big-small contrasts create the humour.</li><li>Using a word correctly means checking its meaning against the situation, not guessing by sound.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var W={
+ pamper:"to treat with too much kindness and luxury",
+ indulge:"to allow someone to have whatever they want",
+ lethargic:"lacking energy and interest",
+ wheeze:"to breathe with a whistling sound when out of breath",
+ obese:"very fat in a way that harms health",
+ regimen:"a fixed plan of diet and exercise",
+ convalescence:"the period of recovery after an illness",
+ tact:"skill in dealing with people's feelings without hurting them",
+ gratitude:"a feeling of thankfulness",
+ credit:"praise or recognition for something done"
+};
+var S=[
+ {s:"Mrs Pumphrey likes to ___ Tricki with rich treats and soft cushions.",a:"pamper",f:"too much kindness and luxury"},
+ {s:"Tricki was so ___ that he showed little interest in anything, even food.",a:"lethargic",f:"lack of energy and interest"},
+ {s:"After a short walk he would ___ and gasp for breath.",a:"wheeze",f:"whistling, out-of-breath breathing"},
+ {s:"His weight had become so high that the vet called him ___.",a:"obese",f:"fat to the point of harm"},
+ {s:"Herriot put him on a strict ___ of plain food and daily exercise.",a:"regimen",f:"a fixed plan of diet and exercise"},
+ {s:"The vet handled her feelings with ___, so she was not hurt by what he said.",a:"tact",f:"care for another person's feelings"},
+ {s:"She felt deep ___ towards the man who had given her dog back his health.",a:"gratitude",f:"thankfulness"},
+ {s:"Herriot got all the ___ for a cure that was only diet and exercise.",a:"credit",f:"praise for something done"}
+];
+var bankW=["gratitude","regimen","pamper","credit","obese","tact","lethargic","wheeze","indulge","convalescence"];
+var cur=-1, filled={}, n=0;
+function paint(){
+  var host=$("sents"); host.innerHTML="";
+  S.forEach(function(x,i){ var b=document.createElement("button"); b.className="chip"+(filled[i]?" done":"")+(cur===i?" sel":"");
+    b.textContent=(i+1)+". "+(filled[i]?x.s.replace("___",x.a.toUpperCase()):x.s); b.setAttribute("aria-label","Sentence "+(i+1)+(filled[i]?" completed":" with a blank"));
+    b.onclick=function(){ if(filled[i]) return; cur=i; $("m").className="msg"; $("m").textContent="Which word fits sentence "+(i+1)+"?"; paint(); }; host.appendChild(b);});
+  var bk=$("bank"); bk.innerHTML="";
+  bankW.forEach(function(w){ var used=S.some(function(x,i){return filled[i]&&x.a===w}); var b=document.createElement("button"); b.className="chip"; b.textContent=w; b.disabled=used; b.onclick=function(){pickW(w)}; bk.appendChild(b);});
+  var bar=$("bar"); bar.innerHTML='<rect x="0" y="0" width="220" height="14" rx="6" fill="none" stroke="#8a97a6"/><rect x="0" y="0" width="'+(n*220/8)+'" height="14" rx="6" fill="#16803c"/>';
+  $("sc").textContent=n+" of 8";
+}
+function pickW(w){
+  var m=$("m"); if(cur<0){m.className="msg no"; m.textContent="Choose a sentence first."; return;}
+  var x=S[cur];
+  if(w===x.a){ filled[cur]=true; n++; m.className="msg ok"; m.textContent="Yes. "+x.a+" means "+W[x.a]+", which is what the sentence needs."; cur=-1;
+    if(n===8){ m.textContent+=" All eight done: Tricki is fit! Now try round 2."; $("r2").style.display="block"; round2(); } }
+  else { m.className="msg no"; m.textContent="Not \u201c"+w+"\u201d: it means "+W[w]+". This sentence is about "+x.f+", so look for a word with that meaning."; }
+  paint();
+}
+var D=[
+ {t:"The narrator describes a hugely fat, wheezing dog in calm, matter-of-fact terms.",a:"Understatement",o:["Understatement","Exaggeration","Comic contrast"],w:"The calm tone makes the ridiculous condition funnier; understatement plays things down."},
+ {t:"Mrs Pumphrey's fussing, gifts and panic at his slightest weakness are over-the-top.",a:"Exaggeration",o:["Understatement","Exaggeration","Comic contrast"],w:"Her behaviour is shown in a comic, over-the-top way, which is exaggeration."},
+ {t:"A grand, rich house and a tiny, greedy dog; a dramatic phrase for an ordinary cure.",a:"Comic contrast",o:["Understatement","Exaggeration","Comic contrast"],w:"Opposites placed side by side (big and small, grand and ordinary) create comic contrast."}
+];
+function round2(){
+  var h=$("dv"); h.innerHTML="";
+  D.forEach(function(d){ var p=document.createElement("p"); p.textContent=d.t; h.appendChild(p); var row=document.createElement("div"); row.className="row"; var f=document.createElement("p"); f.className="msg"; f.setAttribute("aria-live","polite");
+    d.o.forEach(function(o){ var b=document.createElement("button"); b.textContent=o; b.onclick=function(){ if(o===d.a){f.className="msg ok"; f.textContent="Correct. "+d.w;} else {f.className="msg no"; f.textContent="Not "+o.toLowerCase()+". The right answer is "+d.a.toLowerCase()+": "+d.w;} }; row.appendChild(b);});
+    h.appendChild(row); h.appendChild(f); });
+}
+$("rst").onclick=function(){cur=-1;filled={};n=0;$("r2").style.display="none";$("m").className="msg";$("m").textContent="Choose a sentence to begin.";paint();};
+paint();
+
+quiz([{"q": "Which word best completes: 'Tricki's owner tends to ___ him with sweets and cushions.'", "opts": ["pamper", "wheeze", "tact", "regimen"], "ans": 0, "why": "Pamper means to treat with too much kindness and luxury."}, {"q": "A narrator describes a ridiculous situation in a calm, matter-of-fact tone. This is...", "opts": ["exaggeration", "understatement", "a simile", "a rhyme"], "ans": 1, "why": "Playing things down while the situation is absurd is understatement."}, {"q": "'Convalescence' is best defined as...", "opts": ["a fixed plan of diet", "praise for a deed", "the period of recovery after illness", "a feeling of thankfulness"], "ans": 2, "why": "Tricki's convalescence is his time of recovery at the vet's."}]);
+</script>
+</body>
+</html>

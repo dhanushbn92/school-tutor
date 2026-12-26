@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the case for democracy</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .slot{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}
+  .slot button{display:block;width:100%;text-align:left;height:auto;margin-top:6px;font-weight:500}
+  .ans{background:var(--okbg);border:1px solid var(--ok);border-radius:10px;padding:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Build the case for democracy</h1>
+<p class="goal" id="goal">Assemble a balanced four-part answer on why democracy is preferred despite complaints, choosing the sound sentence for each part.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p><b>Question:</b> People complain a lot about democracy. Why is it still preferred?</p>
+<div id="slots"></div>
+<div class="ans" id="ans" aria-live="polite">Your answer will appear here, part by part.</div>
+<div class="row" style="margin-top:8px"><button id="rs">Start again</button><span class="readout" id="sc"></span></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>The four parts follow the chapter: reasons for preferring democracy, dignity of citizens, what complaints really mean, and why the work is never finished.</li>
+<li>Each wrong sentence overclaims, ignores the evidence or misreads complaints; the explanation says which.</li>
+<li>A good answer is balanced, not a one-line yes or no.</li>
+<li>Complaints in a democracy are a sign that expectations are rising and that citizens think they have the right to ask for more.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var S=[
+{h:"Part 1. Reasons democracy is preferred",o:[
+ ["It promotes equality among citizens, enhances the dignity of the individual, improves decision making through consultation, resolves conflicts peacefully and lets mistakes be corrected.",1,"These are the reasons given in the chapter."],
+ ["It always produces the fastest economic growth and ends poverty.",0,"Overclaim: dictatorships grew slightly faster on average, and democracy does not guarantee less poverty."],
+ ["It is perfect, so nobody should criticise it.",0,"No government is perfect; democracy is compared with real alternatives."]]},
+{h:"Part 2. Dignity and freedom",o:[
+ ["It treats all individuals as equal, so groups such as women and those facing caste discrimination could demand respect, though the struggle for equal treatment continues.",1,"Democratic language of equality gave weaker sections a powerful way to make claims, but changes are partial and slow."],
+ ["It has already removed all discrimination.",0,"Overclaim: many women still face discrimination and violence."],
+ ["It keeps people as subjects of the ruler.",0,"Democracy changed people from subjects into citizens with rights who can question authority."]]},
+{h:"Part 3. The complaints",o:[
+ ["Complaints are a sign that expectations are rising; in a non-democratic regime people might not even dare to complain.",1,"People in a democracy expect more and protest when government falls short."],
+ ["Complaints prove democracy has failed.",0,"Complaints show people take democracy seriously and feel they may ask for more."],
+ ["Complaints should be banned to protect stability.",0,"Banning complaints would remove the means of correcting mistakes."]]},
+{h:"Part 4. Conclusion",o:[
+ ["Democracy is not a finished system; it must be kept alive by citizens who demand transparency, better services and the rights of the weak.",1,"The chapter calls democracy an effort that citizens must keep alive."],
+ ["Democracy works on its own, so citizens need do nothing.",0,"Democracy needs active citizens."],
+ ["Democracy should be dropped for faster rule.",0,"Speed is not the whole story: democracy offers equality, dignity and a method to correct mistakes."]]}];
+var pick,msgs;
+function draw(){
+  var h=$("slots"); h.innerHTML="";
+  S.forEach(function(s,i){ var d=document.createElement("div"); d.className="slot"; var t=document.createElement("b"); t.textContent=s.h; d.appendChild(t);
+    if(pick[i]===undefined || pick[i]<0){
+      s.o.forEach(function(o,k){var b=document.createElement("button"); b.textContent=o[0]; b.disabled=(i>0&&!(pick[i-1]>=0&&S[i-1].o[pick[i-1]][1]===1)); b.onclick=function(){pick[i]=k; if(o[1]===1){msgs[i]="Yes. "+o[2];} else {msgs[i]="Not quite. "+o[2]; pick[i]=-1;} draw();}; d.appendChild(b);});
+    }
+    var f=document.createElement("div"); f.className="fb "+(msgs[i]&&msgs[i].indexOf("Yes")===0?"ok":"no"); f.textContent=msgs[i]||""; d.appendChild(f); h.appendChild(d);});
+  var ok=0, txt=[]; S.forEach(function(s,i){ if(pick[i]>=0 && s.o[pick[i]][1]===1){ok++; txt.push(s.o[pick[i]][0]);}});
+  $("ans").textContent=txt.length?txt.join(" "):"Your answer will appear here, part by part.";
+  $("sc").textContent=ok+" of 4 parts built";
+}
+function reset(){pick=[];msgs=[];draw();}
+$("rs").onclick=reset; reset();
+
+quiz([
+ {
+  "q": "Why are complaints about democracy often a good sign?",
+  "opts": [
+   "They show expectations are rising and people feel they can ask for more",
+   "They prove democracy is failing",
+   "They mean elections are unnecessary",
+   "They show citizens are unimportant"
+  ],
+  "ans": 0,
+  "why": "In a non-democratic regime people might not even dare to complain."
+ },
+ {
+  "q": "Which is one of the reasons the chapter gives for preferring democracy?",
+  "opts": [
+   "It allows room to correct mistakes",
+   "It always grows the economy fastest",
+   "It ends all inequality",
+   "It avoids all discussion"
+  ],
+  "ans": 0,
+  "why": "Rulers can be questioned and removed, so mistakes can be corrected."
+ },
+ {
+  "q": "How did democracy change the idea of the ruled?",
+  "opts": [
+   "From subjects to citizens with rights who can question authority",
+   "From citizens to subjects",
+   "From voters to rulers",
+   "It made no change"
+  ],
+  "ans": 0,
+  "why": "The chapter says democracy turned subjects into citizens who can ask questions of authority."
+ }
+]);
+</script>
+</body>
+</html>

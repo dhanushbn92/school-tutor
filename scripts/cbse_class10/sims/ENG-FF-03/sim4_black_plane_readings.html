@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the evidence three ways</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--line);font-size:.8rem}
+  .item{display:block;width:100%;text-align:left;margin:4px 0;font-weight:500}
+  .item.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.3em}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .tag{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Sort the evidence three ways</h1>
+<p class="goal" id="goal">Sort clues from 'The Black Aeroplane' into the readings they support and learn which claims the story never makes.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Tap a clue, then tap the reading it best supports. Some clues fit every reading, and one claim is not made by the story at all.</p>
+<div class="grid"><div><strong>Clues</strong><div id="pool"></div></div>
+<div><strong>Readings</strong><div id="cats"></div><div class="msg" id="msg" aria-live="polite"></div>
+<p class="pill" id="sc">Sorted 0 of 8</p> <button id="rst">Reset</button></div></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>A clue that fits all three readings does not choose between them.</li><li>Two claims are marked 'Not claimed by the story' because the author never decides.</li><li>Each wrong tap explains why the reading is not the best home for that clue.</li><li>The mystery stays open - that is the author's craft.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var CATS=["A real plane the radar missed","An illusion of a tired mind","A supernatural guide","Fits all three readings","Not claimed by the story"];
+var IT=[
+{t:"The radar showed only his Dakota; a distant or oddly placed real plane could fail to be recorded.",c:0,w:"A real aircraft that was too far away or badly placed could be missed by radar."},
+{t:"The narrator was tired and alone in danger, and his own instinct may have made an image to give him hope and direction.",c:1,w:"The idea of a tired mind creating a hopeful image is exactly the illusion reading."},
+{t:"It appeared just when he was in real danger and left once he was safe, like a guardian.",c:2,w:"A guardian that appears in real danger is the supernatural reading."},
+{t:"The control tower said no other aeroplane was in the sky.",c:3,w:"This remark is a fact in the story, but all three readings can explain it (missed by radar, illusion, or supernatural)."},
+{t:"It led him step by step out of the storm to the lights of the airfield.",c:3,w:"All three readings can explain a guide that leads him to safety, so this does not choose between them."},
+{t:"His compass and radio had failed, so he had to rely on something beyond his instruments.",c:3,w:"The failure of machines is the situation behind every reading and settles none of them."},
+{t:"The author states clearly that the black plane was a ghost.",c:4,w:"The author deliberately leaves it unexplained; saying it was definitely a ghost is a common mistake."},
+{t:"The author proves the plane was an ordinary one that radar simply missed.",c:4,w:"The story does not prove this either; it leaves the reader with uncertainty."}];
+var sel=-1,placed={},count=0;
+function draw(){
+ var p=$("pool");p.textContent="";
+ IT.forEach(function(it,i){var b=document.createElement("button");b.className="item"+(sel===i?" sel":"")+(placed[i]!==undefined?" ok":"");b.textContent=it.t+(placed[i]!==undefined?" -> "+CATS[it.c]:"");b.disabled=placed[i]!==undefined;b.onclick=function(){sel=i;draw();};p.appendChild(b);});
+ var c=$("cats");c.textContent="";
+ CATS.forEach(function(n,k){var b=document.createElement("button");b.className="item";b.textContent=n;b.onclick=function(){drop(k);};c.appendChild(b);});
+ $("sc").textContent="Sorted "+count+" of "+IT.length;
+}
+function drop(k){
+ if(sel<0){$("msg").textContent="Tap a clue first.";return;}
+ var it=IT[sel];
+ if(k===it.c){placed[sel]=k;count++;$("msg").textContent="Yes - "+it.w;sel=-1;}
+ else{
+  var why;
+  if(k===4)why="Careful: this clue is something the story does tell us, so it is a fair piece of evidence. ";
+  else if(k===3)why="This clue points more to one reading, so it does not fit all three equally. ";
+  else if(it.c===4)why="The story makes no such claim, so it does not support the reading '"+CATS[k]+"'. ";
+  else if(it.c===3)why="This clue does not favour '"+CATS[k]+"' over the others; it fits all three. ";
+  else why="This clue does not specially support '"+CATS[k]+"'. ";
+  $("msg").textContent="Not "+CATS[k]+". "+why+"Hint: "+it.w;}
+ draw();
+}
+$("rst").onclick=function(){sel=-1;placed={};count=0;$("msg").textContent="";draw();};
+draw();
+quiz([{"q": "Which statement about the black aeroplane is a fair one?", "opts": ["It was definitely a ghost", "It was definitely a real plane", "The author leaves it unexplained, so any reading needs support from the story", "It was only a radar fault"], "ans": 2, "why": "The author deliberately gives no answer; that is why the story lingers."}, {"q": "The controller says radar showed no other aeroplane. Which reading does this clearly rule in?", "opts": ["Only the supernatural reading", "Only the illusion reading", "None on its own; all three can explain it", "It proves a real plane"], "ans": 2, "why": "A real plane could have been missed, a tired mind could imagine it, or it could be supernatural."}, {"q": "Which evidence best fits the 'illusion of a tired mind' reading?", "opts": ["The Dakota is an old plane", "The narrator was tired and alone with his instruments failing, so instinct may have created a guide", "The airfield had lights", "The storm lessened"], "ans": 1, "why": "Stress, tiredness and the need for direction are the conditions for a mind-made image."}]);
+</script>
+</body>
+</html>

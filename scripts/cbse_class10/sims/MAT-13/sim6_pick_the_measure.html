@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the right average</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .ch button{margin:0 8px 8px 0} .story{font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Pick the right average</h1>
+  <p class="goal" id="goal">Advise in four situations: choose mean, median or mode, see all three computed from the grouped data, then find a missing frequency from a given mean.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span class="tag" id="sc"></span></div>
+    <p class="story" id="story"></p>
+    <div class="tw"><table id="tb"></table></div>
+    <div class="ch" id="ch" role="group" aria-label="Choose a measure"></div>
+    <div class="box" id="out" aria-live="polite">Make your choice to see the consequence.</div>
+    <div class="row" style="margin-top:10px"><button id="prev">Previous situation</button><button id="next" class="primary">Next situation</button></div>
+    <div id="miss" style="display:none">
+      <p class="note">Missing frequency (illustrative): classes 0-10, 10-20, 20-30, 30-40, 40-50 with frequencies 5, 8, f, 6, 4. The mean has to be 24.</p>
+      <label for="mf">Try f = <span class="readout" id="mfv"></span></label>
+      <input id="mf" type="range" min="0" max="40" step="1" value="10" aria-label="Missing frequency f">
+      <div class="box" id="mres" aria-live="polite"></div>
+      <button id="solve">Show the equation and solve</button>
+      <div class="box" id="msol" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In the skewed income data the mean is pulled up by the few high earners, so the median is a fairer "typical" value.</li>
+      <li>For the shoe-size question neither mean nor median answers "which size sells most": only the mode does.</li>
+      <li>In the symmetric marks data all three measures nearly coincide, so the mean (which uses every observation) is the natural choice.</li>
+      <li>In the missing-frequency slider the mean equals 24 for exactly one value of f; the equation (535 + 25f)/(23 + f) = 24 finds it without guessing.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+var SC=[
+ {t:"Household income (Rs thousand per month), 100 homes",story:"A town council wants one number to describe a typical household income in this skewed data (a few very high incomes).",h:20,cls:[[0,20,40],[20,40,34],[40,60,12],[60,80,8],[80,100,6]],best:1,
+  why:["The mean uses every value, so the few high incomes drag it up; many homes earn less than it.","Right: the median depends on the middle of the data, so extreme values do not drag it. It describes a typical household best here.","The mode only tells the most common class, not the middle of the incomes."]},
+ {t:"Foot length (cm) of 90 children",story:"A shoe shop wants to know which size to stock most of.",h:1,cls:[[21,22,6],[22,23,18],[23,24,34],[24,25,24],[25,26,8]],best:2,
+  why:["The mean may fall between sizes nobody wears, and it does not say which size is most common.","The median is the middle size, but stock should follow what sells most.","Right: the mode (most common size) is the answer to a 'most popular' question."]},
+ {t:"Test marks out of 100, 60 students",story:"A teacher wants to compare this class with another using one number that uses every mark; the marks are roughly symmetric.",h:20,cls:[[0,20,3],[20,40,12],[40,60,30],[60,80,12],[80,100,3]],best:0,
+  why:["Right: for symmetric data with no extreme values the mean uses all the observations and is used in further calculation.","The median is also close here, but it ignores the actual size of the other values.","The mode only locates the most common class."]}];
+var i=0, picked=-1;
+function stats(s){
+  var n=0,sfx=0,cf=0,r=[]; s.cls.forEach(function(c){n+=c[2];sfx+=c[2]*(c[0]+c[1])/2;});
+  var half=n/2, k=0, acc=0; s.cls.forEach(function(c,j){r.push({lo:c[0],hi:c[1],f:c[2],cfb:acc});acc+=c[2];});
+  while(k<r.length-1&&r[k].cfb+r[k].f<half)k++;
+  var med=r[k].lo+(half-r[k].cfb)/r[k].f*s.h;
+  var m=0; r.forEach(function(c,j){if(c.f>r[m].f)m=j;});
+  var f1=r[m].f,f0=m>0?r[m-1].f:0,f2=m<r.length-1?r[m+1].f:0, den=2*f1-f0-f2;
+  var mode=den>0?r[m].lo+(f1-f0)/den*s.h:(r[m].lo+r[m].hi)/2;
+  return {n:n,mean:sfx/n,med:med,mode:mode,r:r};
+}
+function below(st,v){ var c=0; st.r.forEach(function(r){ if(v>=r.hi)c+=r.f; else if(v>r.lo)c+=r.f*(v-r.lo)/(r.hi-r.lo); }); return 100*c/st.n; }
+function render(){
+  var miss=(i===3); $("miss").style.display=miss?"":"none";
+  $("sc").textContent="Situation "+(i+1)+" of 4"; $("prev").disabled=(i===0); $("next").disabled=(i===3);
+  if(miss){$("story").textContent="A quality officer says the mean of this distribution must be 24. Find the missing frequency f.";$("tb").innerHTML="";$("ch").innerHTML="";$("out").style.display="none";mres();return;}
+  $("out").style.display="";
+  var s=SC[i]; $("story").textContent=s.t+". "+s.story; picked=-1;
+  var h='<thead><tr><th>Class</th>'+s.cls.map(function(c){return '<th>'+c[0]+'-'+c[1]+'</th>';}).join('')+'</tr></thead><tbody><tr><th>f</th>'+s.cls.map(function(c){return '<td>'+c[2]+'</td>';}).join('')+'</tr></tbody>';
+  $("tb").innerHTML=h;
+  var ch=$("ch"); ch.innerHTML="";
+  ["Mean","Median","Mode"].forEach(function(nm,k){var b=document.createElement("button");b.textContent="Report the "+nm.toLowerCase();b.onclick=function(){pick(k);};ch.appendChild(b);});
+  $("out").textContent="Make your choice to see the consequence.";
+}
+function pick(k){
+  var s=SC[i], st=stats(s), vals=[st.mean,st.med,st.mode], names=["mean","median","mode"];
+  var out=(k===s.best?'<span class="ok">Good choice.</span> ':'<span class="no">Not the best choice.</span> ')+s.why[k]+'<br><br>Computed from the table: mean = <b>'+st.mean.toFixed(2)+'</b>, median = <b>'+st.med.toFixed(2)+'</b>, mode = <b>'+st.mode.toFixed(2)+'</b>.';
+  out+='<br>Your '+names[k]+' ('+vals[k].toFixed(2)+') has about '+Math.round(below(st,vals[k]))+'% of the observations below it.';
+  out+='<br>Empirical check: 3 x median = '+(3*st.med).toFixed(2)+' and mode + 2 x mean = '+(st.mode+2*st.mean).toFixed(2)+' (close only for moderately skewed data).';
+  $("out").innerHTML=out;
+}
+function mres(){
+  var f=+$("mf").value; $("mfv").textContent=f;
+  var n=23+f, sfx=535+25*f, mean=sfx/n;
+  $("mres").innerHTML='Total n = 23 + '+f+' = '+n+'; sum f x = 535 + 25 x '+f+' = '+sfx+'; mean = '+sfx+' / '+n+' = <b>'+mean.toFixed(3)+'</b> '+(Math.abs(mean-24)<1e-9?'<span class="ok">= 24. This is the required f.</span>':(mean<24?'(too low: f is too small)':'(too high: f is too big)'));
+}
+$("mf").addEventListener("input",mres);
+$("solve").onclick=function(){var b=$("msol");b.style.display="";b.innerHTML="Class marks 5, 15, 25, 35, 45.<br>sum f x = 25 + 120 + 25f + 210 + 180 = 535 + 25f; n = 23 + f.<br>(535 + 25f) / (23 + f) = 24 &rarr; 535 + 25f = 552 + 24f &rarr; <b>f = 17</b>.<br>Check: n = 40, sum f x = 535 + 425 = 960, 960 / 40 = 24.";};
+$("prev").onclick=function(){if(i>0){i--;render();}};
+$("next").onclick=function(){if(i<3){i++;render();}};
+render();
+quiz([
+ {q:"A few very large incomes are added to a town's data. Which measure changes most?",opts:["Median","Mode","Mean","None of them"],ans:2,why:"The mean uses every value, so extreme values pull it; the median and mode depend only on the middle and the most common class."},
+ {q:"A shop wants the most common shirt size to stock. Use:",opts:["Mean","Median","Mode","Range"],ans:2,why:"'Most common' is exactly what the mode measures."},
+ {q:"Mean of 5, 8, f, 6, 4 frequencies over class marks 5, 15, 25, 35, 45 must be 24. Then f is:",opts:["15","17","19","23"],ans:1,why:"(535 + 25f)/(23 + f) = 24 gives 535 + 25f = 552 + 24f, so f = 17."}
+]);
+
+</script>
+</body>
+</html>

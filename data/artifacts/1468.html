@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>कथा की घटनाएँ क्रम में लगाइए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .chip.sel{outline:3px solid var(--accent);background:var(--card)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  .msg{font-size:.9rem;margin:8px 0;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .badge{display:inline-block;min-width:1.6em;text-align:center;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:.8rem;font-weight:700;padding:0 6px;margin-right:6px}
+  .bucket{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .bucket h3{font-size:.9rem;margin:0 0 4px}
+  .bucket p{font-size:.82rem;margin:4px 0;padding:6px;background:var(--okbg);border-radius:8px}
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .tile{min-width:48px;font-size:1.05rem}
+  .slot{display:inline-block;min-width:48px;min-height:44px;border-bottom:3px solid var(--accent);text-align:center;font-size:1.2rem;padding:6px 8px;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">कथा की घटनाएँ क्रम में लगाइए</h1>
+  <p class="goal" id="goal">नौ घटनाओं को ▲ ▼ बटनों से सही क्रम में सजाइए और हर घटना का कारण-परिणाम समझिए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="goal">हर घटना के आगे ▲ (ऊपर) और ▼ (नीचे) बटन हैं। क्रम बन जाए तो ‘जाँचें’ दबाइए।</p>
+    <ol id="list" style="padding-left:0;list-style:none;margin:0"></ol>
+    <div class="row"><button id="check" class="primary" type="button">जाँचें</button><button id="reset" type="button">फिर से शुरू करें</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div id="why"></div>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>जाँचने पर सही जगह की घटना हरी हो जाती है और ✓ दिखता है, गलत जगह की घटना पर ✗ आता है।</li>
+      <li>पूरा क्रम सही होने पर हर घटना के नीचे उसका कारण लिखा आता है कि वह अपने पहले की घटना से क्यों जुड़ी है।</li>
+      <li>चश्मे का बदलना तभी समझ आता है जब पानवाले का खुलासा और कैप्टन का परिचय पता हो।</li>
+      <li>सरकंडे का चश्मा कैप्टन की मृत्यु के बाद आता है, उससे पहले नहीं।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>स्वयं जाँचिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही हैं।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var EV=[
+ {t:"मास्टर मोतीलाल ने संगमरमर की मूर्ति बनाई और नगरपालिका ने उसे चौराहे पर लगवाया, पर मूर्ति पर चश्मा नहीं था।",c:"शुरुआत : पैसे की कमी में कस्बे के ही चित्रकला-शिक्षक को काम मिला और चश्मा बनाना छूट गया।"},
+ {t:"हालदार साहब ने पहली बार मूर्ति पर असली चश्मे का फ्रेम चढ़ा देखा।",c:"मूर्ति पर चश्मा बना नहीं था, फिर भी फ्रेम मिला, इसलिए उनकी जिज्ञासा जगी।"},
+ {t:"अगली यात्राओं में हर पखवाड़े फ्रेम बदला हुआ मिला।",c:"बदलाव बार-बार दिखा, इसलिए उन्होंने इसका कारण जानना चाहा।"},
+ {t:"पानवाले ने हँसकर बताया कि यह कैप्टन चश्मेवाले का काम है।",c:"कारण पूछने पर रहस्य खुला कि कैप्टन अपने बिकाऊ फ्रेम मूर्ति पर चढ़ाता है।"},
+ {t:"हालदार साहब कैप्टन से मिले : बूढ़ा, लँगड़ा, गांधी टोपी वाला, और फ़ौज से उसका कोई संबंध नहीं।",c:"कारण जानने के बाद वे उस आदमी को देखना चाहते थे जो यह करता था।"},
+ {t:"लगभग दो वर्ष तक यही सिलसिला चलता रहा; वे हर बार पहले चश्मा देखते।",c:"कैप्टन की श्रद्धा और हालदार की रुचि दोनों बने रहे।"},
+ {t:"एक दिन मूर्ति पर कोई चश्मा नहीं था और पान की दुकान बंद थी।",c:"यह सिलसिला टूटा, इसलिए कुछ गड़बड़ होने का संकेत मिला।"},
+ {t:"पानवाले ने उदास होकर बताया कि कैप्टन मर गया।",c:"बंद दुकान और खाली मूर्ति का कारण यही था; हालदार का मन भारी हुआ।"},
+ {t:"लगभग पंद्रह दिन बाद मूर्ति की आँखों पर बच्चे का बनाया सरकंडे का चश्मा दिखा और हालदार की आँखें भर आईं।",c:"निराशा के बाद आशा : कैप्टन की परंपरा बच्चों ने आगे बढ़ाई।"}
+];
+var START=[3,8,1,6,0,5,2,7,4];
+var ord=START.slice(), checked=false;
+function render(){
+  var ul=$("list"); ul.innerHTML="";
+  ord.forEach(function(e,p){
+    var li=document.createElement("li"); li.className="chip"; li.style.display="flex"; li.style.gap="8px"; li.style.alignItems="center";
+    var b1=document.createElement("button"),b2=document.createElement("button");
+    b1.type=b2.type="button"; b1.textContent="▲"; b2.textContent="▼"; b1.setAttribute("aria-label","स्थान "+(p+1)+" की घटना को ऊपर ले जाएँ"); b2.setAttribute("aria-label","स्थान "+(p+1)+" की घटना को नीचे ले जाएँ");
+    b1.disabled=(p===0); b2.disabled=(p===ord.length-1);
+    b1.onclick=function(){sw(p,p-1)}; b2.onclick=function(){sw(p,p+1)};
+    var s=document.createElement("span"); s.style.flex="1"; s.textContent=(p+1)+". "+EV[e].t;
+    if(checked){ var ok=(e===p); li.className="chip "+(ok?"done":"bad"); s.textContent=(ok?"✓ ":"✗ ")+s.textContent; }
+    li.appendChild(s); li.appendChild(b1); li.appendChild(b2); ul.appendChild(li);
+  });
+}
+function sw(a,b){var t=ord[a];ord[a]=ord[b];ord[b]=t;checked=false;$("msg").textContent="";$("why").innerHTML="";render();}
+$("check").onclick=function(){
+  checked=true; var n=0; ord.forEach(function(e,p){if(e===p)n++;});
+  var m=$("msg"); m.className="msg "+(n===9?"ok":"no");
+  m.textContent=n===9?"बिल्कुल सही क्रम! कथा कारण-परिणाम की कड़ी है।":"अभी "+n+" घटनाएँ सही जगह पर हैं। ✗ वाली घटनाओं को सोचकर खिसकाइए।";
+  render();
+  var w=$("why"); w.innerHTML="";
+  if(n===9){ var h=document.createElement("h3"); h.textContent="हर घटना का कारण"; w.appendChild(h);
+    EV.forEach(function(e,i){var p=document.createElement("p"); p.textContent=(i+1)+". "+e.c; w.appendChild(p);}); }
+};
+$("reset").onclick=function(){ord=START.slice();checked=false;$("msg").textContent="";$("why").innerHTML="";render();};
+render();
+
+quiz([
+ {q:"हालदार साहब ने चश्मे के बदलने का कारण कैसे जाना?",opts:["नगरपालिका के दफ़्तर से","पानवाले से पूछकर","मूर्तिकार से मिलकर","अख़बार पढ़कर"],ans:1,why:"बार-बार बदलाव देखकर उन्होंने पानवाले से पूछा और रहस्य खुला।"},
+ {q:"बंद पान की दुकान और खाली मूर्ति के बाद पानवाले ने क्या बताया?",opts:["कैप्टन कस्बा छोड़ गया","कैप्टन मर गया","मूर्ति हटा दी गई","चश्मा बिक गया"],ans:1,why:"यही कारण था कि मूर्ति पर चश्मा नहीं था; इससे हालदार निराश हुए।"},
+ {q:"सरकंडे के चश्मे वाला दृश्य कथा में कहाँ आता है?",opts:["सबसे शुरू में","कैप्टन के मिलने के तुरंत बाद","कैप्टन की मृत्यु की खबर के बाद, अंत में","मूर्ति लगने से पहले"],ans:2,why:"निराशा के बाद अंत में बच्चों की पहल आशा बनकर आती है।"}
+]);
+</script>
+</body>
+</html>

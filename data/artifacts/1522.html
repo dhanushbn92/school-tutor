@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the Sermon's Craft</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:3px;background:var(--card);cursor:pointer;font-size:.85rem;min-height:40px}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .note{font-size:.8rem;color:var(--muted)}
+  svg text{font-family:inherit}
+  .gsel{cursor:pointer}
+  .gsel:focus-visible{outline:3px solid var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the Sermon's Craft</h1>
+  <p class="goal" id="goal">Sort features of the sermon into simile, metaphor, symbol, parable form and parallel pattern.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Click a feature of the sermon, then click the technique it is. Wrong choices are explained.</p>
+    <div id="pool" class="row" aria-label="Features to sort"></div>
+    <p class="msg" id="msg4" aria-live="polite">Pick a feature to start.</p>
+    <div id="bins" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px"></div>
+    <div class="row" style="margin-top:8px"><span class="readout" id="sc4">Placed: 0 / 6 &middot; Slips: 0</span><button id="rst4">Reset</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A wrong choice gives the meaning of the technique you picked and the reason the feature is something else.</li>
+      <li>Both 'ripe fruit' and 'clay pots' are similes; the arrow is a metaphor.</li>
+      <li>The mustard seed works as a symbol, not just a seed.</li>
+      <li>Story, image and pattern together carry one lesson: loss, search, discovery, acceptance.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var CATS={
+ sim:{n:"Simile",d:"a comparison that uses 'like' or 'as'"},
+ met:{n:"Metaphor",d:"a direct image with no 'like' or 'as': one thing is called another"},
+ sym:{n:"Symbol",d:"a common object that stands for a bigger idea"},
+ par:{n:"Parable form",d:"a short story that carries a lesson"},
+ pal:{n:"Parallel pattern",d:"repeated sentence structure that gives a calm, chant-like balance"}
+};
+var ITEMS=[
+ {t:"Every mortal is like ripe fruit, in danger of falling from birth.",c:"sim",w:"The word 'like' compares a person to fruit."},
+ {t:"Human lives are like clay pots that all end by being broken.",c:"sim",w:"It compares lives to pots using 'like'."},
+ {t:"Sorrow is a barb lodged in the heart, to be drawn out.",c:"met",w:"Grief is called an arrow directly, with no 'like' or 'as'."},
+ {t:"A handful of common mustard seed, asked from every house.",c:"sym",w:"An everyday seed stands for the reach of death into every home."},
+ {t:"The tale of Kisa Gotami's search, followed by the Buddha's lesson.",c:"par",w:"A short story whose point is a lesson about life and death."},
+ {t:"The 'as ... so ...' pattern that recurs through the Buddha's words.",c:"pal",w:"The same sentence frame is repeated, giving balance like a chant."}
+];
+var sel=-1, placed=0, slips=0, done={};
+function render4(){
+  var p=$("pool"); p.innerHTML="";
+  ITEMS.forEach(function(it,i){ if(done[i]) return;
+    var b=document.createElement("button"); b.className="chip"; b.textContent=it.t; b.setAttribute("aria-pressed",sel===i?"true":"false");
+    if(sel===i){ b.style.outline="3px solid var(--accent)"; b.style.fontWeight="700"; }
+    b.onclick=function(){ sel=(sel===i?-1:i); $("msg4").className="msg"; $("msg4").textContent=sel>=0?"Now click the technique this is.":"Pick a feature to start."; render4(); };
+    p.appendChild(b); });
+  var bins=$("bins"); bins.innerHTML="";
+  Object.keys(CATS).forEach(function(k){
+    var box=document.createElement("div"); box.className="card"; box.style.margin="0"; box.style.padding="8px";
+    var h=document.createElement("button"); h.textContent=CATS[k].n; h.style.width="100%"; h.setAttribute("aria-label","Put the selected feature under "+CATS[k].n);
+    h.onclick=function(){ drop(k); };
+    box.appendChild(h);
+    var s=document.createElement("div"); s.className="note"; s.style.marginTop="4px"; s.textContent=CATS[k].d; box.appendChild(s);
+    ITEMS.forEach(function(it,i){ if(done[i]&&it.c===k){ var d=document.createElement("div"); d.style.cssText="font-size:.8rem;margin-top:4px;padding:4px;background:var(--okbg);border-radius:6px"; d.textContent="OK: "+it.t; box.appendChild(d);} });
+    bins.appendChild(box);
+  });
+  $("sc4").innerHTML="Placed: "+placed+" / 6 &middot; Slips: "+slips;
+}
+function drop(k){
+  var m=$("msg4");
+  if(sel<0){ m.className="msg"; m.textContent="Pick a feature first."; return; }
+  var it=ITEMS[sel];
+  if(it.c===k){ done[sel]=true; placed++; m.className="msg ok"; m.textContent="Correct: "+CATS[k].n+". "+it.w; sel=-1; if(placed===6) m.textContent+=" All sorted. Notice the sermon uses image, story and pattern together."; }
+  else { slips++; m.className="msg no"; m.textContent="Not "+CATS[k].n+" ("+CATS[k].d+"). "+it.w+" So it is "+CATS[it.c].n+"."; }
+  render4();
+}
+$("rst4").onclick=function(){ sel=-1;placed=0;slips=0;done={}; $("msg4").className="msg"; $("msg4").textContent="Pick a feature to start."; render4(); };
+render4();
+quiz([
+ {q:"Why does the Buddha send Kisa Gotami on a search instead of just telling her?",opts:["He was too busy","She learns by her own experience, so the truth sinks in","The villagers asked him to","He wanted the seed"],ans:1,why:"Teaching by experience: she finds out herself that no house is untouched by death."},
+ {q:"Which theme is shown when she moves from 'my loss' to 'the loss common to all'?",opts:["Vanity","Selflessness","Greed","Revenge"],ans:1,why:"This shift to others' loss is the turning point; by thinking of others she is healed."},
+ {q:"The tone of the sermon is best described as...",opts:["Angry and scolding","Playful and teasing","Serious yet consoling","Cold and distant"],ans:2,why:"It does not dwell on tears but moves gently towards peace."}
+]);
+
+</script>
+</body>
+</html>

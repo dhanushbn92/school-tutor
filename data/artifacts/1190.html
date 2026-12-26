@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Mendel's pea crosses</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .sel{font:inherit;min-height:40px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  table.pun{border-collapse:collapse;margin:6px 0}
+  table.pun td,table.pun th{border:1px solid var(--line);padding:6px 12px;text-align:center;font-weight:600}
+  .last{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;min-height:2.6em}
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.two{grid-template-columns:auto 1fr}}
+  .info{font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Run Mendel's pea crosses</h1>
+  <p class="goal" id="goal">Cross pea plants again and again with random gametes and watch the counts settle towards the 3:1 and 1:2:1 ratios your Punnett square predicts.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="pa">Parent 1: <select class="sel" id="pa"></select></label>
+      <label for="pb">Parent 2: <select class="sel" id="pb"></select></label>
+      <button id="test">Set up a test cross (Tt x tt)</button>
+    </div>
+    <div class="two" style="margin-top:8px">
+      <div><b class="info">Punnett square (expected)</b><div id="pun"></div><div class="info" id="exp"></div></div>
+      <div>
+        <div class="row" style="margin-bottom:6px"><button class="primary" id="b1">Make 1 offspring</button><button id="b10">Make 10</button><button id="b100">Make 100</button><button id="rs">Reset counts</button></div>
+        <div class="last" id="last" aria-live="polite">Press a button to make offspring. Each parent passes on one randomly chosen gamete.</div>
+        <svg id="stage" class="stage" viewBox="0 0 560 230" role="img" aria-label="Bar chart of observed percentages of each genotype and phenotype with dashed marks for the expected percentage"></svg>
+      </div>
+    </div>
+    <table class="pun" id="tab" aria-label="Counts table"></table>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>After only a few offspring the counts can be far from 3:1 (chance), but after hundreds the bars sit close to the dashed expected marks.</li><li>Tt x Tt gives 25% TT, 50% Tt, 25% tt (genotypes 1:2:1) but only two looks: about 75% tall and 25% short (3:1).</li><li>TT x tt gives only Tt, all tall: F1 shows no blending and no short plants.</li><li>In the test cross Tt x tt, about half are tall and half short. A TT tall plant crossed with tt would give all tall, so the result reveals the unknown genotype.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var G=["TT","Tt","tt"], N={TT:0,Tt:0,tt:0}, tot=0;
+function opts(sel,def){["TT","Tt","tt"].forEach(function(g){var o=document.createElement("option");o.value=g;o.textContent=g+(g==="Tt"?" (hybrid tall)":g==="TT"?" (pure tall)":" (pure short)");sel.appendChild(o);});sel.value=def;}
+opts($("pa"),"Tt");opts($("pb"),"Tt");
+function norm(a,b){return (a<b)?(a+b):(b+a);} /* "T"<"t" in ASCII, so T first */
+function gam(g){return [g.charAt(0),g.charAt(1)];}
+function expFrac(){var a=gam($("pa").value),b=gam($("pb").value),f={TT:0,Tt:0,tt:0};
+  a.forEach(function(x){b.forEach(function(y){f[norm(x,y)]+=0.25;});});return f;}
+function punnett(){var a=gam($("pa").value),b=gam($("pb").value),h='<table class="pun"><tr><th></th><th>'+b[0]+'</th><th>'+b[1]+'</th></tr>';
+  a.forEach(function(x){h+='<tr><th>'+x+'</th>';b.forEach(function(y){var g=norm(x,y);h+='<td>'+g+' <span style="font-weight:400;font-size:.8em">('+(g==="tt"?"short":"tall")+')</span></td>';});h+='</tr>';});
+  $("pun").innerHTML=h+'</table>';
+  var f=expFrac(),parts=[];G.forEach(function(g){if(f[g]>0)parts.push(f[g]*4+" "+g);});
+  var tall=f.TT+f.Tt,short=f.tt;
+  $("exp").innerHTML="Genotypes: "+parts.join(" : ")+"<br>Phenotypes: "+Math.round(tall*4)+" tall : "+Math.round(short*4)+" short"+(short===0?" (all tall)":tall===0?" (all short)":"");}
+function one(){var a=gam($("pa").value),b=gam($("pb").value);var x=a[Math.random()<0.5?0:1],y=b[Math.random()<0.5?0:1];var g=norm(x,y);N[g]++;tot++;return x+" + "+y+" = "+g+" ("+(g==="tt"?"short":"tall")+")";}
+function make(k){var l="";for(var i=0;i<k;i++)l=one();
+  $("last").textContent=(k===1?"Gametes joined: "+l:"Made "+k+" offspring. The last one: "+l)+". Total so far: "+tot+".";draw();}
+function reset(){N={TT:0,Tt:0,tt:0};tot=0;$("last").textContent="Counts cleared. Each parent passes on one randomly chosen gamete.";punnett();draw();}
+function draw(){
+  var f=expFrac(),bars=[["TT",N.TT,f.TT],["Tt",N.Tt,f.Tt],["tt",N.tt,f.tt],["Tall",N.TT+N.Tt,f.TT+f.Tt],["Short",N.tt,f.tt]];
+  var h='<line x1="40" y1="190" x2="550" y2="190" stroke="#5b6b7d"/>';
+  [0,50,100].forEach(function(v){var y=190-v*1.6;h+='<text x="34" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#5b6b7d">'+v+'%</text><line x1="40" y1="'+y+'" x2="550" y2="'+y+'" stroke="#d9e1ea" stroke-width="0.6"/>';});
+  bars.forEach(function(b,i){var x=60+i*100,pct=tot?100*b[1]/tot:0,hh=pct*1.6,e=b[2]*100;
+    h+='<rect x="'+x+'" y="'+(190-hh)+'" width="56" height="'+hh+'" fill="'+(i<3?"#2563eb":"#16803c")+'" opacity="0.85"/>'
+     +'<line x1="'+(x-6)+'" y1="'+(190-e*1.6)+'" x2="'+(x+62)+'" y2="'+(190-e*1.6)+'" stroke="#b45309" stroke-width="3" stroke-dasharray="6 3"/>'
+     +'<text x="'+(x+28)+'" y="'+(190-hh-5)+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">'+(tot?Math.round(pct)+"%":"")+'</text>'
+     +'<text x="'+(x+28)+'" y="210" text-anchor="middle" font-size="14" fill="currentColor">'+b[0]+'</text>';});
+  h+='<text x="550" y="14" text-anchor="end" font-size="12" fill="#b45309">dashed line = expected</text>';
+  $("stage").innerHTML=h;
+  var t='<tr><th>Class</th><th>Observed</th><th>Expected for '+tot+'</th></tr>';
+  bars.forEach(function(b){t+='<tr><td>'+b[0]+'</td><td>'+b[1]+'</td><td>'+(b[2]*tot).toFixed(1)+'</td></tr>';});
+  $("tab").innerHTML=t;}
+$("b1").onclick=function(){make(1);};$("b10").onclick=function(){make(10);};$("b100").onclick=function(){make(100);};
+$("rs").onclick=reset;
+$("pa").onchange=reset;$("pb").onchange=reset;
+$("test").onclick=function(){$("pa").value="Tt";$("pb").value="tt";reset();};
+reset();
+quiz([
+ {q:"You cross two Tt plants and get 8 tall and 0 short from 8 offspring. What is the best explanation?", opts:["The cross must be TT x tt","With few offspring, chance can give a result far from 3:1","Short is never produced by Tt","Tall is blended with short"], ans:1, why:"Each offspring has a 1 in 4 chance of being tt, and small samples often miss the expected ratio. Ratios settle only with many offspring."},
+ {q:"For Tt x Tt, which statement is correct?", opts:["Genotypic ratio 3:1, phenotypic ratio 1:2:1","Genotypic ratio 1:2:1, phenotypic ratio 3:1","Both ratios are 3:1","Both ratios are 1:2:1"], ans:1, why:"The Punnett square gives 1 TT : 2 Tt : 1 tt, and TT and Tt look alike, so 3 tall : 1 short."},
+ {q:"A tall pea plant of unknown genotype is crossed with a short plant and about half the offspring are short. The tall plant was:", opts:["TT","Tt","tt","Cannot be known"], ans:1, why:"Only Tt x tt can give short (tt) offspring, about half. A TT plant would give all tall offspring."}
+]);
+</script>
+</body>
+</html>

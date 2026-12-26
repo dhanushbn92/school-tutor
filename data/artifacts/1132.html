@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose the factory site</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:8px}
+  .site{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+  .site.best{border-color:var(--ok);background:var(--okbg)}.site.mine{outline:3px solid var(--accent)}
+  .site h3{font-size:.92rem;margin:0 0 2px}.site p{margin:0 0 6px;font-size:.8rem;color:var(--muted)}
+  .fr{display:grid;grid-template-columns:96px 1fr 22px;gap:6px;align-items:center;font-size:.78rem;margin:2px 0}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+  .case{font-weight:700}.sub{color:var(--muted);font-size:.88rem}
+  #res{margin-top:10px;font-size:.88rem}
+  #res .ok{color:var(--ok);font-weight:700}#res .no{color:var(--warn);font-weight:700}
+  .tot{font-weight:700;margin-top:6px;font-size:.85rem}
+  table.w{border-collapse:collapse;font-size:.78rem;margin-top:6px}table.w td,table.w th{border:1px solid var(--line);padding:3px 6px}
+  .tw{overflow-x:auto}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Choose the factory site</h1>
+  <p class="goal" id="goal">Decide where to set up five different industries and see which location factors push each choice.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="sub" id="prog" aria-live="polite"></p>
+    <div class="case" id="case"></div>
+    <div class="sub" id="brief"></div>
+    <div class="sites" id="sites"></div>
+    <div id="res" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button id="next" class="primary" disabled>Next project</button><button id="reset">Start again</button></div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The same site is a good choice for one industry and a poor one for another.</li>
+      <li>Heavy, perishable or weight-losing raw material pulls an industry to the source; power-hungry industries need cheap power first.</li>
+      <li>After you choose, the table shows the weights: how much this industry cares about each factor.</li>
+      <li>In the last project, government policy helps but a ready cluster of services is worth more.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+var F=["Raw material","Labour","Capital","Power","Market","Transport","Govt policy","Cluster services"];
+/* ratings 0-5 are illustrative; weights show how much this industry cares about each factor */
+var CASES=[
+ {t:"A new sugar mill",b:"You must choose a site. Sugarcane loses sucrose if it dries or travels far.",w:[5,1,1,1,1,2,1,1],
+  s:[{n:"Town in the cane-growing belt",d:"Fields all around, a railway halt nearby.",r:[5,3,2,3,3,3,3,1]},
+     {n:"Big port city",d:"Banks, a port and a large market, but cane is far away.",r:[1,4,5,4,5,5,2,5]},
+     {n:"Remote forest area",d:"Cheap land, few roads or people.",r:[0,2,1,1,1,1,3,0]}],
+  e:"Sugar mills stand in the cane belt: cane must be crushed within a day or two of harvest, or it loses sucrose. Perishable, weight-losing raw material pulls the mill to the source."},
+ {t:"An aluminium smelter",b:"Bauxite is bulky with much waste, and smelting uses a huge amount of electricity.",w:[4,1,2,5,1,2,1,1],
+  s:[{n:"Bauxite hills with a poor power grid",d:"Ore is right there; electricity is unreliable.",r:[5,2,1,1,1,2,2,0]},
+     {n:"Bauxite district with a power plant nearby",d:"Ore and regular low-cost power are both close.",r:[5,2,2,5,2,3,2,1]},
+     {n:"Port city with good grid, no bauxite",d:"Banks and market, ore must be carried far.",r:[1,4,5,3,5,5,1,4]}],
+  e:"An aluminium plant needs two things together: assured raw material at minimum cost and regular, cheap power. Bauxite alone is not enough, as the chapter's worked example shows."},
+ {t:"A garment factory",b:"Making clothes needs many skilled, low-cost workers (a labour-intensive industry).",w:[1,5,2,1,2,2,2,1],
+  s:[{n:"Large town with skilled, low-cost workforce",d:"Rail and road links, a nearby market.",r:[1,5,3,3,4,4,2,4]},
+     {n:"Remote mining area",d:"Power is available, but few workers live nearby.",r:[1,1,1,3,1,2,3,0]},
+     {n:"Port town with costly labour",d:"Big market and port; wages and rents are high.",r:[1,2,4,3,5,5,2,4]}],
+  e:"Labour-intensive industries such as garments go where skilled, cheap labour is available, with transport to the market."},
+ {t:"An iron and steel plant",b:"Ore and coal are bulky and lose much weight in smelting; limestone and water are also needed.",w:[5,1,2,2,1,3,1,1],
+  s:[{n:"Plateau near ore, coking coal, limestone and a river",d:"Railway and a port are within reach.",r:[5,3,3,3,3,4,3,3]},
+     {n:"Large city that is a big market",d:"Plenty of buyers, but ore is far away.",r:[0,5,5,4,5,5,2,5]},
+     {n:"Port far from the coalfields",d:"Cheap sea transport, little local ore or coal.",r:[2,3,3,2,3,5,2,3]}],
+  e:"This is the Jamshedpur reasoning: ore, coking coal, limestone and manganese lie within a few hundred km, so the cost of carrying heavy raw material is minimised."},
+ {t:"A software and consultancy firm",b:"It needs skilled people, good communication, and services such as banking, insurance and advertising.",w:[0,3,2,1,2,3,1,4],
+  s:[{n:"Established industrial and services cluster",d:"Banks, insurers, consultants and many other firms already there.",r:[0,5,5,4,4,5,3,5]},
+     {n:"Cheap land beside a power plant, isolated",d:"Low rent, but few services or skilled people.",r:[0,2,1,5,1,2,3,0]},
+     {n:"New zone with tax holidays but no cluster yet",d:"Policy support is strong, services are still few.",r:[0,3,3,4,3,4,5,1]}],
+  e:"Agglomeration economies: once a centre grows it offers banking, insurance, transport, labour and consultancy, which attracts more industries. Policy helps (SEZs, tax holidays) but a ready cluster is worth more here."}
+];
+var ci=0,picked=-1,pts=0,done=0;
+function sc(c,s){var t=0;for(var i=0;i<F.length;i++)t+=c.w[i]*s.r[i];return t;}
+function best(c){var b=0,bi=0;c.s.forEach(function(s,i){var v=sc(c,s);if(v>b){b=v;bi=i;}});return bi;}
+function show(){
+  var c=CASES[ci]; picked=-1; $("next").disabled=true; $("res").innerHTML="";
+  $("prog").textContent="Project "+(ci+1)+" of "+CASES.length+" - decision points so far: "+pts+" of "+(done*100)+" (illustrative)";
+  $("case").textContent="You are the industrialist: "+c.t; $("brief").textContent=c.b+" Bars show how good each site is on each factor (0 to 5, illustrative).";
+  var host=$("sites"); host.innerHTML="";
+  c.s.forEach(function(s,i){
+    var d=document.createElement("div"); d.className="site"; d.id="site"+i;
+    var h='<h3></h3><p></p>';
+    for(var k=0;k<F.length;k++) h+='<div class="fr"><span>'+F[k]+'</span><span class="bar"><i style="width:'+(s.r[k]*20)+'%"></i></span><span>'+s.r[k]+'</span></div>';
+    d.innerHTML=h+'<button class="primary" style="margin-top:6px;width:100%"></button>';
+    d.children[0].textContent=s.n; d.children[1].textContent=s.d;
+    var b=d.querySelector("button"); b.textContent="Build here"; b.setAttribute("aria-label","Build the "+c.t+" at: "+s.n);
+    b.onclick=function(){choose(i);};
+    host.appendChild(d);
+  });
+}
+function choose(i){
+  if(picked>=0) return; picked=i; var c=CASES[ci], bi=best(c);
+  var tot=c.s.map(function(s){return sc(c,s);}), mx=tot[bi];
+  var pct=Math.round(100*tot[i]/mx); pts+=pct; done++;
+  c.s.forEach(function(s,k){var el=$("site"+k); if(k===bi) el.classList.add("best"); if(k===i) el.classList.add("mine"); el.querySelectorAll("button").forEach(function(b){b.disabled=true;});});
+  var h='<div class="'+(i===bi?'ok':'no')+'">'+(i===bi?'Good decision.':'This is not the lowest-cost site.')+' Your site scores '+pct+' of 100 (best site = 100).</div>';
+  h+='<p>'+c.e+'</p><div class="tw"><table class="w"><tr><th>Factor</th><th>How much this industry cares (weight)</th></tr>';
+  for(var k=0;k<F.length;k++) h+='<tr><td>'+F[k]+'</td><td>'+c.w[k]+'</td></tr>';
+  h+='</table></div><div class="tot">Weighted scores: '+c.s.map(function(s,k){return s.n+' = '+tot[k];}).join('; ')+'. Score = sum of weight x rating.</div>';
+  $("res").innerHTML=h;
+  $("prog").textContent="Project "+(ci+1)+" of "+CASES.length+" - decision points so far: "+pts+" of "+(done*100)+" (illustrative)";
+  if(ci<CASES.length-1) $("next").disabled=false; else $("res").innerHTML+='<p class="ok">All five projects done. Average site quality: '+Math.round(pts/done)+' out of 100.</p>';
+}
+$("next").onclick=function(){if(ci<CASES.length-1){ci++;show();}};
+$("reset").onclick=function(){ci=0;pts=0;done=0;show();};
+show();
+
+quiz([
+ {
+  "q": "Why are sugar mills built in the cane-growing belt?",
+  "opts": [
+   "Cane loses sucrose if it travels far or dries",
+   "Sugar is too heavy to carry",
+   "Labour is cheaper there than anywhere else",
+   "The government bans mills in cities"
+  ],
+  "ans": 0,
+  "why": "Cane must be crushed within a day or two of harvest, so the mill stays close to the fields."
+ },
+ {
+  "q": "A proposed aluminium smelter has bauxite nearby but a poor power grid. What does the chapter say?",
+  "opts": [
+   "It is viable because bauxite is the only need",
+   "Power must be assured first, otherwise the plan is not viable",
+   "It should be built near the market instead",
+   "Only labour matters"
+  ],
+  "ans": 1,
+  "why": "Smelting needs huge, regular, low-cost electricity as well as ore at minimum cost."
+ },
+ {
+  "q": "What are agglomeration economies?",
+  "opts": [
+   "Taxes paid by clusters",
+   "Benefits of banking, insurance, transport and labour that a grown industrial centre offers to new firms",
+   "Government subsidies for backward areas",
+   "The weight lost by raw material"
+  ],
+  "ans": 1,
+  "why": "A growing centre attracts more industries, which is how clusters such as the Mumbai-Pune belt keep growing."
+ }
+]);
+</script>
+</body>
+</html>

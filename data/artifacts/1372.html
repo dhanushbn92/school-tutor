@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the one-triangle equation</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .prob{font-weight:600;margin:0 0 8px}
+  .ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+  .eqn{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;font-weight:700;font-size:1.02rem;margin:8px 0;overflow-wrap:anywhere}
+  .res{border-radius:10px;padding:10px;font-size:.9rem;margin-top:8px}
+  .res.ok{background:var(--okbg);border:1px solid var(--ok)}
+  .res.no{background:var(--badbg);border:1px solid var(--bad)}
+  .score{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build the one-triangle equation</h1>
+  <p class="goal" id="goal">Choose the ratio, build the equation from the known and unknown sides, and see whether your answer makes a believable right triangle.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="prob" id="prob"></p>
+    <svg id="sv" class="stage" viewBox="0 0 520 250" role="img" aria-label="Right triangle for the problem with the marked angle, known side and unknown side"></svg>
+    <div class="ctrls">
+      <div><label for="rat">1. Ratio that links the known and unknown sides</label>
+        <select id="rat"><option value="sin">sin</option><option value="cos">cos</option><option value="tan" selected>tan</option></select></div>
+      <div id="opw"><label for="op">2. Unknown side is</label>
+        <select id="op"><option value="mul">known side x ratio</option><option value="div">known side / ratio</option></select></div>
+      <div id="exw" style="display:none"><label for="ex">3. Add the observer's eye height?</label>
+        <select id="ex"><option value="no">No, use the triangle only</option><option value="yes">Yes, add 1.5 m</option></select></div>
+    </div>
+    <div class="eqn" id="eqn" aria-live="polite"></div>
+    <div class="row">
+      <button class="primary" id="go">Compute my answer</button>
+      <button id="nw">New problem</button>
+      <button id="reset">Reset score</button>
+      <span class="score" id="sc"></span>
+    </div>
+    <div class="res" id="res" style="display:none" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The picture always shows the side you know and the side you want. Opposite and adjacent point to tan, opposite and hypotenuse to sin, adjacent and hypotenuse to cos.</li>
+      <li>Choose the wrong ratio or multiply when you should divide: the redrawn triangle can end up with a leg longer than the hypotenuse, which cannot happen.</li>
+      <li>In the observer problem the triangle is drawn from the eye, so the 1.5 m must be added at the end.</li>
+      <li>For the ramp the unknown is the angle itself, found with the inverse ratio of height divided by length.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function art(n){return n===8?"An":"A";}
+var R=Math.PI/180, LEN=[6,8,10,12,15,20,30,40,50,60], ANG=[30,45,60];
+var TYPES=[
+ {k:"adj",u:"opp",t:function(p){return "A tree casts a shadow "+p.kv+" m long on level ground when the sun's elevation is "+p.th+" degrees. Find the height of the tree."},un:"height of the tree",kn:"shadow"},
+ {k:"hyp",u:"opp",t:function(p){return art(p.kv)+" "+p.kv+" m ladder leans against a vertical wall and makes "+p.th+" degrees with the ground. How high up the wall does it reach?"},un:"height reached",kn:"ladder"},
+ {k:"hyp",u:"adj",t:function(p){return art(p.kv)+" "+p.kv+" m ladder leans against a vertical wall and makes "+p.th+" degrees with the ground. How far is its foot from the wall?"},un:"distance of the foot",kn:"ladder"},
+ {k:"hyp",u:"opp",t:function(p){return "A kite is on a taut string "+p.kv+" m long that makes "+p.th+" degrees with level ground. Find the height of the kite."},un:"height of the kite",kn:"string"},
+ {k:"opp",u:"adj",t:function(p){return "A ladder reaches a window "+p.kv+" m high and makes "+p.th+" degrees with the ground. How far is the foot of the ladder from the wall?"},un:"distance of the foot",kn:"window height"},
+ {k:"opp",u:"hyp",t:function(p){return "A ladder must reach a window "+p.kv+" m high at "+p.th+" degrees with the ground. How long must the ladder be?"},un:"length of the ladder",kn:"window height"},
+ {k:"adj",u:"opp",ex:1.5,t:function(p){return "A student whose eyes are 1.5 m above the ground stands "+p.kv+" m from the foot of a tower and sees its top at an elevation of "+p.th+" degrees. Find the height of the tower."},un:"height of the tower",kn:"distance from the tower"},
+ {k:"opp",u:"ang",t:function(p){return "A straight ramp "+p.L+" m long rises to a platform "+p.kv+" m above the ground. Find the angle the ramp makes with the ground."},un:"angle of the ramp",kn:"platform height"}
+];
+var NAMES={opp:"opposite side (facing the marked angle)",adj:"adjacent side (beside the marked angle, on the ground)",hyp:"hypotenuse (the slanted side)"};
+var P=null,last=-1,right=0,tried=0,shown=false;
+function pairRatio(a,b){
+  var s=[a,b].sort().join("+");
+  if(s==="adj+opp")return {r:"tan",num:"opp"};
+  if(s==="hyp+opp")return {r:"sin",num:"opp"};
+  return {r:"cos",num:"adj"};
+}
+function fn(r,x){return r==="sin"?Math.sin(x*R):(r==="cos"?Math.cos(x*R):Math.tan(x*R));}
+function newProb(){
+  var i;do{i=Math.floor(Math.random()*TYPES.length);}while(i===last);last=i;
+  var T=TYPES[i],th=ANG[Math.floor(Math.random()*3)],kv=LEN[Math.floor(Math.random()*LEN.length)];
+  P={T:T,th:th,kv:kv,L:0};
+  if(T.u==="ang"){ // ramp: height kv, length chosen so sin is a clean-ish value
+    var Ls=[kv*2,kv*3,kv*4,kv*5];P.L=Ls[Math.floor(Math.random()*4)];
+    P.truth=Math.asin(kv/P.L)/R;P.th=P.truth;
+    P.b=Math.sqrt(P.L*P.L-kv*kv);P.h=kv;
+  } else {
+    var b,h,L;
+    if(T.k==="adj"){b=kv;h=b*Math.tan(th*R);L=Math.hypot(b,h);}
+    else if(T.k==="hyp"){L=kv;h=L*Math.sin(th*R);b=L*Math.cos(th*R);}
+    else {h=kv;b=h/Math.tan(th*R);L=Math.hypot(b,h);}
+    P.b=b;P.h=h;P.L=L;
+    var pr=pairRatio(T.k,T.u);P.ratio=pr.r;P.mul=(pr.num===T.u);
+    var tri=T.u==="opp"?h:(T.u==="adj"?b:L);P.core=tri;P.truth=tri+(T.ex||0);
+  }
+  $("prob").textContent=T.t(P);
+  $("exw").style.display=T.ex?"":"none";
+  $("opw").style.display=T.u==="ang"?"none":"";
+  $("rat").value="tan";$("op").value="mul";$("ex").value="no";
+  $("res").style.display="none";shown=false;
+  upd();
+}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function eqText(){
+  var T=P.T,r=$("rat").value;
+  if(T.u==="ang")return "sin / cos / tan of the angle = "+P.h+" / "+f2(P.L)+"  so  angle = inverse "+r+" of ("+P.h+" / "+P.L+")";
+  var m=$("op").value==="mul",s=T.un+" = "+P.kv+(m?" x ":" / ")+r+" "+P.th+"°"+($("ex").value==="yes"?" + 1.5":"");
+  return s;
+}
+function mine(){
+  var T=P.T,r=$("rat").value;
+  if(T.u==="ang"){var q=P.h/P.L;if(r==="sin")return Math.asin(q)/R;if(r==="cos")return Math.acos(q)/R;return Math.atan(q)/R;}
+  var f=fn(r,P.th),v=$("op").value==="mul"?P.kv*f:P.kv/f;
+  return v+($("ex").value==="yes"?1.5:0);
+}
+function upd(){$("eqn").textContent=eqText();$("sc").textContent="Solved first time: "+right+" of "+tried;if(shown)show(false);drawTri(null);}
+function drawTri(my){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  var ink=css("--ink"),mut=css("--muted"),acc=css("--accent"),ok=css("--ok"),warn=css("--warn"),bad=css("--bad");
+  el("rect",{x:0,y:0,width:520,height:250,fill:css("--card")},sv);
+  var b=P.b,h=P.h,L=P.L,sc=Math.min(290/b,160/h);
+  var x0=50,y0=215,x1=x0+b*sc,y1=y0-h*sc;
+  el("polygon",{points:x0+","+y0+" "+x1+","+y0+" "+x1+","+y1,fill:acc,"fill-opacity":.1,stroke:ink,"stroke-width":2.5},sv);
+  el("rect",{x:x1-14,y:y0-14,width:14,height:14,fill:"none",stroke:ink,"stroke-width":1.5},sv);
+  el("path",{d:"M"+(x0+38)+","+y0+" A38,38 0 0 0 "+(x0+38*b/L)+","+(y0-38*h/L),fill:"none",stroke:warn,"stroke-width":3},sv);
+  var T=P.T;
+  function lab(role,x,y,anchor){
+    var kn=(role===T.k),un=(role===T.u||(T.u==="ang"&&false));
+    var txt=NAMES[role].split(" ")[0];
+    var val=role==="opp"?h:(role==="adj"?b:L);
+    var s=txt;
+    if(T.u==="ang"){ if(role==="opp")s="opposite = "+h+" m (known)"; else if(role==="hyp")s="hypotenuse = "+L+" m (known)"; else s="adjacent"; }
+    else if(kn)s=txt+" = "+P.kv+" m (known)";
+    else if(un)s=txt+" = ?";
+    var t=el("text",{x:x,y:y,"text-anchor":anchor,"font-size":14,"font-weight":700,fill:kn||(T.u==="ang"&&role!=="adj")?ok:(un?bad:mut)},sv);t.textContent=s;
+  }
+  lab("adj",(x0+x1)/2,y0+22,"middle");
+  if(x1>290)lab("opp",x1-8,(y0+y1)/2+30,"end");else lab("opp",x1+6,(y0+y1)/2,"start");
+  lab("hyp",10,44,"start");
+  var t=el("text",{x:x0+44,y:y0-8,"font-size":14,"font-weight":700,fill:warn},sv);
+  t.textContent=T.u==="ang"?"angle = ?":"angle = "+P.th+"°";
+  if(my!==null&&T.u!=="ang"){
+    var bb=b,hh=h,LL=L;
+    if(T.u==="opp")hh=my-(shown&&$("ex").value==="yes"?1.5:0);else if(T.u==="adj")bb=my;else LL=my;
+    var okk=LL>=Math.max(bb,hh)-1e-9;
+    var t2=el("text",{x:10,y:20,"font-size":14,"font-weight":700,fill:okk?ok:bad},sv);
+    t2.textContent="Your sides: base "+f2(bb)+", height "+f2(hh)+", hypotenuse "+f2(LL)+(okk?"  (hypotenuse is longest)":"  (impossible: a leg is longer than the hypotenuse)");
+  }
+}
+function show(first){
+  var m=mine(),T=P.T,ok=Math.abs(m-P.truth)<0.01*Math.max(1,P.truth)||(T.u==="ang"&&Math.abs(m-P.truth)<0.05);
+  var r=$("res");r.style.display="block";r.className="res "+(ok?"ok":"no");
+  var txt="Your equation gives "+f2(m)+(T.u==="ang"?" degrees":" m")+". Correct value: "+f2(P.truth)+(T.u==="ang"?" degrees":" m")+". ";
+  if(ok)txt+="Right. ";
+  var pr=T.u==="ang"?{r:"sin"}:pairRatio(T.k,T.u);
+  var why="Here the known side is the "+NAMES[T.k==="ang"?"opp":T.k].split(" (")[0]+(T.u==="ang"?" and the hypotenuse":" and the wanted side is the "+NAMES[T.u].split(" (")[0])+", so the ratio is "+(T.u==="ang"?"sin: sin(angle) = opposite / hypotenuse = "+P.h+" / "+P.L+" = "+f2(P.h/P.L):pr.r+(P.mul?": the wanted side = known x "+pr.r+" "+P.th+" degrees":": the wanted side = known / "+pr.r+" "+P.th+" degrees"))+(T.ex?", then add the eye height 1.5 m ("+f2(P.core)+" + 1.5 = "+f2(P.truth)+" m)":"")+".";
+  if(!ok){
+    if(T.u!=="ang"&&$("rat").value!==pr.r)txt+="The ratio is the problem: "+$("rat").value+" does not connect these two sides. ";
+    else if(T.u!=="ang"&&($("op").value==="mul")!==P.mul)txt+="The ratio is right, but you multiplied where you should divide (or the other way round). ";
+    else if(T.ex&&$("ex").value!=="yes")txt+="You forgot to add the eye height. ";
+    else if(T.u==="ang"&&$("rat").value!=="sin")txt+="Height and length are the opposite side and the hypotenuse, which means sin. ";
+  }
+  r.textContent=txt+why;
+  if(first){tried++;if(ok)right++;}
+  shown=true;
+  drawTri(m);
+}
+$("go").onclick=function(){show(true);$("sc").textContent="Solved first time: "+right+" of "+tried;};
+["rat","op","ex"].forEach(function(i){$(i).onchange=function(){$("eqn").textContent=eqText();$("res").style.display="none";shown=false;drawTri(null);};});
+$("nw").onclick=newProb;
+$("reset").onclick=function(){right=0;tried=0;newProb();};
+newProb();
+quiz([
+ {q:"A pole 6 m high casts a shadow. You know the pole's height and want the shadow length at a sun elevation of 60 degrees. Which equation is right?", opts:["shadow = 6 x tan 60","shadow = 6 / tan 60","shadow = 6 x sin 60","shadow = 6 / cos 60"], ans:1, why:"tan 60 = height / shadow, so shadow = height / tan 60 = 6 / 1.732 = 3.46 m."},
+ {q:"A 12 m kite string makes 30 degrees with level ground and has no slack. Which gives the kite's height?", opts:["12 x cos 30","12 x tan 30","12 x sin 30","12 / sin 30"], ans:2, why:"The string is the hypotenuse and the height is the opposite side, so height = 12 x sin 30 = 6 m."},
+ {q:"A student with eye height 1.5 m sees the top of a tower at 45 degrees from 20 m away. The tower is...", opts:["20 m","21.5 m","18.5 m","30 m"], ans:1, why:"The triangle starts at the eye: 20 x tan 45 = 20 m above eye level, and the eye is 1.5 m above the ground, so 21.5 m."}
+]);
+</script>
+</body>
+</html>

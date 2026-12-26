@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द-पहेली और व्याकरण</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .item{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .item.sel{outline:3px solid var(--accent)}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}
+  .item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.85rem;color:var(--muted);margin:6px 0}
+  .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2.stack{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">शब्द-पहेली और व्याकरण</h1>
+<p class="goal" id="goal">शब्द-अर्थ की जोड़ियाँ खोजने का खेल खेलकर और उपसर्ग-प्रत्यय, समास व वाक्य-भेद पहचानकर पाठ की भाषा-शैली समझिए।</p>
+<div class="card">
+<h2>करके देखिए</h2>
+<h3 style="font-size:.9rem;margin:0 0 6px">चरण १: शब्द और अर्थ की जोड़ियाँ खोजिए</h3>
+<p class="note">पत्तों को पलटकर शब्द और उसका अर्थ मिलाइए। चालें: <span class="readout" id="mv">0</span></p>
+<div id="mem" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+<p class="fb" id="mf" aria-live="polite"></p>
+<button id="mr">खेल फिर से शुरू करें</button>
+<h3 style="font-size:.9rem;margin:16px 0 6px">चरण २: व्याकरण-पहचान</h3>
+<div id="gr"></div>
+</div>
+<div class="card">
+<h2>ध्यान दीजिए</h2>
+<ul class="notice">
+<li>पत्ते पलटने पर चालों की गिनती बढ़ती है; जोड़ी मिलते ही दोनों पत्ते हरे होकर खुले रह जाते हैं और उस शब्द का रोचक तथ्य दिखता है।</li>
+<li>कम चालों में जीतना याद करने की परीक्षा है — हर शब्द का अर्थ दोहराइए।</li>
+<li>चरण २ में हर गलत विकल्प पर भी कारण वाली पंक्ति आती है, इसलिए उपसर्ग, प्रत्यय और समास का नियम साफ़ होता है।</li>
+<li>उर्दू शब्द (नफ़ासत, नज़ाकत) और तत्सम शब्द (कौतूहल) एक ही पाठ में साथ चलते हैं — यही बोलचाल की हिन्दी की पहचान है।</li>
+</ul>
+</div>
+<div class="card">
+<h2>खुद जाँचिए</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var P=[["नफ़ासत","सुथरापन, परिष्कृत रुचि","यह विदेशी (उर्दू-फ़ारसी) मूल का शब्द है।"],
+["नज़ाकत","कोमलता, बारीक सलीक़ा","यह विदेशी (उर्दू-फ़ारसी) मूल का शब्द है।"],
+["तहज़ीब","शिष्टाचार, सभ्यता","यह उर्दू शब्द लखनवी वातावरण को जीवंत करता है।"],
+["कौतूहल","जानने की उत्सुकता","यह तत्सम शब्द है।"],
+["तृप्ति","पूर्ण संतोष, पेट भर जाने का एहसास","नवाब साहब डकार लेकर इसी का दिखावा करते हैं।"],
+["क़रीने से","सलीक़े और व्यवस्थित ढंग से","नवाब साहब ने फाँकें इसी तरह तौलिये पर सजाईं।"]];
+var order=[3,8,0,10,5,7,1,11,4,9,2,6]; // card ids: 0..5 words, 6..11 meanings
+var opn=[],matched={},moves=0,lock=false;
+function lab(id){return id<6?P[id][0]:P[id-6][1];}
+function drawM(){
+  var h=$("mem");h.innerHTML="";
+  order.forEach(function(id){
+    var b=document.createElement("button");b.style.minHeight="64px";b.className="item";b.style.margin="0";b.style.textAlign="center";
+    var shown=opn.indexOf(id)>=0||matched[id%6];
+    b.textContent=shown?lab(id):"?";
+    b.setAttribute("aria-label",shown?lab(id):"बंद पत्ता");
+    if(matched[id%6])b.className+=" ok";
+    b.onclick=function(){flip(id);};h.appendChild(b);});
+  $("mv").textContent=moves;
+}
+function flip(id){
+  if(lock||matched[id%6]||opn.indexOf(id)>=0)return;
+  opn.push(id);drawM();
+  if(opn.length===2){
+    moves++;var a=opn[0],b=opn[1],f=$("mf");
+    if(a%6===b%6&&a!==b&&((a<6)!==(b<6))){matched[a%6]=true;f.className="fb ok";f.textContent="✓ "+P[a%6][0]+" = "+P[a%6][1]+"। "+P[a%6][2];opn=[];
+      if(Object.keys(matched).length===6){f.textContent+=" सभी जोड़ियाँ मिल गईं, "+moves+" चालों में!";}drawM();}
+    else{f.className="fb no";f.textContent="मेल नहीं खाया — ध्यान रखिए कि कौन-सा पत्ता कहाँ है। (दो शब्द या दो अर्थ भी आपस में नहीं मिलते।)";lock=true;
+      setTimeout(function(){opn=[];lock=false;drawM();},900);}
+  }
+  $("mv").textContent=moves;
+}
+$("mr").onclick=function(){opn=[];matched={};moves=0;lock=false;$("mf").textContent="";$("mf").className="fb";
+  order=order.slice().reverse();drawM();};
+var G=[["'असंतोष' शब्द में कौन-सा उपसर्ग है?",["अ","सं","तोष","ष"],0,"'असंतोष' = अ (उपसर्ग) + संतोष।"],
+["'खानदानी' में 'खानदान' के साथ कौन-सा प्रत्यय जुड़ा है?",["खान","ई","दान","दानी"],1,"'खानदान' + 'ई' = खानदानी।"],
+["'नमक-मिर्च' में कौन-सा समास है?",["तत्पुरुष","द्वंद्व","कर्मधारय","अव्ययीभाव"],1,"दोनों पद समान महत्त्व के हैं, इसलिए द्वंद्व समास।"],
+["'ध्यान-भंग' (ध्यान का भंग) में कौन-सा समास है?",["तत्पुरुष","द्वंद्व","बहुव्रीहि","द्विगु"],0,"'का' विभक्ति के लोप वाला विग्रह तत्पुरुष समास दर्शाता है।"],
+["'क्या केवल गंध से पेट भर सकता है?' किस प्रकार का वाक्य है?",["विस्मयादिबोधक","प्रश्नवाचक","आज्ञार्थक","संदेहवाचक"],1,"इसमें प्रश्न पूछा गया है, इसलिए प्रश्नवाचक।"]];
+var gh=$("gr");
+G.forEach(function(g,i){
+  var box=document.createElement("div");box.className="q";var p=document.createElement("div");p.textContent=g[0];box.appendChild(p);
+  var o=document.createElement("div");o.className="row";o.style.marginTop="6px";var fb=document.createElement("div");fb.className="fb";fb.setAttribute("aria-live","polite");
+  g[1].forEach(function(t,k){var b=document.createElement("button");b.textContent=t;b.onclick=function(){
+    Array.prototype.forEach.call(o.children,function(c){c.classList.remove("right","wrong");});
+    if(k===g[2]){b.classList.add("right");fb.className="fb ok";fb.textContent="सही। "+g[3];}
+    else{b.classList.add("wrong");fb.className="fb no";fb.textContent="ठीक नहीं। एक बार और सोचिए: "+g[3];}};o.appendChild(b);});
+  box.appendChild(o);box.appendChild(fb);gh.appendChild(box);});
+drawM();
+
+quiz([
+{q:"'नफ़ासत' और 'नज़ाकत' शब्द-भंडार के किस वर्ग में आते हैं?",opts:["तत्सम","तद्भव","देशज","विदेशी (उर्दू-फ़ारसी)"],ans:3,why:"ये उर्दू-फ़ारसी मूल के शब्द हैं और पाठ में लखनवी वातावरण बनाते हैं।"},
+{q:"'डकार लेना' मुहावरे का पाठ में आशय क्या है?",opts:["बीमार पड़ना","भोजन के बाद तृप्ति दिखाना","गुस्सा होना","जोर से बोलना"],ans:1,why:"पाठ के संदर्भ में 'डकार लेना' का अर्थ भोजन के बाद तृप्ति दिखाना है।"},
+{q:"लेखक ने 'मैं' के माध्यम से कथा कही है। इसका क्या लाभ है?",opts:["पाठ लंबा हो जाता है","पाठ प्रामाणिक लगता है; लेखक कथावाचक, दर्शक और टिप्पणीकार बनता है","पात्र अदृश्य हो जाते हैं","भाषा कठिन हो जाती है"],ans:1,why:"उत्तम पुरुष शैली से कथन अनुभव-जैसा विश्वसनीय बनता है।"}
+]);
+</script>
+</body>
+</html>

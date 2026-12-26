@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which right was broken?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.item{border:2px solid var(--accent);border-radius:12px;padding:12px;margin:8px 0;font-weight:600}
+.bk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bk button{text-align:left}
+.stat{display:flex;gap:16px;flex-wrap:wrap}
+.note{font-size:.85rem;color:var(--muted)}
+#log li{margin:4px 0;font-size:.85rem}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Which right was broken?</h1>
+  <p class="goal" id="goal">Read eight everyday situations and decide which of the six consumer rights applies, learning why each fits.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="note">Read the situation, then press the right it relates to. Wrong choices do not move on: you will be told why, then try again.</p>
+    <div class="item" id="item" aria-live="polite"></div>
+    <div class="bk" id="bk" role="group" aria-label="The six consumer rights"></div>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <div class="stat"><span class="readout" id="prog"></span><span class="readout" id="tries"></span></div>
+    <div class="row"><button id="reset">Start again</button></div>
+    <ul id="log"></ul>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Safety, information, choice, being heard, redressal and education each answer a different kind of problem.</li>
+      <li>Two situations belong with the right to be informed: one about goods, one about government records under the RTI Act 2005.</li>
+      <li>A forced brand and a single seller both limit choice; a faulty product threatens safety even if the label is honest.</li>
+      <li>Count your tries: the situations that confuse you show which rights to revise.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var R=["Right to safety","Right to be informed","Right to choose","Right to be heard","Right to seek redressal","Right to consumer education"];
+var S=[
+ {t:"A pressure cooker is sold with a faulty safety valve that can burst.",a:0,why:"Goods that are hazardous to life and property violate the right to safety."},
+ {t:"A packet of medicine has no expiry date printed on it.",a:1,why:"The law requires the expiry date and MRP on medicines and packed foods; without them the consumer is not informed."},
+ {t:"A shopkeeper says you can buy rice only if you also buy one particular brand of soap.",a:2,why:"Forcing one brand or tying one purchase to another violates the right to choose."},
+ {t:"A consumer council invites consumers to give their views before a rule is made.",a:3,why:"Having interests considered when rules and policies are made is the right to be heard."},
+ {t:"A buyer's mixer-grinder stops working and she asks a consumer commission for repair, replacement or refund.",a:4,why:"A fair settlement of genuine grievances is the right to seek redressal."},
+ {t:"A school runs a consumer club that teaches students how to read labels and use their rights.",a:5,why:"Acquiring knowledge and skills to be an informed consumer is the right to consumer education."},
+ {t:"A villager uses the RTI Act 2005 to ask how funds for a local road were spent.",a:1,why:"The RTI Act extends the right to information to the working of government departments."},
+ {t:"Only one trader in a small town sells cooking gas cylinders, so buyers cannot pick any other seller.",a:2,why:"A monopoly leaves no access to a variety of sellers at competitive prices, which violates the right to choose."}
+];
+var i=0, tries=0, wrong=0, mine=[];
+function render(){
+  var bk=$("bk"); bk.innerHTML="";
+  if(i>=S.length){
+    $("item").textContent="All eight sorted."; $("fb").className="fb ok"; $("fb").textContent="Done in "+tries+" tries ("+wrong+" wrong). Revise the rights where you slipped.";
+  } else {
+    $("item").textContent="Situation "+(i+1)+" of "+S.length+": "+S[i].t;
+    R.forEach(function(r,k){var b=document.createElement("button"); b.textContent=r; b.onclick=function(){pick(k);}; bk.appendChild(b);});
+  }
+  $("prog").textContent="Sorted: "+Math.min(i,S.length)+" of "+S.length; $("tries").textContent="Wrong tries: "+wrong;
+  var lg=$("log"); lg.innerHTML=""; mine.forEach(function(m){var li=document.createElement("li"); li.textContent=m; lg.appendChild(li);});
+}
+function pick(k){
+  tries++;
+  var fb=$("fb");
+  if(k===S[i].a){fb.className="fb ok"; fb.textContent="Correct: "+R[k]+". "+S[i].why; mine.push("Situation "+(i+1)+": "+R[k]); i++;}
+  else{wrong++; fb.className="fb no"; fb.textContent="Not "+R[k]+". "+S[i].why+" Try again.";}
+  render();
+}
+$("reset").onclick=function(){i=0;tries=0;wrong=0;mine=[];$("fb").textContent="";$("fb").className="fb";render();};
+render();
+
+quiz([
+ {q:"A shop refuses to sell you soap unless you also buy toothpaste of one brand. Which right is violated?", opts:["Right to safety","Right to choose","Right to be heard","Right to consumer education"], ans:1, why:"Tying one purchase to another denies the consumer a free choice."},
+ {q:"A manufacturer prints no ingredients or date of expiry on a packed food. Which right is violated?", opts:["Right to be informed","Right to seek redressal","Right to be heard","Right to choose"], ans:0, why:"Labels must carry details such as ingredients, MRP and expiry date so that the consumer can decide."},
+ {q:"Which pair is correctly matched?", opts:["Refund after a defective product : right to safety","Consumer councils hearing views on rules : right to be heard","RTI Act 2005 : right to choose","Consumer clubs in schools : right to seek redressal"], ans:1, why:"Having views considered when rules are made is the right to be heard; the others are mismatched."}
+]);
+</script>
+</body>
+</html>

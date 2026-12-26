@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>चित्र में प्रतीक पहचानिए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .chip.sel{outline:3px solid var(--accent);background:var(--card)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  .msg{font-size:.9rem;margin:8px 0;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .badge{display:inline-block;min-width:1.6em;text-align:center;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:.8rem;font-weight:700;padding:0 6px;margin-right:6px}
+  .bucket{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .bucket h3{font-size:.9rem;margin:0 0 4px}
+  .bucket p{font-size:.82rem;margin:4px 0;padding:6px;background:var(--okbg);border-radius:8px}
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .tile{min-width:48px;font-size:1.05rem}
+  .slot{display:inline-block;min-width:48px;min-height:44px;border-bottom:3px solid var(--accent);text-align:center;font-size:1.2rem;padding:6px 8px;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">चित्र में प्रतीक पहचानिए</h1>
+  <p class="goal" id="goal">चौराहे के चित्र के चार भागों पर उनके प्रतीकात्मक अर्थ लगाइए और समझिए कि शीर्षक सार्थक क्यों है।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="goal">पहले नीचे से एक अर्थ चुनिए, फिर चित्र में संख्या वाला गोला (१ से ४) दबाइए। अर्थ-सूची में एक अर्थ किसी भी भाग पर नहीं बैठता।</p>
+    <svg id="svg" viewBox="0 0 640 300" class="stage" role="group" aria-label="कस्बे के चौराहे का चित्र : बीच में मूर्ति, बाईं ओर पान की दुकान, दाईं ओर सरकंडे का चश्मा लिए बच्चा">
+      <rect x="0" y="262" width="640" height="38" fill="#c9d3dd"/>
+      <rect x="40" y="170" width="150" height="92" fill="#e6c9a8" stroke="#6b4f2e" stroke-width="3"/>
+      <polygon points="30,170 115,125 200,170" fill="#b8553b"/>
+      <rect x="85" y="205" width="60" height="57" fill="#6b4f2e"/>
+      <rect x="265" y="215" width="110" height="47" fill="#d0d6dd" stroke="#555" stroke-width="3"/>
+      <rect x="295" y="120" width="50" height="95" rx="8" fill="#eef1f4" stroke="#555" stroke-width="3"/>
+      <circle cx="320" cy="98" r="22" fill="#eef1f4" stroke="#555" stroke-width="3"/>
+      <circle cx="311" cy="96" r="7" fill="none" stroke="#14202e" stroke-width="3"/><circle cx="329" cy="96" r="7" fill="none" stroke="#14202e" stroke-width="3"/><line x1="318" y1="96" x2="322" y2="96" stroke="#14202e" stroke-width="3"/>
+      <circle cx="510" cy="195" r="17" fill="#f2c9a0" stroke="#555" stroke-width="3"/>
+      <rect x="494" y="212" width="32" height="50" rx="6" fill="#4b8bd6"/>
+      <line x1="526" y1="225" x2="560" y2="175" stroke="#555" stroke-width="4"/>
+      <line x1="560" y1="175" x2="585" y2="140" stroke="#8a6d3b" stroke-width="4"/>
+      <circle cx="574" cy="146" r="6" fill="none" stroke="#8a6d3b" stroke-width="3"/><circle cx="590" cy="134" r="6" fill="none" stroke="#8a6d3b" stroke-width="3"/>
+      <g id="m1" class="mk" tabindex="0" role="button" aria-label="भाग १ : संगमरमर की मूर्ति"><circle cx="320" cy="170" r="20" fill="#2563eb" stroke="#fff" stroke-width="3"/><text x="320" y="178" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">१</text></g>
+      <g id="m2" class="mk" tabindex="0" role="button" aria-label="भाग २ : मूर्ति का चश्मा"><circle cx="320" cy="40" r="20" fill="#2563eb" stroke="#fff" stroke-width="3"/><line x1="320" y1="60" x2="320" y2="78" stroke="#2563eb" stroke-width="3"/><text x="320" y="48" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">२</text></g>
+      <g id="m3" class="mk" tabindex="0" role="button" aria-label="भाग ३ : बच्चे का सरकंडे का चश्मा"><circle cx="560" cy="85" r="20" fill="#2563eb" stroke="#fff" stroke-width="3"/><line x1="568" y1="103" x2="580" y2="124" stroke="#2563eb" stroke-width="3"/><text x="560" y="93" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">३</text></g>
+      <g id="m4" class="mk" tabindex="0" role="button" aria-label="भाग ४ : पान की दुकान और कस्बा"><circle cx="115" cy="85" r="20" fill="#2563eb" stroke="#fff" stroke-width="3"/><line x1="115" y1="105" x2="115" y2="125" stroke="#2563eb" stroke-width="3"/><text x="115" y="93" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">४</text></g>
+    </svg>
+    <p class="goal" style="margin-top:6px">भाग : १ संगमरमर की मूर्ति, २ मूर्ति का चश्मा, ३ बच्चे का सरकंडे का चश्मा, ४ पान की दुकान और कस्बा।</p>
+    <div id="cards" role="group" aria-label="अर्थ"></div>
+    <p class="msg" id="msg" aria-live="polite">कोई अर्थ चुनिए।</p>
+    <div class="row"><span>सही : <span class="readout" id="cnt">0</span> / 4</span><button id="reset" type="button">फिर से शुरू करें</button></div>
+    <p id="fin" class="msg"></p>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>सही अर्थ लगते ही गोला हरा हो जाता है और उसके पास ✓ बन जाता है; उस अर्थ का कार्ड बंद हो जाता है।</li>
+      <li>गलत भाग दबाने पर संदेश बताता है कि चुना हुआ अर्थ असल में किस भाग का है।</li>
+      <li>सरकंडे के चश्मे की कोई कीमत नहीं, इसलिए वह बताता है कि देशभक्ति को धन नहीं, भावना चाहिए।</li>
+      <li>सब कुछ ‘चश्मे’ से बँधा है, इसलिए शीर्षक कथावस्तु, पात्र और उद्देश्य तीनों दृष्टि से सार्थक है।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>स्वयं जाँचिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही हैं।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var M=[
+ {t:"देश की स्मृति और सम्मान का प्रतीक; उसे बनाना आसान है, जीवित रखना समाज की ज़िम्मेदारी।",p:1,n:"मूर्ति"},
+ {t:"वह दृष्टि जिससे हम नायकों को देखते हैं; बदलता चश्मा दिखाता है कि हर कोई अपनी श्रद्धा से नायक को देखता है।",p:2,n:"मूर्ति का चश्मा"},
+ {t:"नन्हा, अनगढ़ और बिना कीमत का; देशभक्ति के लिए धन नहीं, भावना की ज़रूरत है।",p:3,n:"सरकंडे का चश्मा"},
+ {t:"वह जगह जहाँ से आम जनता की सोच और प्रतिक्रिया का पता चलता है।",p:4,n:"पान की दुकान और कस्बा"},
+ {t:"सरकार की ताक़त और धन का दिखावा।",p:0,n:""}
+];
+var sel=-1, ok={}, cnt=0;
+function cards(){
+  var h=$("cards"); h.innerHTML="";
+  M.forEach(function(m,i){
+    var b=document.createElement("button"); b.type="button"; b.className="chip"+(sel===i?" sel":"")+(ok[m.p]?" done":""); b.disabled=!!ok[m.p]&&m.p>0;
+    b.textContent=(ok[m.p]&&m.p>0?"✓ ":"")+m.t; b.onclick=function(){sel=i;$("msg").className="msg";$("msg").textContent="अब चित्र में गोला (१ से ४) दबाइए।";cards();};
+    h.appendChild(b);
+  });
+}
+function mark(p){
+  var g=$("m"+p); g.querySelector("circle").setAttribute("fill","#16803c");
+  var t=document.createElementNS("http://www.w3.org/2000/svg","text"); var c=g.querySelector("circle");
+  t.setAttribute("x",+c.getAttribute("cx")+22); t.setAttribute("y",+c.getAttribute("cy")+8); t.setAttribute("font-size","26"); t.setAttribute("fill","#16803c"); t.setAttribute("font-weight","700"); t.textContent="✓"; g.appendChild(t);
+}
+function pick(p){
+  var m=$("msg");
+  if(ok[p]){m.className="msg ok";m.textContent="यह भाग पहले ही सही लग चुका है।";return;}
+  if(sel<0){m.className="msg no";m.textContent="पहले नीचे से कोई अर्थ चुनिए।";return;}
+  var c=M[sel];
+  if(c.p===p){ok[p]=true;cnt++;mark(p);m.className="msg ok";m.textContent="✓ सही! "+c.n+" : "+c.t;sel=-1;
+    if(cnt===4) $("fin").textContent="पूरा चित्र समझ में आया : मूर्ति, चश्मा और सरकंडे का चश्मा, तीनों प्रतीक हैं। सारे सूत्र चश्मे से बँधे हैं, इसीलिए शीर्षक ‘नेताजी का चश्मा’ सार्थक है।";}
+  else if(c.p===0){m.className="msg no";m.textContent="✗ यह अर्थ पाठ के किसी प्रतीक पर नहीं बैठता। देशभक्ति की कहानी धन के दिखावे की नहीं, भावना की है।";}
+  else{m.className="msg no";m.textContent="✗ ये बातें ‘"+c.n+"’ के लिए हैं, इस भाग के लिए नहीं। दूसरे भाग को दबाकर देखिए।";}
+  $("cnt").textContent=cnt; cards();
+}
+[1,2,3,4].forEach(function(p){var g=$("m"+p); g.style.cursor="pointer"; g.addEventListener("click",function(){pick(p);}); g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(p);}});});
+$("reset").onclick=function(){
+  sel=-1;ok={};cnt=0;$("cnt").textContent=0;$("fin").textContent="";$("msg").className="msg";$("msg").textContent="कोई अर्थ चुनिए।";
+  [1,2,3,4].forEach(function(p){var g=$("m"+p); g.querySelector("circle").setAttribute("fill","#2563eb"); var t=g.querySelector("text:last-child"); if(t&&t.textContent==="✓") g.removeChild(t);});
+  cards();
+};
+cards();
+
+quiz([
+ {q:"संगमरमर की मूर्ति किसका प्रतीक है?",opts:["धन का","देश की स्मृति और सम्मान का","नगरपालिका की ताक़त का","पान की दुकान का"],ans:1,why:"उसे बनाना आसान है, पर जीवित रखना समाज की ज़िम्मेदारी है।"},
+ {q:"सरकंडे का चश्मा क्या सिखाता है?",opts:["चश्मे महँगे होने चाहिए","देशभक्ति के लिए धन नहीं, भावना चाहिए","बच्चे शरारती होते हैं","मूर्ति अधूरी ही अच्छी है"],ans:1,why:"वह बिना कीमत का अनगढ़ चश्मा है, फिर भी पूरा संदेश देता है।"},
+ {q:"शीर्षक ‘नेताजी का चश्मा’ सार्थक क्यों है?",opts:["क्योंकि नेताजी चश्मा पहनते थे, बस","क्योंकि कथा के सारे सूत्र चश्मे से बँधे हैं और वह श्रद्धा-स्मृति का वाहक है","क्योंकि कहानी छोटी है","क्योंकि पानवाला चश्मा बेचता है"],ans:1,why:"चश्मे का बदलना, कैप्टन की चिंता, उसका अभाव और बच्चों का चश्मा, सब उसी से जुड़े हैं।"}
+]);
+</script>
+</body>
+</html>

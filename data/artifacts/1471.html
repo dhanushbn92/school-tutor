@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>शब्द-पहेली : टुकड़े जोड़िए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:block;width:100%;text-align:left;font-weight:500;margin:6px 0;line-height:1.45}
+  .chip.sel{outline:3px solid var(--accent);background:var(--card)}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+  .msg{font-size:.9rem;margin:8px 0;min-height:1.4em}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .badge{display:inline-block;min-width:1.6em;text-align:center;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:.8rem;font-weight:700;padding:0 6px;margin-right:6px}
+  .bucket{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .bucket h3{font-size:.9rem;margin:0 0 4px}
+  .bucket p{font-size:.82rem;margin:4px 0;padding:6px;background:var(--okbg);border-radius:8px}
+  .bar{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .tile{min-width:48px;font-size:1.05rem}
+  .slot{display:inline-block;min-width:48px;min-height:44px;border-bottom:3px solid var(--accent);text-align:center;font-size:1.2rem;padding:6px 8px;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">शब्द-पहेली : टुकड़े जोड़िए</h1>
+  <p class="goal" id="goal">शब्दांश के टुकड़ों से पाठ के विलोम, पर्यायवाची, संधि और समास वाले शब्द बनाइए।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+    <p class="goal">संकेत पढ़िए, टुकड़ों को सही क्रम से दबाकर शब्द बनाइए। आठों पहेलियाँ हल करना लक्ष्य है।</p>
+    <div class="row"><span>पहेली <span class="readout" id="no">1</span> / 8</span><span>चालें : <span class="readout" id="moves">0</span></span><span>हल : <span class="readout" id="solved">0</span></span></div>
+    <p id="clue" style="font-weight:700;margin:8px 0"></p>
+    <div id="slots" aria-label="बना हुआ शब्द" style="min-height:52px"></div>
+    <div id="tiles" class="row"></div>
+    <div class="row"><button id="undo" type="button">⌫ आख़िरी टुकड़ा हटाएँ</button><button id="clr" type="button">सब मिटाएँ</button><button id="chk" class="primary" type="button">जाँचें</button><button id="skip" type="button">अगली पहेली</button><button id="reset" type="button">पूरा खेल फिर से</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>टुकड़ा दबाते ही वह ऊपर खाली जगहों में जुड़ जाता है और नीचे से धूसर (बंद) हो जाता है; ⌫ से हटाइए।</li>
+      <li>सही शब्द बनने पर उसका कारण (विलोम, संधि का भेद, समास का नाम) लिखा आता है।</li>
+      <li>गलत होने पर संदेश बताता है कि संकेत किस प्रकार की बात पूछ रहा है, ताकि अगली बार तुक्का न लगे।</li>
+      <li>आठों हल होने पर जीत का संदेश मिलता है; चालें कम रखकर ख़ुद को परखिए।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>स्वयं जाँचिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही हैं।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var P=[
+ {c:"‘सम्मान’ का विलोम शब्द बनाइए।",a:["अप","मान"],x:["सम्","अप","मान","ऊँच"],e:"सम्मान × अपमान : विलोम यानी उल्टे अर्थ वाला शब्द।"},
+ {c:"‘आशा’ का विलोम शब्द बनाइए।",a:["नि","रा","शा"],x:["शा","नि","आ","रा"],e:"आशा × निराशा : आशा का उल्टा।"},
+ {c:"‘चश्मा’ का पर्यायवाची शब्द (जो पाठ में दिया है) बनाइए।",a:["ऐ","न","क"],x:["क","ऐ","न","ब"],e:"चश्मा = ऐनक : समान अर्थ वाला शब्द, यानी पर्यायवाची।"},
+ {c:"‘मूर्ति’ का पर्यायवाची शब्द बनाइए।",a:["प्र","ति","मा"],x:["मा","ति","प्र","बु"],e:"मूर्ति = प्रतिमा : पर्यायवाची।"},
+ {c:"संधि : अति + अंत = ?",a:["अत्","यं","त"],x:["यं","त","अत्","अति"],e:"अति + अंत = अत्यंत : इ का य् हो जाता है, इसलिए यण् संधि।"},
+ {c:"समास : ‘चार राहों का समूह’ को एक शब्द में लिखिए।",a:["चौ","रा","हा"],x:["रा","हा","चौ","चार"],e:"चौराहा : चार राहों का समूह, इसलिए द्विगु समास।"},
+ {c:"‘श्रद्धा’ का विलोम शब्द बनाइए।",a:["अ","श्र","द्धा"],x:["द्धा","अ","श्र","निः"],e:"श्रद्धा × अश्रद्धा : पाठ के विलोम शब्दों में से एक।"},
+ {c:"समास : ‘देश का भक्त’ को एक शब्द में लिखिए।",a:["देश","भक्त"],x:["भक्त","देश","वाला"],e:"देशभक्त = देश का भक्त : तत्पुरुष समास।"}
+];
+var idx=0, cur=[], used=[], moves=0, solved=0, done=[];
+function load(){
+  var p=P[idx]; cur=[]; used=[]; $("no").textContent=idx+1; $("clue").textContent=p.c; $("msg").textContent=""; $("msg").className="msg"; draw();
+}
+function draw(){
+  var p=P[idx], s=$("slots"); s.innerHTML="";
+  for(var k=0;k<p.a.length;k++){var d=document.createElement("span"); d.className="slot"; d.textContent=cur[k]!==undefined?cur[k]:"＿"; s.appendChild(d);}
+  var t=$("tiles"); t.innerHTML="";
+  p.x.forEach(function(x,j){
+    var b=document.createElement("button"); b.type="button"; b.className="tile"; b.textContent=x; b.disabled=used.indexOf(j)>=0||done[idx]===true||cur.length>=p.a.length;
+    b.onclick=function(){cur.push(x);used.push(j);moves++;$("moves").textContent=moves;draw();};
+    t.appendChild(b);
+  });
+  $("solved").textContent=solved;
+}
+$("undo").onclick=function(){cur.pop();used.pop();draw();};
+$("clr").onclick=function(){cur=[];used=[];draw();};
+$("chk").onclick=function(){
+  var p=P[idx], m=$("msg");
+  if(done[idx]){m.className="msg ok";m.textContent="यह पहेली हल हो चुकी है। अगली पर जाइए।";return;}
+  if(cur.length<p.a.length){m.className="msg no";m.textContent="अभी शब्द पूरा नहीं बना; सभी जगहें भरिए।";return;}
+  if(cur.join("")===p.a.join("")){done[idx]=true;solved++;m.className="msg ok";m.textContent="✓ सही : "+p.a.join("")+"। "+p.e;
+    if(solved===P.length) m.textContent+=" शाबाश! आठों पहेलियाँ हल हुईं, कुल चालें : "+moves+"।"; draw();}
+  else{m.className="msg no";m.textContent="✗ "+cur.join("")+" सही नहीं। संकेत फिर पढ़िए : "+p.c+" टुकड़ों का क्रम बदलकर या ⌫ से हटाकर कोशिश कीजिए।";}
+};
+$("skip").onclick=function(){idx=(idx+1)%P.length;load();};
+$("reset").onclick=function(){idx=0;moves=0;solved=0;done=[];$("moves").textContent=0;load();};
+load();
+
+quiz([
+ {q:"‘उदासी’ का विलोम इनमें से कौन-सा है?",opts:["निराशा","उत्साह","अपमान","कठोर"],ans:1,why:"पाठ के विलोम शब्दों में उदासी × उत्साह दिया है।"},
+ {q:"‘अत्यंत = अति + अंत’ किस संधि का उदाहरण है?",opts:["यण् संधि","व्यंजन संधि","स्वर-दीर्घ संधि","विसर्ग संधि"],ans:0,why:"अति का इ बदलकर य् हो गया, यही यण् संधि है।"},
+ {q:"‘पानवाला हँसा’ किस प्रकार का वाक्य है?",opts:["मिश्र वाक्य","संयुक्त वाक्य","सरल वाक्य","प्रश्नवाचक वाक्य"],ans:2,why:"इसमें एक ही क्रिया और एक उद्देश्य है, इसलिए सरल वाक्य है।"}
+]);
+</script>
+</body>
+</html>

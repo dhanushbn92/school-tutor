@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add or subtract the pieces</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.chip{display:block;width:100%;text-align:left;margin:4px 0;font-weight:600}
+.chip[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+.bin h3{margin:0 0 4px;font-size:.88rem}
+.bin button.put{width:100%;margin-bottom:6px}
+.placed{background:var(--okbg);border:1px solid var(--ok);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:.85rem}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Add or subtract the pieces</h1>
+  <p class="goal" id="goal">For five combined figures, sort each piece into "add" or "subtract" and watch the shaded area come out of the sorted pieces.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><b id="fig">Figure 1 of 5</b><span id="piTxt" class="goal" style="margin:0"></span><button id="restart">Restart</button></div>
+    <p class="goal" id="desc" style="margin:4px 0 6px"></p>
+    <div class="two">
+      <svg id="pad" class="stage" viewBox="0 0 240 240" role="img" aria-label="Combined figure with the shaded region" style="max-width:300px"></svg>
+      <div>
+        <div id="tray" aria-label="Pieces to sort"></div>
+        <p class="goal" style="margin:6px 0 0">Select a piece, then press the bin you think it belongs in.</p>
+      </div>
+    </div>
+    <div class="bins">
+      <div class="bin"><h3>Add to the total (+)</h3><button class="put" id="addB">Put selected piece here</button><div id="addL"></div></div>
+      <div class="bin"><h3>Subtract from the total (&minus;)</h3><button class="put" id="subB">Put selected piece here</button><div id="subL"></div></div>
+    </div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <div class="calc" id="calc" aria-live="polite" hidden></div>
+    <button class="primary" id="next" hidden style="margin-top:8px">Next figure</button>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Watch the picture: the shaded region is what you want, and the unshaded pieces drawn inside it are the clue that something must be subtracted.</li><li>Figures 3 and 4 only ever add: a track is a rectangle plus two semicircles that join into one circle, and a window is a rectangle with a semicircle on top.</li><li>In Figure 5 the semicircles overlap the square's whole area, so "add the shapes, subtract the whole" gives the doubly covered petals.</li><li>Perimeters count only the outer boundary: the dividing line inside a window is not part of its frame.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var FIG=[],idx=0,sel=-1,placed=[],right=0,total=0,PI;
+function f(x){return (Math.round(x*10000)/10000).toString();}
+function f2(x){return (Math.round(x*100)/100).toString();}
+FIG=[
+ {desc:"A circle touches all four sides of a square of side 14 cm. Find the shaded area at the four corners (outside the circle, inside the square).",pi:22/7,pis:"22/7",unit:"cm²",
+  pieces:function(p){return [{t:"Square, side 14 cm",v:14*14,s:1,why:"The whole square is the starting area."},{t:"Circle, radius 7 cm",v:p*49,s:-1,why:"The circle is not shaded, so take it away from the square."}];},
+  draw:function(svg,c){el("rect",{x:40,y:40,width:160,height:160,fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},svg);el("circle",{cx:120,cy:120,r:80,fill:c.card,stroke:c.ink,"stroke-width":2.5},svg);},
+  extra:function(){return "";}},
+ {desc:"A square is inscribed in a circle of radius 10 cm (its corners touch the circle). Find the shaded area between the circle and the square.",pi:3.14,pis:"3.14",unit:"cm²",
+  pieces:function(p){return [{t:"Circle, radius 10 cm",v:p*100,s:1,why:"The whole circle is the starting area."},{t:"Square with diagonal 20 cm (area = half the diagonal squared)",v:0.5*20*20,s:-1,why:"The square is not shaded, so subtract it from the circle."}];},
+  draw:function(svg,c){el("circle",{cx:120,cy:120,r:90,fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},svg);el("polygon",{points:"120,30 210,120 120,210 30,120",fill:c.card,stroke:c.ink,"stroke-width":2.5},svg);},
+  extra:function(){return "";}},
+ {desc:"A running track has two straight sides of 100 m, closed by two semicircular ends of radius 35 m. Find the area enclosed.",pi:22/7,pis:"22/7",unit:"m²",
+  pieces:function(p){return [{t:"Rectangle 100 m by 70 m",v:100*70,s:1,why:"The straight part between the semicircles is a rectangle."},{t:"Two semicircular ends together (one circle, radius 35 m)",v:p*35*35,s:1,why:"The ends lie outside the rectangle, so they are added."}];},
+  draw:function(svg,c){el("path",{d:"M50,70 L150,70 A50,50 0 0 1 150,170 L50,170 A50,50 0 0 1 50,70 Z",transform:"translate(10,0)",fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},svg);el("line",{x1:60,y1:70,x2:60,y2:170,stroke:c.ink,"stroke-dasharray":"5 4"},svg);el("line",{x1:160,y1:70,x2:160,y2:170,stroke:c.ink,"stroke-dasharray":"5 4"},svg);},
+  extra:function(p){return "Perimeter of the track = 2 x 100 + 2 pi (35) = "+f2(200+2*p*35)+" m (the dashed lines inside are not part of it).";}},
+ {desc:"A window is a rectangle 1.2 m wide and 1.5 m high with a semicircular top whose diameter is the 1.2 m width. Find its area.",pi:3.14,pis:"3.14",unit:"m²",
+  pieces:function(p){return [{t:"Rectangle 1.2 m by 1.5 m",v:1.2*1.5,s:1,why:"The lower part is a plain rectangle."},{t:"Semicircle of radius 0.6 m (half of pi r squared)",v:0.5*p*0.36,s:1,why:"The semicircle sits on top of the rectangle, adding area."}];},
+  draw:function(svg,c){el("path",{d:"M60,90 L60,210 L180,210 L180,90 A60,60 0 0 0 60,90 Z",fill:c.acc,"fill-opacity":.35,stroke:c.ink,"stroke-width":2.5},svg);el("line",{x1:60,y1:90,x2:180,y2:90,stroke:c.ink,"stroke-dasharray":"5 4"},svg);},
+  extra:function(p){return "Perimeter of the frame = 1.5 + 1.5 + 1.2 + pi x 0.6 = "+f(3+1.2+p*0.6)+" m (the dashed line inside is left out).";}},
+ {desc:"On each side of a square of side 10 cm a semicircle is drawn inwards using the side as diameter. The semicircles overlap in four petals. Find the area of the overlap.",pi:3.14,pis:"3.14",unit:"cm²",
+  pieces:function(p){return [{t:"Four semicircles of radius 5 cm (together two full circles)",v:2*p*25,s:1,why:"Add all the shapes first; the petals are counted twice here."},{t:"The square, side 10 cm",v:100,s:-1,why:"The semicircles cover the whole square exactly once plus the petals once more, so subtract the square."}];},
+  draw:function(svg,c){var sd=["M70,60 A50,50 0 0 0 170,60","M170,60 A50,50 0 0 0 170,160","M170,160 A50,50 0 0 0 70,160","M70,160 A50,50 0 0 0 70,60"];sd.forEach(function(d){el("path",{d:d+" Z",fill:c.acc,"fill-opacity":.3,stroke:c.ink,"stroke-width":1.5},svg);});el("rect",{x:70,y:60,width:100,height:100,fill:"none",stroke:c.ink,"stroke-width":2.5},svg);},
+  extra:function(){return "";}}
+];
+function load(){
+  var F=FIG[idx];PI=F.pi;sel=-1;placed=[];right=0;
+  $("fig").textContent="Figure "+(idx+1)+" of "+FIG.length;$("piTxt").textContent="  Take pi = "+F.pis;$("desc").textContent=F.desc;
+  var svg=$("pad");clear(svg);F.draw(svg,{acc:cv("--accent"),ink:cv("--ink"),card:cv("--card")});
+  $("out").className="out";$("out").textContent="";$("calc").hidden=true;$("next").hidden=true;$("addL").innerHTML="";$("subL").innerHTML="";
+  tray();
+}
+function tray(){
+  var F=FIG[idx],P=F.pieces(PI),h=$("tray");clear(h);
+  P.forEach(function(p,i){if(placed.indexOf(i)>=0)return;var b=document.createElement("button");b.className="chip";b.textContent=p.t;b.setAttribute("aria-pressed",sel===i);b.onclick=function(){sel=i;tray();};h.appendChild(b);});
+}
+function put(sign){
+  var o=$("out"),F=FIG[idx],P=F.pieces(PI);
+  if(sel<0){o.className="out no";o.textContent="Select a piece from the list first.";return;}
+  var p=P[sel];
+  if(p.s===sign){
+    var d=document.createElement("div");d.className="placed";d.textContent=p.t+" = "+f2(p.v)+" "+F.unit+". "+p.why;(sign>0?$("addL"):$("subL")).appendChild(d);
+    placed.push(sel);sel=-1;right++;o.className="out ok";o.textContent="Right. "+p.why;tray();
+    if(right===P.length)finish();
+  }else{
+    o.className="out no";o.textContent=sign>0?"Not an addition. "+(p.s<0?p.why:""):"Not a subtraction. "+p.why;
+  }
+}
+function finish(){
+  var F=FIG[idx],P=F.pieces(PI),t=0,s="";
+  P.forEach(function(p,i){t+=p.s*p.v;s+=(i?(p.s>0?" + ":" &minus; "):"")+f2(p.v);});
+  total+=1;
+  var c=$("calc");c.hidden=false;c.innerHTML="Shaded area = "+s+" = <b>"+f2(t)+" "+F.unit+"</b>"+(F.extra(PI)?"<br>"+F.extra(PI):"");
+  $("out").className="out ok";$("out").textContent=idx<FIG.length-1?"Figure complete. Press Next figure.":"All five figures done. Well decomposed!";
+  if(idx<FIG.length-1)$("next").hidden=false;
+}
+$("addB").onclick=function(){put(1);};$("subB").onclick=function(){put(-1);};
+$("next").onclick=function(){idx++;load();};
+$("restart").onclick=function(){idx=0;total=0;load();};
+load();
+quiz([
+ {q:"A circle of radius 7 cm is inscribed in a square of side 14 cm. What is the area between them (pi = 22/7)?",opts:["154 cm2","196 cm2","42 cm2","350 cm2"],ans:2,why:"Square 196 minus circle 154 = 42 cm2: the circle is removed from the square."},
+ {q:"A track has straight sides of 100 m and semicircular ends of radius 35 m. Its inner boundary length is",opts:["200 + 220 = 420 m","100 + 110 = 210 m","200 + 110 = 310 m","7000 m"],ans:0,why:"Two straight sides give 200 m and two semicircles make one circle of circumference 2 x (22/7) x 35 = 220 m."},
+ {q:"For a window made of a rectangle with a semicircle on top, which line is NOT part of the frame's perimeter?",opts:["The two vertical sides","The bottom side","The curved arc","The straight line between rectangle and semicircle"],ans:3,why:"That dividing line is inside the window; the perimeter counts only the outer boundary."}
+]);
+
+</script>
+</body>
+</html>

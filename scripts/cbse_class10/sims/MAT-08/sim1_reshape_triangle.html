@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reshape the right triangle</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:6px 0}
+  .tbl{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums;margin-top:10px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:5px 7px;text-align:left}
+  .hand{cursor:grab;touch-action:none}
+  #pad{touch-action:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Reshape the right triangle</h1>
+  <p class="goal" id="goal">Drag the corners of a right triangle to see the six ratios of an acute angle change, swap the angle you look from, and test that a smaller similar triangle gives the same ratios.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Which angle to look from">
+      <button id="vA" class="on" aria-pressed="true">Look from angle A</button>
+      <button id="vC" aria-pressed="false">Look from angle C</button>
+    </div>
+    <svg id="pad" class="stage" viewBox="0 0 460 340" role="img" aria-label="Right triangle ABC with the right angle at B; sides are labelled opposite, adjacent and hypotenuse for the chosen angle" style="max-width:600px;margin:8px auto 0"></svg>
+    <p class="goal" style="margin:4px 0">Drag corner C up or down and corner A left or right, or use the sliders.</p>
+    <div class="sl"><label for="adj">Side AB</label><input id="adj" type="range" min="1" max="10" step="1" value="4"><b class="readout" id="adjv">4</b></div>
+    <div class="sl"><label for="opp">Side BC</label><input id="opp" type="range" min="1" max="10" step="1" value="3"><b class="readout" id="oppv">3</b></div>
+    <div class="sl"><label for="tt">Smaller similar triangle: scale</label><input id="tt" type="range" min="0.3" max="1" step="0.05" value="0.6"><b class="readout" id="ttv">0.6</b></div>
+    <div class="row"><button id="reset">Reset</button></div>
+    <div id="out" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Drag C upward: the opposite side for angle A grows, so sin A and tan A rise while cos A falls.</li>
+      <li>Press "Look from angle C": opposite and adjacent swap names, so sin C equals cos A and tan C equals cot A.</li>
+      <li>Move the scale slider: the dashed smaller triangle has shorter sides but exactly the same six ratios (similar triangles).</li>
+      <li>sin and cos stay below 1 and sec and cosec stay above 1 for every acute angle, because the hypotenuse is the longest side.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg",U=26,BX=400,BY=300,adj=4,opp=3,view="A",drag=null;
+var svg=$("pad");
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(p,x,y,s,c,a,w){var t=el("text",{x:x,y:y,"font-size":s,fill:c,"text-anchor":a||"start","font-weight":w||600},p);return t;}
+function d3(v){return (Math.round(v*1000)/1000).toFixed(3);}
+function calc(){
+  var h=Math.hypot(adj,opp);
+  var isA=view==="A";
+  var o=isA?opp:adj, a=isA?adj:opp;
+  return {h:h,o:o,a:a,deg:Math.atan2(o,a)*180/Math.PI};
+}
+function draw(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var ink=css("--ink"),acc=css("--accent"),warn=css("--warn"),ok=css("--ok"),mut=css("--muted");
+  el("rect",{x:0,y:0,width:460,height:340,fill:css("--card")},svg);
+  var A=[BX-adj*U,BY],B=[BX,BY],C=[BX,BY-opp*U],c=calc(),isA=view==="A";
+  var V=isA?A:C, T=isA?C:A, t=+$("tt").value;
+  el("polygon",{points:A.join(",")+" "+B.join(",")+" "+C.join(","),fill:acc,"fill-opacity":.1,stroke:"none"},svg);
+  // smaller similar triangle, scaled about V
+  var Bs=[V[0]+(B[0]-V[0])*t,V[1]+(B[1]-V[1])*t],Ts=[V[0]+(T[0]-V[0])*t,V[1]+(T[1]-V[1])*t];
+  if(t<0.99)el("polygon",{points:V.join(",")+" "+Bs.join(",")+" "+Ts.join(","),fill:"none",stroke:mut,"stroke-width":2,"stroke-dasharray":"5 4"},svg);
+  // sides: opposite thick solid, adjacent dashed long, hypotenuse double-line look
+  var oppSeg=isA?[B,C]:[A,B], adjSeg=isA?[A,B]:[B,C];
+  el("line",{x1:oppSeg[0][0],y1:oppSeg[0][1],x2:oppSeg[1][0],y2:oppSeg[1][1],stroke:warn,"stroke-width":5},svg);
+  el("line",{x1:adjSeg[0][0],y1:adjSeg[0][1],x2:adjSeg[1][0],y2:adjSeg[1][1],stroke:ok,"stroke-width":4,"stroke-dasharray":"10 5"},svg);
+  el("line",{x1:A[0],y1:A[1],x2:C[0],y2:C[1],stroke:acc,"stroke-width":4},svg);
+  var sq=el("path",{d:"M"+(B[0]-12)+","+B[1]+" L"+(B[0]-12)+","+(B[1]-12)+" L"+B[0]+","+(B[1]-12),fill:"none",stroke:ink,"stroke-width":1.5},svg);
+  // angle arc
+  var u=[(isA?B[0]-A[0]:B[0]-C[0]),(isA?B[1]-A[1]:B[1]-C[1])],w=[T[0]-V[0],T[1]-V[1]];
+  var lu=Math.hypot(u[0],u[1]),lw=Math.hypot(w[0],w[1]),r=30;
+  var p1=[V[0]+u[0]/lu*r,V[1]+u[1]/lu*r],p2=[V[0]+w[0]/lw*r,V[1]+w[1]/lw*r];
+  var sweep=(u[0]*w[1]-u[1]*w[0])>0?1:0;
+  el("path",{d:"M"+p1[0]+","+p1[1]+" A"+r+","+r+" 0 0 "+sweep+" "+p2[0]+","+p2[1],fill:"none",stroke:ink,"stroke-width":2},svg);
+  var bis=[u[0]/lu+w[0]/lw,u[1]/lu+w[1]/lw],lb=Math.hypot(bis[0],bis[1])||1;
+  tx(svg,V[0]+bis[0]/lb*48-8,V[1]+bis[1]/lb*48+5,15,ink,"start",700).textContent=(isA?"A":"C")+" = "+c.deg.toFixed(1)+"°";
+  // vertex labels
+  tx(svg,A[0]-6,A[1]+20,16,ink,"end",700).textContent="A";
+  tx(svg,B[0]+8,B[1]+20,16,ink,"start",700).textContent="B";
+  tx(svg,C[0]+8,C[1]-6,16,ink,"start",700).textContent="C";
+  // side labels
+  var m=function(s){return [(s[0][0]+s[1][0])/2,(s[0][1]+s[1][1])/2];};
+  var mo=m(oppSeg),ma=m(adjSeg);
+  var opposite=isA?"BC":"AB", adjacent=isA?"AB":"BC";
+  if(isA){tx(svg,mo[0]+10,mo[1]+4,14,warn,"start",700).textContent="opposite "+opposite+" = "+c.o;tx(svg,ma[0],ma[1]+36,14,ok,"middle",700).textContent="adjacent "+adjacent+" = "+c.a;}
+  else{tx(svg,mo[0],mo[1]+36,14,warn,"middle",700).textContent="opposite "+opposite+" = "+c.o;tx(svg,ma[0]+10,ma[1]+4,14,ok,"start",700).textContent="adjacent "+adjacent+" = "+c.a;}
+  var hm=m([A,C]);tx(svg,hm[0]-8,hm[1]-8,14,acc,"end",700).textContent="hypotenuse AC = "+d3(c.h).replace(/\.?0+$/,"");
+  // handles
+  [["C",C],["A",A]].forEach(function(hh){
+    var g=el("g",{"class":"hand"},svg);
+    el("circle",{cx:hh[1][0],cy:hh[1][1],r:16,fill:"transparent"},g);
+    el("circle",{cx:hh[1][0],cy:hh[1][1],r:8,fill:ink,stroke:css("--card"),"stroke-width":2},g);
+    g.addEventListener("pointerdown",function(e){drag=hh[0];try{svg.setPointerCapture(e.pointerId);}catch(x){} e.preventDefault();});
+  });
+}
+function out(){
+  var c=calc(),nm=view==="A"?"A":"C",t=+$("tt").value;
+  var rows=[["sin "+nm,"opp / hyp",c.o,c.h,"sin"],["cos "+nm,"adj / hyp",c.a,c.h,"cos"],["tan "+nm,"opp / adj",c.o,c.a,"tan"],
+            ["cosec "+nm,"hyp / opp",c.h,c.o,"cosec"],["sec "+nm,"hyp / adj",c.h,c.a,"sec"],["cot "+nm,"adj / opp",c.a,c.o,"cot"]];
+  var hs=Math.round(c.h*1000)/1000;
+  var h="<table class='tbl'><tr><th>Ratio</th><th>Definition</th><th>This triangle</th><th>Value</th><th>Smaller triangle (×"+t+")</th></tr>";
+  rows.forEach(function(r){
+    var n=r[2],d=r[3],val=n/d;
+    var sub=(function(x){return Number.isInteger(x)?String(x):x.toFixed(2);});
+    var small=(n*t)/(d*t);
+    h+="<tr><td><b>"+r[0]+"</b></td><td>"+r[1]+"</td><td>"+sub(n)+" / "+sub(d)+"</td><td><b>"+d3(val)+"</b></td><td>"+sub(n*t)+" / "+sub(d*t)+" = "+d3(small)+"</td></tr>";
+  });
+  h+="</table><p style='font-size:.88rem;margin:8px 0 0'>Check: AC² = AB² + BC² = "+adj*adj+" + "+opp*opp+" = "+(adj*adj+opp*opp)+", so AC = "+hs+". sin² + cos² = "+d3(Math.pow(c.o/c.h,2)+Math.pow(c.a/c.h,2))+".</p>";
+  $("out").innerHTML=h;
+}
+function sync(){$("adj").value=adj;$("opp").value=opp;$("adjv").textContent=adj;$("oppv").textContent=opp;$("ttv").textContent=(+$("tt").value).toFixed(2);draw();out();}
+function toU(e){
+  var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var m=svg.getScreenCTM();if(!m)return null;
+  var q=pt.matrixTransform(m.inverse());return q;
+}
+svg.addEventListener("pointermove",function(e){
+  if(!drag)return;var q=toU(e);if(!q)return;
+  if(drag==="C")opp=Math.max(1,Math.min(10,Math.round((BY-q.y)/U)));
+  else adj=Math.max(1,Math.min(10,Math.round((BX-q.x)/U)));
+  sync();
+});
+function endDrag(){drag=null;}
+svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
+$("adj").addEventListener("input",function(){adj=+$("adj").value;sync();});
+$("opp").addEventListener("input",function(){opp=+$("opp").value;sync();});
+$("tt").addEventListener("input",sync);
+function setView(v){view=v;$("vA").className=v==="A"?"on":"";$("vC").className=v==="C"?"on":"";$("vA").setAttribute("aria-pressed",v==="A");$("vC").setAttribute("aria-pressed",v==="C");sync();}
+$("vA").onclick=function(){setView("A");};$("vC").onclick=function(){setView("C");};
+$("reset").onclick=function(){adj=4;opp=3;$("tt").value=0.6;setView("A");};
+sync();
+quiz([
+ {q:"In a right triangle ABC (right angle at B) AB = 7 and BC = 24. What is sin A?",opts:["7/25","24/25","24/7","25/24"],ans:1,why:"AC = √(49 + 576) = 25; the side opposite A is BC = 24, so sin A = 24/25."},
+ {q:"You switch from looking at angle A to angle C in the same triangle. What happens?",opts:["Nothing changes","Opposite and adjacent swap, so sin C = cos A","The hypotenuse changes","All ratios become larger than 1"],ans:1,why:"The side opposite C is AB, which was adjacent to A, so the roles swap and sin C = AB/AC = cos A."},
+ {q:"Why does sin A stay the same when you draw a smaller triangle with the same angle A?",opts:["Because the two triangles are similar, so sides are in the same ratio","Because sin A depends on the hypotenuse only","Because smaller triangles have the same area","It does not stay the same"],ans:0,why:"Triangles with equal angles are similar (AA), so B'C'/AC' = BC/AC: the ratio depends only on the angle."}
+]);
+</script>
+</body>
+</html>

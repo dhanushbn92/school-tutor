@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the clock and the field</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the clock and the field</h1>
+  <p class="goal" id="goal">Operate a clock and a grazing rope as measuring tools: read the angle each one makes, and turn that angle into an arc and an area.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Choose an instrument">
+      <button id="t1" aria-pressed="true">Clock hands</button><button id="t2" aria-pressed="false">Grazing rope</button>
+    </div>
+    <div id="j1">
+      <p class="goal" style="margin:8px 0 4px">Set the time. The minute hand is 21 cm long and the hour hand is 14 cm (illustrative). Pi = 22/7.</p>
+      <div class="row"><label for="hh">Hour</label>
+        <select id="hh" class="inp"></select>
+        <label for="mm">Minutes past: <span class="readout" id="mv">10</span></label></div>
+      <input id="mm" type="range" min="0" max="59" step="1" value="10" aria-label="Minutes past the hour">
+      <svg id="pad1" class="stage" viewBox="0 0 300 300" role="img" aria-label="Clock face with hour and minute hands and the sector swept by the minute hand" style="max-width:340px;margin:6px auto"></svg>
+      <div class="calc" id="c1" aria-live="polite"></div>
+      <div class="row" style="margin-top:8px"><button id="newc" class="primary">Give me a time to measure</button>
+        <label for="guess">Angle between the hands (degrees)</label><input id="guess" class="inp" type="number" min="0" max="180" step="0.5" style="width:90px"><button id="chk">Check</button></div>
+      <div class="out" id="o1" aria-live="polite"></div>
+    </div>
+    <div id="j2" hidden>
+      <p class="goal" style="margin:8px 0 4px">A square field has side 50 m. A horse is tied to a peg by a rope. Move the peg and change the rope length. Pi = 22/7.</p>
+      <div class="row seg" role="group" aria-label="Peg position"><button id="pc" aria-pressed="true">Peg at a corner</button><button id="ps" aria-pressed="false">Peg at middle of a side</button></div>
+      <div class="row" style="margin-top:6px"><label for="rope">Rope length = <span class="readout" id="rv">21</span> m</label></div>
+      <input id="rope" type="range" min="5" max="25" step="1" value="21" aria-label="Rope length in metres">
+      <svg id="pad2" class="stage" viewBox="0 0 300 300" role="img" aria-label="Square field with a peg and the region the horse can graze" style="max-width:340px;margin:6px auto"></svg>
+      <div class="calc" id="c2" aria-live="polite"></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The minute hand moves 6 degrees a minute and the hour hand 0.5 degrees a minute, so the gap between them changes 5.5 degrees every minute.</li><li>The shaded sector is the area swept by the minute hand since 12 o'clock; its angle is simply 6 x minutes.</li><li>At a corner the horse grazes a quarter circle (90 degrees); at the middle of a side it grazes a semicircle (180 degrees), so the same rope covers twice the area.</li><li>The rope slider stops at 25 m so that every shape stays a clean sector inside the 50 m field; a longer rope would need a diagram of several sectors.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7,peg="c",ans=null,chal=false;
+function f(x){return (Math.round(x*100)/100).toString();}
+(function(){var h=$("hh");for(var i=1;i<=12;i++){var o=document.createElement("option");o.value=i;o.textContent=i;if(i===3)o.selected=true;h.appendChild(o);}})();
+function hand(cx,cy,deg,L){var t=deg*Math.PI/180;return [cx+L*Math.sin(t),cy-L*Math.cos(t)];}
+function gap(h,m){var d=Math.abs(30*(h%12)+0.5*m-6*m);return d>180?360-d:d;}
+function d1(){
+  var h=+$("hh").value,m=+$("mm").value;$("mv").textContent=m;
+  var svg=$("pad1");clear(svg);var cx=150,cy=150,ink=cv("--ink"),acc=cv("--accent"),warn=cv("--warn"),line=cv("--line");
+  el("circle",{cx:cx,cy:cy,r:135,fill:cv("--card"),stroke:ink,"stroke-width":3},svg);
+  for(var i=0;i<60;i++){var a=hand(cx,cy,i*6,128),b=hand(cx,cy,i*6,i%5?122:114);el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:i%5?line:ink,"stroke-width":i%5?1:2.5},svg);}
+  for(i=1;i<=12;i++){var p=hand(cx,cy,i*30,98);var t=el("text",{x:p[0],y:p[1]+5,"text-anchor":"middle","font-size":15,fill:ink,"font-weight":700},svg);t.textContent=i;}
+  var ma=6*m,L=105,tip=hand(cx,cy,ma,L),top=hand(cx,cy,0,L);
+  if(m>0)el("path",{d:"M"+cx+","+cy+" L"+top[0]+","+top[1]+" A"+L+","+L+" 0 "+(ma>180?1:0)+" 1 "+tip[0]+","+tip[1]+" Z",fill:acc,"fill-opacity":.22,stroke:acc,"stroke-dasharray":"5 4"},svg);
+  var ha=30*(h%12)+0.5*m,ht=hand(cx,cy,ha,66);
+  el("line",{x1:cx,y1:cy,x2:ht[0],y2:ht[1],stroke:warn,"stroke-width":7,"stroke-linecap":"round"},svg);
+  el("line",{x1:cx,y1:cy,x2:tip[0],y2:tip[1],stroke:acc,"stroke-width":4,"stroke-linecap":"round"},svg);
+  el("circle",{cx:cx,cy:cy,r:6,fill:ink},svg);
+  var swept=ma/360*PI*21*21,arc=ma/360*2*PI*21,g=gap(h,m);
+  var between=chal&&ans===null?"hidden until you check":f(g)+"&deg;";
+  $("c1").innerHTML="Time "+h+":"+(m<10?"0":"")+m+"<br>Minute hand angle from 12 = 6 x "+m+" = <b>"+ma+"&deg;</b><br>Hour hand angle from 12 = 30 x "+(h%12)+" + 0.5 x "+m+" = <b>"+f(ha)+"&deg;</b><br>Angle between the hands = "+between+
+   "<br>Area swept by the minute hand = ("+ma+"/360) x pi x 21&sup2; = <b>"+f(swept)+" cm&sup2;</b><br>Distance moved by its tip = ("+ma+"/360) x 2 pi x 21 = <b>"+f(arc)+" cm</b>";
+}
+function d2(){
+  var r=+$("rope").value;$("rv").textContent=r;var svg=$("pad2");clear(svg);
+  var s=5.2,ox=20,oy=20,acc=cv("--accent"),ink=cv("--ink");
+  el("rect",{x:ox,y:oy,width:260,height:260,fill:cv("--card"),stroke:ink,"stroke-width":3},svg);
+  var th,px,py,d;
+  if(peg==="c"){px=ox;py=oy+260;th=90;
+    d="M"+px+","+py+" L"+(px+r*s)+","+py+" A"+r*s+","+r*s+" 0 0 0 "+px+","+(py-r*s)+" Z";}
+  else{px=ox+130;py=oy+260;th=180;
+    d="M"+(px-r*s)+","+py+" A"+r*s+","+r*s+" 0 0 1 "+(px+r*s)+","+py+" Z";}
+  el("path",{d:d,fill:acc,"fill-opacity":.3,stroke:acc,"stroke-width":2.5},svg);
+  el("circle",{cx:px,cy:py,r:6,fill:cv("--warn")},svg);
+  var t=el("text",{x:peg==="c"?px+8:px,y:py-8,"text-anchor":peg==="c"?"start":"middle","font-size":14,fill:ink,"font-weight":700},svg);t.textContent="peg";
+  t=el("text",{x:150,y:14,"text-anchor":"middle","font-size":12,fill:cv("--muted")},svg);t.textContent="field 50 m x 50 m";
+  var A=th/360*PI*r*r,arc=th/360*2*PI*r;
+  $("c2").innerHTML=(peg==="c"?"Corner: the field's two sides make a 90&deg; angle, so the horse grazes a quadrant.":"Middle of a side: the side is a straight line (180&deg;), so the horse grazes a semicircle.")+
+   "<br>Angle = <b>"+th+"&deg;</b>, radius = "+r+" m<br>Area = ("+th+"/360) x (22/7) x "+r+"&sup2; = <b>"+f(A)+" m&sup2;</b><br>Arc the rope tip can walk = "+f(arc)+" m"+
+   (peg==="s"&&r>25?"":"")+"<br>Share of the field = "+f(A/2500*100)+"%";
+}
+function tab(a){$("j1").hidden=a!==1;$("j2").hidden=a!==2;$("t1").setAttribute("aria-pressed",a===1);$("t2").setAttribute("aria-pressed",a===2);if(a===1)d1();else d2();}
+$("t1").onclick=function(){tab(1);};$("t2").onclick=function(){tab(2);};
+$("hh").addEventListener("change",function(){chal=false;ans=null;$("o1").className="out";$("o1").textContent="";d1();});
+$("mm").addEventListener("input",function(){chal=false;ans=null;$("o1").className="out";$("o1").textContent="";d1();});
+$("rope").addEventListener("input",d2);
+$("pc").onclick=function(){peg="c";$("pc").setAttribute("aria-pressed","true");$("ps").setAttribute("aria-pressed","false");d2();};
+$("ps").onclick=function(){peg="s";$("ps").setAttribute("aria-pressed","true");$("pc").setAttribute("aria-pressed","false");d2();};
+$("newc").onclick=function(){
+  var h=1+Math.floor(Math.random()*12),m=5*Math.floor(Math.random()*12);
+  $("hh").value=h;$("mm").value=m;chal=true;ans=null;$("guess").value="";$("o1").className="out";$("o1").textContent="Measure the smaller angle between the two hands, then press Check.";d1();
+};
+$("chk").onclick=function(){
+  var h=+$("hh").value,m=+$("mm").value,g=gap(h,m),v=$("guess").value,o=$("o1");
+  if(v===""){o.className="out no";o.textContent="Type your angle first.";return;}
+  var raw=Math.abs(30*(h%12)+0.5*m-6*m);
+  ans=+v;
+  var why="Hour hand "+f(30*(h%12)+0.5*m)+"&deg;, minute hand "+(6*m)+"&deg;; difference "+f(raw)+"&deg;"+(raw>180?", and the smaller angle is 360 - "+f(raw)+" = "+f(g)+"&deg;.":".");
+  if(Math.abs(+v-g)<0.01){o.className="out ok";o.innerHTML="Correct: "+why;}
+  else{o.className="out no";o.innerHTML="Not quite ("+f(+v)+"&deg;). "+why;}
+  d1();
+};
+tab(1);
+quiz([
+ {q:"How many degrees does the minute hand turn in 10 minutes, and what fraction of the clock face does it sweep?",opts:["30 degrees, 1/12","60 degrees, 1/6","10 degrees, 1/36","360 degrees, 1"],ans:1,why:"6 degrees per minute x 10 = 60 degrees, which is 60/360 = 1/6 of the circle."},
+ {q:"At 3:00 exactly, what is the angle between the hands?",opts:["30 degrees","60 degrees","90 degrees","180 degrees"],ans:2,why:"The hour hand is at 3 x 30 = 90 degrees and the minute hand at 0 degrees, a gap of 90 degrees."},
+ {q:"A horse is tied at the corner of a large square field with a 21 m rope (pi = 22/7). What area can it graze?",opts:["1386 m2","693 m2","346.5 m2","173.25 m2"],ans:2,why:"A corner gives a quadrant: (1/4) x (22/7) x 21 x 21 = 346.5 m2. Using the full circle (1386) or a semicircle (693) would be wrong."}
+]);
+
+</script>
+</body>
+</html>

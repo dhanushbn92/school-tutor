@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction bench for carbon compounds</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+select{font:inherit;min-height:42px;border:1px solid var(--line);border-radius:9px;padding:6px;background:var(--card);color:var(--ink);width:100%}
+.res{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--bg);font-size:.92rem}
+.res .eq{font-weight:700;font-size:1.05rem;margin:4px 0;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.82rem;margin-top:6px}
+td,th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+.log{font-size:.82rem;margin:8px 0 0;padding-left:18px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Reaction bench for carbon compounds</h1>
+  <p class="goal" id="goal">Burn, hydrogenate, chlorinate or oxidise five carbon compounds and see which reactions each one can undergo.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="ctl">
+      <div><label for="fuel">Carbon compound</label><select id="fuel"></select></div>
+      <div><label for="cond">What you do to it</label><select id="cond"></select></div>
+    </div>
+    <svg id="scene" class="stage" viewBox="0 0 600 270" role="img" aria-label="Bench with a burner on the left and a reaction flask on the right"></svg>
+    <div class="row"><button class="primary" id="run">Run the experiment</button><button id="clear">Clear notebook</button></div>
+    <div class="res" id="res" aria-live="polite">Choose a compound and a treatment, then press Run.</div>
+    <h2 style="font-size:.9rem;margin:10px 0 0">Lab notebook</h2>
+    <ol class="log" id="log"></ol>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The combustion equation is balanced by the page from the formula; the atom table proves both sides match.</li>
+      <li>Opening or blocking the air holes changes the flame from blue and clean to yellow and sooty.</li>
+      <li>Only the unsaturated compounds react with hydrogen; only the saturated hydrocarbons are used for substitution here.</li>
+      <li>The oxidation of ethanol is the only one in which a colour (purple) fades.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg";
+var F=[
+ {id:"ch4",n:"Methane CH4",f:"CH4",C:1,H:4,O:0,sat:true,alc:false,sub:"CH3Cl"},
+ {id:"c3h8",n:"Propane C3H8",f:"C3H8",C:3,H:8,O:0,sat:true,alc:false,sub:"C3H7Cl"},
+ {id:"c2h4",n:"Ethene C2H4",f:"C2H4",C:2,H:4,O:0,sat:false,alc:false},
+ {id:"c2h2",n:"Ethyne C2H2",f:"C2H2",C:2,H:2,O:0,sat:false,alc:false},
+ {id:"etoh",n:"Ethanol C2H5OH",f:"C2H5OH",C:2,H:6,O:1,sat:false,alc:true}
+];
+var K=[["air","Burn in plenty of air (air holes open)"],["noair","Burn with the air holes blocked"],["h2","Heat with hydrogen and nickel catalyst"],["cl2","Mix with chlorine in sunlight"],["kmno4","Warm with alkaline KMnO4"]];
+function sub(s){return String(s).replace(/([A-Za-z])(\d+)/g,function(m,a,d){return a+d.replace(/\d/g,function(x){return String.fromCharCode(8320+(+x));});});}
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+[["fuel",F,function(x){return sub(x.n);}],["cond",K,function(x){return x[1];}]].forEach(function(a){var s=$(a[0]);a[1].forEach(function(x,i){var o=document.createElement("option");o.value=i;o.textContent=a[2](x);s.appendChild(o);});});
+/* combustion balancing computed from composition: fuel + a O2 -> b CO2 + c H2O */
+function balance(f){
+  var o2=f.C+f.H/4-f.O/2, m=[1,2,4].filter(function(k){return Math.abs(k*o2-Math.round(k*o2))<1e-9;})[0];
+  return {fu:m,o2:Math.round(m*o2),co2:m*f.C,h2o:m*f.H/2};
+}
+function atoms(f,k){return {C:f.C*k,H:f.H*k,O:f.O*k};}
+function eqHtml(parts){return parts.join(" ");}
+function combTable(f,b){
+  var L={C:f.C*b.fu,H:f.H*b.fu,O:f.O*b.fu+2*b.o2}, R={C:b.co2,H:2*b.h2o,O:2*b.co2+b.h2o};
+  var t="<table><tr><th>atoms</th><th>C</th><th>H</th><th>O</th></tr><tr><th>left</th><td>"+L.C+"</td><td>"+L.H+"</td><td>"+L.O+"</td></tr><tr><th>right</th><td>"+R.C+"</td><td>"+R.H+"</td><td>"+R.O+"</td></tr></table>";
+  return {t:t,ok:L.C===R.C&&L.H===R.H&&L.O===R.O};
+}
+function scene(st){ /* st: {flame:'none'|'blue'|'yellow', soot:bool, flask:{liq,label,bub}} */
+  var s=$("scene"); s.innerHTML="";
+  el(s,"rect",{x:0,y:236,width:600,height:34,fill:"var(--line)"});
+  /* burner */
+  el(s,"rect",{x:150,y:190,width:60,height:46,rx:4,fill:"#6b7a8c"});
+  el(s,"rect",{x:172,y:140,width:16,height:52,fill:"#8a99ab"});
+  var open=st.air!==false;
+  el(s,"rect",{x:168,y:170,width:24,height:12,fill:open?"var(--card)":"#333",stroke:"var(--ink)"});
+  var t=el(s,"text",{x:180,y:256,"text-anchor":"middle","font-size":14,fill:"var(--ink)"});t.textContent=open?"air holes open":"air holes blocked";
+  if(st.flame==="blue"){el(s,"path",{d:"M180 140 C150 110 170 80 180 52 C190 80 210 110 180 140Z",fill:"#3b82f6",opacity:.9});el(s,"path",{d:"M180 140 C168 124 176 108 180 94 C184 108 192 124 180 140Z",fill:"#bfdbfe"});}
+  if(st.flame==="yellow"){el(s,"path",{d:"M180 140 C140 100 160 60 172 26 C178 44 196 40 190 20 C220 70 225 110 180 140Z",fill:"#f5b301"});el(s,"path",{d:"M180 140 C165 122 172 104 180 90 C190 106 196 124 180 140Z",fill:"#fde68a"});}
+  /* cold plate for soot */
+  el(s,"rect",{x:120,y:6,width:120,height:10,rx:3,fill:"#9aa7b5"});
+  var pt=el(s,"text",{x:180,y:34,"text-anchor":"middle","font-size":13,fill:"var(--muted)"});
+  if(st.soot){el(s,"ellipse",{cx:180,cy:20,rx:46,ry:6,fill:"#111"});}
+  /* flask */
+  var fl=st.flask||{};
+  el(s,"path",{d:"M430 70 L430 120 L380 220 Q376 232 392 232 L508 232 Q524 232 520 220 L470 120 L470 70",fill:"none",stroke:"var(--ink)","stroke-width":3});
+  el(s,"path",{d:"M398 190 L502 190 L515 220 Q518 230 504 230 L396 230 Q382 230 385 220Z",fill:fl.liq||"#cbd5e1",opacity:.8});
+  var l2=el(s,"text",{x:450,y:55,"text-anchor":"middle","font-size":14,fill:"var(--ink)"});l2.textContent=fl.label||"";
+  if(fl.bub)for(var i=0;i<5;i++)el(s,"circle",{cx:410+i*20,cy:170-(i%2)*14,r:5,fill:"none",stroke:"var(--ink)"});
+  if(fl.sun){el(s,"circle",{cx:560,cy:40,r:16,fill:"#f5b301"});for(var a=0;a<8;a++){var an=a*Math.PI/4;el(s,"line",{x1:560+Math.cos(an)*22,y1:40+Math.sin(an)*22,x2:560+Math.cos(an)*30,y2:40+Math.sin(an)*30,stroke:"#f5b301","stroke-width":3});}}
+  var cap=el(s,"text",{x:300,y:262,"text-anchor":"middle","font-size":12,fill:"var(--muted)"});
+}
+function res(html){$("res").innerHTML=html;}
+var logn=0;
+function addLog(txt){var li=document.createElement("li");li.textContent=txt;$("log").appendChild(li);}
+$("run").onclick=function(){
+  var f=F[+$("fuel").value], c=K[+$("cond").value][0], cn=K[+$("cond").value][1];
+  var out="", st={flame:"none",air:true,flask:{liq:"#cbd5e1",label:""}}, obs="";
+  if(c==="air"||c==="noair"){
+    var b=balance(f), ct=combTable(f,b);
+    var eq=(b.fu>1?b.fu+" ":"")+sub(f.f)+" + "+b.o2+" O2 -> "+b.co2+" CO2 + "+b.h2o+" H2O + heat";
+    if(c==="air"){
+      st.air=true;
+      if(f.sat){st.flame="blue";obs="clean blue flame, no soot: complete combustion";}
+      else if(f.alc){st.flame="blue";obs="no soot: complete combustion (ethanol burns to CO2 and water)";}
+      else{st.flame="yellow";st.soot=true;obs="yellow sooty flame: an unsaturated compound has a higher percentage of carbon that does not burn completely";}
+      out="<b>Observation:</b> "+obs+".<div class='eq'>"+sub(eq).replace("-&gt;","→").replace("->","→")+"</div>Atom check (computed):"+ct.t+(ct.ok?"Balanced: atoms on both sides match.":"Not balanced.");
+      if(!f.sat&&!f.alc)out+="<br>Compare with methane: its flame stays blue because the carbon percentage is smaller and burns completely when air is plentiful. (The equation above shows complete burning; a sooty flame means part of the carbon is left unburnt.)";
+    } else {
+      st.air=false;st.flame="yellow";st.soot=true;
+      obs="yellow sooty flame and a black deposit: incomplete combustion";
+      out="<b>Observation:</b> "+obs+". With the air holes blocked there is not enough oxygen, so even a saturated fuel leaves unburnt carbon particles that glow yellow and settle as soot (vessels turn black). A blue flame would show complete combustion.";
+    }
+  } else if(c==="h2"){
+    st.flask={liq:"#e2e8f0",label:"H2 + Ni catalyst",bub:true};
+    if(f.sat){obs="no reaction";out="<b>Observation:</b> no reaction. Saturated compounds have no double or triple bond to open, so they do not undergo addition reactions.";}
+    else if(f.alc){obs="no reaction";out="<b>Observation:</b> no addition. Ethanol has only single bonds between its carbons; addition needs a C=C or C-triple-C bond.";}
+    else if(f.id==="c2h4"){obs="ethene becomes ethane";out="<b>Observation:</b> gas is absorbed in the presence of nickel: addition (hydrogenation).<div class='eq'>CH₂=CH₂ + H₂ → CH₃-CH₃ (Ni)</div>The unsaturated hydrocarbon becomes saturated. The same idea turns vegetable oils into vanaspati ghee. (28 g ethene + 2 g H₂ gives 30 g ethane.)";}
+    else{obs="ethyne becomes ethane (excess H2)";out="<b>Observation:</b> with excess hydrogen and nickel the triple bond is fully saturated.<div class='eq'>C₂H₂ + 2 H₂ → C₂H₆ (Ni)</div>Atom check: C 2 = 2, H 2 + 4 = 6.";}
+  } else if(c==="cl2"){
+    st.flask={liq:"#d9f99d",label:"Cl2 + sunlight",sun:true};
+    if(f.sat){obs="chlorine replaces hydrogen";
+      var prod=f.sub, eq2=sub(f.f)+" + Cl2 -> "+sub(prod)+" + HCl";
+      out="<b>Observation:</b> in sunlight chlorine replaces a hydrogen atom, one at a time: a substitution reaction.<div class='eq'>"+eq2.replace("->","→")+" (sunlight)</div>Atom check: C "+f.C+" = "+f.C+"; H "+f.H+" = "+(f.H-1)+" + 1; Cl 2 = 1 + 1. With more chlorine, CH₂Cl₂, CHCl₃ and CCl₄ also form (for methane).";}
+    else{obs="not the reaction to expect here";out="<b>Observation:</b> this is the substitution reaction of <i>saturated</i> hydrocarbons. This compound is not a saturated hydrocarbon, so choose methane or propane to see it.";}
+  } else {
+    if(f.alc){st.flask={liq:"#f0abfc",label:"KMnO4 (purple)"};obs="purple fades; ethanol becomes ethanoic acid";
+      st.flask.liq="#e5e7eb";
+      out="<b>Observation:</b> the purple colour of permanganate fades, which signals that oxidation has occurred.<div class='eq'>CH₃CH₂OH → CH₃COOH (alkaline KMnO₄, heat)</div>The alcohol is oxidised to a carboxylic acid; the oxidising agent supplies the oxygen. Unlike combustion, this stops at the acid stage instead of making CO₂ and water.";}
+    else{st.flask={liq:"#c084fc",label:"KMnO4 (purple)"};obs="not the oxidation of this chapter";out="<b>Observation:</b> the oxidation of this chapter is the change of an <i>alcohol</i> into a carboxylic acid. Try ethanol.";}
+  }
+  scene(st);res(out);
+  addLog(f.n+" + "+cn.toLowerCase()+" → "+obs);
+};
+$("clear").onclick=function(){$("log").innerHTML="";res("Choose a compound and a treatment, then press Run.");scene({flame:"none"});};
+scene({flame:"none"});
+
+quiz([
+ {q:"Ethyne burns in plenty of air with a yellow sooty flame, while methane burns blue. Why?",opts:["Unsaturated compounds have a larger percentage of carbon that does not burn completely","Methane has more oxygen","Ethyne is a liquid","Methane is an ionic compound"],ans:0,why:"Unsaturated hydrocarbons contain a larger percentage of carbon; the unburnt particles glow yellow and form soot."},
+ {q:"Which compound reacts with hydrogen in the presence of nickel?",opts:["Methane","Propane","Ethene","Ethanol"],ans:2,why:"Addition needs a double or triple carbon-carbon bond to open; ethene has C=C, the others do not."},
+ {q:"A reaction in which chlorine replaces hydrogen of methane in sunlight is called:",opts:["Addition","Substitution","Combustion","Oxidation"],ans:1,why:"One atom (Cl) takes the place of another (H): CH4 + Cl2 gives CH3Cl + HCl."}
+]);
+</script>
+</body>
+</html>

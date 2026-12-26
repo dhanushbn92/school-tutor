@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainwater harvesting across India</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .pt{cursor:pointer}
+  .pt circle{fill:var(--card);stroke:var(--accent);stroke-width:3}
+  .pt text{font-family:inherit;fill:var(--ink)}
+  .pt .n{font-size:16px;font-weight:700;text-anchor:middle}
+  .pt .l{font-size:14px}
+  .pt.sel circle{fill:var(--accent)}
+  .pt.sel .n{fill:var(--accent-ink)}
+  .pt.ok circle{fill:var(--okbg);stroke:var(--ok)}
+  .pt:focus-visible circle{stroke-width:6}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  #info{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem;min-height:70px}
+  .outline{fill:var(--bg);stroke:var(--muted);stroke-width:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Rainwater harvesting across India</h1>
+  <p class="goal" id="goal">Click places on a schematic map to learn which traditional rainwater structure belongs where, then take a challenge.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="seg" role="group" aria-label="Mode"><button id="mExp" aria-pressed="true">Explore</button><button id="mCh" aria-pressed="false">Challenge</button></div>
+    <svg id="map" class="stage" viewBox="0 0 540 570" role="group" aria-label="Schematic map of India with numbered places. Press a number to read about it.">
+      <path class="outline" d="M150 20 L260 40 L330 90 L440 100 L520 170 L430 205 L350 250 L340 330 L280 470 L255 535 L225 470 L170 340 L110 300 L88 235 L40 195 L62 150 L110 110z"/>
+      <text x="270" y="560" font-size="14" fill="var(--muted)" text-anchor="middle">Schematic outline, not to scale</text>
+      <g id="pts"></g>
+    </svg>
+    <div id="info" aria-live="polite">Pick a numbered place.</div>
+    <div class="seg" id="list" aria-label="Places as a list"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>People in each region built structures that suit their landscape: channels in the hills, tanks in the desert, stored water in fields, bamboo pipes in the north-east.</li>
+      <li>A tanka is built under or in the courtyard and linked to a sloping roof; the first spell of rain is not collected, so the water is clean. The collected water is called palar pani.</li>
+      <li>Johads and khadins hold rain on farm fields so the soil is moist enough for a crop.</li>
+      <li>Gendathur and Tamil Nadu show that old ideas are being revived, since groundwater is falling.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var P=[
+ ["Western Himalayas",205,75,"Guls or kuls: diversion channels that bring river water from the hill streams to fields for farming.","Click where diversion channels called guls or kuls bring river water to fields."],
+ ["Jaisalmer, Rajasthan",90,180,"Khadins: agricultural fields turned into rain-fed storage so water stands and moistens the soil for a crop.","Click where khadins turn fields into rain-fed storage."],
+ ["Bikaner, Phalodi and Barmer",145,222,"Tankas: underground tanks in the courtyard or under the house, joined by a pipe to a sloping roof. The first spell of rain cleans the roof and is not collected. The stored water, palar pani, lasts until the next monsoon and is considered the purest natural drinking water.","Click where almost all houses traditionally had underground tanks, tankas, for drinking water."],
+ ["Other parts of Rajasthan",185,170,"Johads: rain-fed storage structures made on agricultural fields in semi-arid and arid areas.","Click where johads are found, in parts of Rajasthan other than Jaisalmer."],
+ ["Flood plains of Bengal",385,245,"Inundation channels that carry flood water to irrigate fields.","Click where inundation channels irrigate fields in flood plains."],
+ ["Meghalaya",470,175,"A 200-year-old system of tapping stream and spring water with bamboo pipes, used for drip irrigation of crops such as betel and black pepper.","Click where bamboo pipes drip-irrigate betel and black pepper."],
+ ["Gendathur, Karnataka",215,430,"A village in Mysuru district well known for rooftop rainwater harvesting; nearly 200 households installed rooftop systems.","Click the village known for rooftop harvesting by nearly 200 households."],
+ ["Tamil Nadu",255,500,"The first state in India to make rooftop rainwater harvesting compulsory for all houses.","Click the first state to make rooftop harvesting compulsory for all houses."]];
+var mode="exp",qi=0,score=0,tries=0,selI=-1,NS="http://www.w3.org/2000/svg",GS=[];
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+P.forEach(function(p,i){var g=mk("g",{class:"pt",tabindex:"0",role:"button","aria-label":p[0]},$("pts"));
+ mk("circle",{cx:p[1],cy:p[2],r:17},g);mk("text",{x:p[1],y:p[2]+6,class:"n"},g).textContent=i+1;
+ var go=function(){pick(i);};g.addEventListener("click",go);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});GS.push(g);
+ var b=document.createElement("button");b.textContent=(i+1)+". "+p[0];b.onclick=go;$("list").appendChild(b);});
+function paint(){GS.forEach(function(g,i){g.setAttribute("class","pt"+(i===selI?" sel":""));});}
+function pick(i){selI=i;
+ if(mode==="exp"){$("info").innerHTML="";var b=document.createElement("b");b.textContent=P[i][0]+": ";$("info").appendChild(b);$("info").appendChild(document.createTextNode(P[i][3]));}
+ else{tries++;if(i===qi){score++;$("info").textContent="Correct. "+P[i][0]+": "+P[i][3];qi++;if(qi>=P.length){$("info").textContent+=" Challenge over: "+score+" correct in "+tries+" clicks.";qi=0;score=0;tries=0;}else{$("info").textContent+=" Next: "+P[qi][4];}}
+  else{$("info").textContent=P[i][0]+" is not the place. "+P[i][3]+" Try again: "+P[qi][4];}}
+ paint();}
+function setMode(m){mode=m;qi=0;score=0;tries=0;selI=-1;$("mExp").setAttribute("aria-pressed",m==="exp");$("mCh").setAttribute("aria-pressed",m==="ch");$("info").textContent=m==="exp"?"Pick a numbered place.":P[0][4];paint();}
+$("mExp").onclick=function(){setMode("exp");};$("mCh").onclick=function(){setMode("ch");};
+paint();
+quiz([
+ {q:"What is the first spell of rain doing in a tanka system?", opts:["It is collected first","It cleans the roof and pipe and is not collected","It fills the khadin","It is sold"], ans:1, why:"The first rain washes the roof and pipe; the later, cleaner rain is stored."},
+ {q:"Which pair is correctly matched?", opts:["Khadin: Jaisalmer fields","Guls and kuls: Bengal flood plains","Bamboo drip: Rajasthan","Inundation channels: Meghalaya"], ans:0, why:"Khadins are in Jaisalmer, guls or kuls in the western Himalayas, bamboo drip in Meghalaya, inundation channels in Bengal."},
+ {q:"Why are old harvesting methods being revived today?", opts:["Groundwater is falling and the cost of supply is increasing","Rain has stopped","Tubewells are free","Dams have vanished"], ans:0, why:"Piped supply and tubewells made people forget these methods, but falling groundwater and rising costs bring them back."}
+]);
+</script>
+</body>
+</html>

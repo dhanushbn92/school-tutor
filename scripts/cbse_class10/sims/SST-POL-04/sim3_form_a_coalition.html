@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form a coalition government</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .pr{margin:6px 0}
+  .pr button{width:100%;text-align:left}
+  .pr button[aria-pressed=true]{background:var(--okbg);border-color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Form a coalition government</h1>
+<p class="goal" id="goal">Combine parties to reach a majority, and see how many parties with a real chance make a party system.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p class="note">Fictional state assembly of 100 seats; seat numbers are illustrative. A majority needs more than half: 51 or more.</p>
+<div id="ps" role="group" aria-label="Parties in the assembly"></div>
+<svg class="stage" viewBox="0 0 400 64" role="img" aria-label="Seats bar with a majority line at 51"><rect x="10" y="22" width="380" height="22" fill="none" stroke="currentColor" opacity=".4"/><rect id="fill" x="10" y="22" width="0" height="22" fill="var(--accent)"/><line x1="203.8" y1="12" x2="203.8" y2="54" stroke="var(--bad)" stroke-width="3"/><text x="207" y="12" font-size="11" fill="currentColor">majority: 51</text><text id="tx" x="12" y="60" font-size="11" fill="currentColor"></text></svg>
+<p class="readout" id="res" aria-live="polite"></p>
+<div class="row"><label for="chal">Challenge</label>
+<select id="chal" aria-label="Challenge" style="min-height:40px"><option value="0">Free play</option><option value="1">Majority with the fewest parties</option><option value="2">Majority without the Surya Party</option><option value="3">Majority with the fewest spare seats</option></select>
+<button id="chk" class="primary">Check my coalition</button><button id="rs">Reset</button></div>
+<p class="fb" id="msg" aria-live="polite"></p>
+<hr style="border:0;border-top:1px solid var(--line)">
+<label for="np">How many parties have a real chance of coming to power? <span class="readout" id="npv">3</span></label>
+<input id="np" type="range" min="1" max="6" value="3" aria-label="Number of parties with a real chance">
+<p class="readout" id="sys" aria-live="polite"></p>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>Add parties one by one: the bar passes the red majority line at 51 seats. No single party reaches it alone, so a coalition is needed.</li>
+<li>A group of parties joining for an election or a government is an alliance or front.</li>
+<li>Many coalitions are possible, but the fewest-parties challenge has exactly one answer.</li>
+<li>The slider counts parties with a real chance of power, not how many exist: one is not a democratic option, two is a two-party system, three or more is multi-party.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var P=[["Surya Party",36],["Nadi Party",30],["Parvat Party",14],["Tara Party",12],["Van Party",8]], on=[0,0,0,0,0];
+function seats(m){var t=0;for(var i=0;i<5;i++) if(m>>i&1) t+=P[i][1]; return t;}
+function cnt(m){var c=0;for(var i=0;i<5;i++) if(m>>i&1) c++; return c;}
+function mask(){var m=0;for(var i=0;i<5;i++) if(on[i]) m|=1<<i; return m;}
+var best={minp:9,minx:999};
+for(var m=1;m<32;m++){var s=seats(m); if(s>=51){ if(cnt(m)<best.minp) best.minp=cnt(m); if(s-51<best.minx) best.minx=s-51; }}
+function draw(){
+  var m=mask(), s=seats(m);
+  $("fill").setAttribute("width",Math.min(380,s*3.8)); $("tx").textContent=s+" of 100 seats";
+  $("res").textContent=s>=51?("Majority: "+s+" seats. This coalition can form the government."):("Only "+s+" seats: "+(51-s)+" short of a majority.");
+  var h=$("ps"); h.innerHTML="";
+  P.forEach(function(p,i){var b=document.createElement("button"); b.setAttribute("aria-pressed",on[i]?"true":"false"); b.textContent=(on[i]?"In coalition: ":"Add: ")+p[0]+" ("+p[1]+" seats)"; b.onclick=function(){on[i]=on[i]?0:1; $("msg").textContent=""; draw();}; var d=document.createElement("div"); d.className="pr"; d.appendChild(b); h.appendChild(d);});
+  var n=+$("np").value; $("npv").textContent=n;
+  $("sys").textContent=n===1?"One-party system: not a democratic option, because a democracy must let at least two parties compete and give the ruling party a fair chance of losing.":(n===2?"Two-party system: power usually changes between two main parties; others may win a few seats (as in the USA or UK).":"Multi-party system: three or more parties have a reasonable chance, alone or in alliance. India has this system.");
+}
+$("np").addEventListener("input",draw);
+$("chal").addEventListener("change",function(){$("msg").textContent="";});
+$("chk").onclick=function(){
+  var m=mask(), s=seats(m), g=+$("chal").value, o=$("msg"); o.className="fb no";
+  if(s<51){o.textContent="Not yet a majority: you need 51 seats and have "+s+"."; return;}
+  if(g===1){ if(cnt(m)===best.minp){o.className="fb ok";o.textContent="Yes. Only a two-party coalition (Surya + Nadi) reaches 51 with just two partners.";} else o.textContent="It is a majority, but "+cnt(m)+" parties is more than needed. Try fewer."; return;}
+  if(g===2){ if(!(m&1)){o.className="fb ok";o.textContent="Yes. Without Surya, a coalition such as Nadi, Parvat and Tara (56 seats) still has a majority.";} else o.textContent="Surya is still in your coalition. Remove it and rebuild."; return;}
+  if(g===3){ if(s-51===best.minx){o.className="fb ok";o.textContent="Yes. "+s+" seats leaves only "+(s-51)+" spare, the narrowest majority: every partner then has bargaining power.";} else o.textContent="A majority, but with "+(s-51)+" spare seats. A narrower one exists."; return;}
+  o.className="fb ok"; o.textContent="Majority with "+cnt(m)+" parties and "+s+" seats. Try a challenge too.";
+};
+$("rs").onclick=function(){on=[0,0,0,0,0];$("msg").textContent="";$("np").value=3;$("chal").value="0";draw();};
+draw();
+
+quiz([
+ {
+  "q": "No party in the assembly has 51 seats. What usually happens in a multi-party system?",
+  "opts": [
+   "Parties join hands in a coalition",
+   "The largest party rules without a majority",
+   "A one-party system begins",
+   "Elections are cancelled"
+  ],
+  "ans": 0,
+  "why": "When no party gets a majority, several parties join hands to form a coalition government."
+ },
+ {
+  "q": "Which statement describes a two-party system?",
+  "opts": [
+   "Power usually changes between two main parties, though others may exist",
+   "Only two parties are allowed by law",
+   "Three or more parties have a real chance",
+   "Only one party may rule"
+  ],
+  "ans": 0,
+  "why": "Other parties may contest and win a few seats, but only two have a serious chance of forming a government."
+ },
+ {
+  "q": "Why is a one-party system not called a democratic option?",
+  "opts": [
+   "It does not let parties compete or give the ruling party a fair chance of losing",
+   "It has too many parties",
+   "Elections are held every year",
+   "It has an alliance"
+  ],
+  "ans": 0,
+  "why": "A democracy must allow at least two parties to compete and let the ruling party lose."
+ }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match the crop to conditions</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  select{font:inherit;min-height:40px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .res{font-size:.88rem;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+  .res .ok{color:var(--ok);font-weight:700}.res .no{color:var(--bad);font-weight:700}
+  .sub{color:var(--muted);font-size:.8rem}
+  .rk{display:grid;grid-template-columns:110px 1fr 40px;gap:6px;align-items:center;font-size:.82rem;margin:3px 0}
+  .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Match the crop to conditions</h1>
+  <p class="goal" id="goal">Set temperature, rainfall, season and soil, then grow rice, wheat, maize, millets or pulses and see which conditions suit each.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="grid2">
+      <div>
+        <label for="tp">Growing temperature: <span class="readout" id="tpv">28</span> &deg;C</label>
+        <input id="tp" type="range" min="10" max="35" step="1" value="28">
+        <label for="rn">Annual rainfall: <span class="readout" id="rnv">120</span> cm</label>
+        <input id="rn" type="range" min="20" max="250" step="5" value="120">
+        <label for="ss">Season: </label>
+        <select id="ss" aria-label="Season"><option value="kharif">Kharif (monsoon)</option><option value="rabi">Rabi (winter)</option></select>
+        <label for="sl"> Soil: </label>
+        <select id="sl" aria-label="Soil"><option value="alluvial">Alluvial / delta</option><option value="black">Black soil</option><option value="sandy">Sandy / red</option></select>
+        <div class="row" style="margin-top:8px"><label for="cp">Crop to grow: </label>
+        <select id="cp" aria-label="Crop to grow"></select>
+        <button class="primary" id="run">Grow it</button><button id="reset">Reset</button></div>
+      </div>
+      <div>
+        <div id="res" aria-live="polite" class="res">Press Grow it.</div>
+      </div>
+    </div>
+    <h2 style="margin-top:10px">Which crop likes these conditions?</h2>
+    <div id="rank"></div>
+    <p class="sub">Textbook facts: rice above 25 &deg;C and over 100 cm; wheat 50-75 cm in a cool winter; maize 21-27 &deg;C. Thresholds marked (illustrative) are simplified for the lab.</p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The ranking bars show how many needs of each crop your conditions meet, and they change as you slide.</li>
+      <li>Rice needs heat and a lot of water; wheat needs a cool season and moderate even rain.</li>
+      <li>Millets and pulses still do well when you cut the rainfall, because they are hardy.</li>
+      <li>Switching to rabi turns rice's season check to No even if the climate looks right.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim ---- */
+
+/* each crop: list of checks [label, test(fn), explanation if it fails] */
+var CR={
+ rice:{n:"Rice",reg:"West Bengal, Uttar Pradesh, Punjab, Andhra Pradesh, Telangana, Tamil Nadu, Bihar, Odisha, Assam; canals and tubewells in Punjab and Haryana.",
+  c:[["Heat above 25 \u00b0C",function(t,r,s,o){return t>25;},"Rice needs heat above 25 \u00b0C."],
+     ["More than 100 cm rain",function(t,r,s,o){return r>100;},"Rice needs high humidity and over 100 cm of rain (or irrigation where rain is short)."],
+     ["Kharif season",function(t,r,s,o){return s==="kharif";},"Rice is a kharif crop."],
+     ["Alluvial / delta soil",function(t,r,s,o){return o==="alluvial";},"Rice grows on plains, coasts and deltas."]]},
+ wheat:{n:"Wheat",reg:"Punjab, Haryana, Uttar Pradesh, Madhya Pradesh, Bihar, Rajasthan; Ganga-Satluj plains and Deccan black soil.",
+  c:[["Cool growing period (below 20 \u00b0C, illustrative)",function(t,r,s,o){return t<20;},"Wheat needs a cool growing period."],
+     ["50-75 cm rain",function(t,r,s,o){return r>=50&&r<=75;},"Wheat needs about 50 to 75 cm of rain spread evenly through the season."],
+     ["Rabi season",function(t,r,s,o){return s==="rabi";},"Wheat is a winter (rabi) crop."],
+     ["Alluvial or black soil",function(t,r,s,o){return o==="alluvial"||o==="black";},"The wheat zones are the Ganga-Satluj plains and the Deccan black soil region."]]},
+ maize:{n:"Maize",reg:"Grown on old alluvial soil; better seeds, fertiliser and irrigation have raised output.",
+  c:[["21-27 \u00b0C",function(t,r,s,o){return t>=21&&t<=27;},"Maize grows best at 21 to 27 \u00b0C."],
+     ["Kharif season",function(t,r,s,o){return s==="kharif";},"Maize is a kharif crop."],
+     ["Alluvial soil",function(t,r,s,o){return o==="alluvial";},"Maize grows best on old alluvial soil."]]},
+ millets:{n:"Millets (jowar, bajra, ragi)",reg:"Jowar: Maharashtra, Karnataka; bajra: Rajasthan, Uttar Pradesh; ragi: Karnataka, Tamil Nadu.",
+  c:[["Little water: under 75 cm (illustrative)",function(t,r,s,o){return r<75;},"Millets are hardy, rain-fed crops that need little water."],
+     ["Kharif season",function(t,r,s,o){return s==="kharif";},"Jowar and bajra are kharif crops."],
+     ["Sandy, red or black soil",function(t,r,s,o){return o==="sandy"||o==="black";},"Bajra suits sandy and shallow black soils; ragi does well on red, black and sandy soils."]]},
+ pulses:{n:"Pulses",reg:"Madhya Pradesh, Rajasthan, Maharashtra, Uttar Pradesh, Karnataka.",
+  c:[["Little moisture: under 75 cm (illustrative)",function(t,r,s,o){return r<75;},"Pulses need little moisture and survive dry conditions."],
+     ["Any soil, any season",function(t,r,s,o){return true;},"Different pulses are grown in kharif (tur, moong, urad) and rabi (gram, masur, peas) seasons."]]}
+};
+var keys=Object.keys(CR), cp=$("cp");
+keys.forEach(function(k){var o=document.createElement("option"); o.value=k; o.textContent=CR[k].n; cp.appendChild(o);});
+function vals(){return [+$("tp").value,+$("rn").value,$("ss").value,$("sl").value];}
+function score(k){var v=vals(),p=0; CR[k].c.forEach(function(c){if(c.f===undefined){} if(c[1](v[0],v[1],v[2],v[3]))p++;}); return p;}
+function ranking(){
+  var h=$("rank"); h.innerHTML="";
+  keys.forEach(function(k){
+    var s=score(k), n=CR[k].c.length;
+    var r=document.createElement("div"); r.className="rk";
+    r.innerHTML="<span>"+CR[k].n.split(" (")[0]+"</span><span class='bar'><i style='width:"+(100*s/n)+"%'></i></span><span>"+s+"/"+n+"</span>";
+    h.appendChild(r);
+  });
+}
+function upd(){$("tpv").textContent=$("tp").value; $("rnv").textContent=$("rn").value; ranking();}
+$("run").onclick=function(){
+  var k=cp.value, v=vals(), c=CR[k].c, p=0, out="<b>"+CR[k].n+"</b><br>";
+  c.forEach(function(x){var ok=x[1](v[0],v[1],v[2],v[3]); if(ok)p++; out+=(ok?"<span class='ok'>Yes</span> ":"<span class='no'>No</span> ")+x[0]+(ok?"":" - "+x[2])+"<br>";});
+  var verdict=p===c.length?"Healthy crop. These conditions suit it.":(p>=c.length-1?"Weak yield: one condition is wrong.":"The crop fails in these conditions.");
+  out+="<p><b>"+verdict+"</b></p><p class='sub'>Main areas: "+CR[k].reg+"</p>";
+  $("res").innerHTML=out;
+};
+$("reset").onclick=function(){$("tp").value=28;$("rn").value=120;$("ss").value="kharif";$("sl").value="alluvial";cp.value="rice";$("res").textContent="Press Grow it.";upd();};
+["tp","rn"].forEach(function(id){$(id).addEventListener("input",upd);});
+["ss","sl"].forEach(function(id){$(id).addEventListener("change",upd);});
+upd();
+
+quiz([
+ {q:"A region has temperature above 25 \u00b0C, over 100 cm of rain and delta soil in the kharif season. Which food crop suits it?", opts:["Wheat","Rice","Bajra","Gram"], ans:1, why:"Rice needs heat above 25 \u00b0C, high humidity, more than 100 cm of rain and delta or plain soil."},
+ {q:"Wheat does best with which conditions?", opts:["Hot, very wet kharif season","A cool growing season, about 50-75 cm of evenly spread rain and bright sunshine as grain ripens","Over 200 cm of rain","Frost-free hot weather all year"], ans:1, why:"Wheat is a rabi crop that needs a cool growing period, 50 to 75 cm of even rain and sunshine at ripening."},
+ {q:"Why do farmers grow pulses in rotation with other crops?", opts:["Pulses need a lot of water","Most pulses are legumes whose roots fix nitrogen and enrich the soil","Pulses are only grown in Punjab","Pulses kill weeds"], ans:1, why:"Legume root nodules fix nitrogen, so a crop sown after pulses finds richer soil; arhar is the exception."}
+]);
+</script>
+</body>
+</html>

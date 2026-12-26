@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two routes to federation</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;margin:3px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.good{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .chip.done{opacity:.7;cursor:default}
+  .bk{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bk h3{font-size:.85rem;margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+  .msg{font-size:.88rem;min-height:2.6em;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .bar{height:22px;border-radius:5px;background:var(--accent);transition:width .3s}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Two routes to federation</h1>
+  <p class="goal" id="goal">Link each country and each feature to coming together or holding together, and see how the route shapes the centre and the units.</p>
+  <div class="card">
+    <h2>Try it</h2>
+<div id="m"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each correct link is drawn as a line; USA, Switzerland and Australia all go to one box, India, Spain and Belgium to the other.</li>
+      <li>The features split the same way: equal strong units on one side, a stronger centre and unequal powers on the other.</li>
+      <li>A wrong link gives a hint about how the federation was formed, not just the word No.</li>
+      <li>The route by which a federation forms helps decide how strong the centre is.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* connect matcher engine: pick a left card, then a right card; correct links are drawn as lines */
+function Matcher(cfg){
+  var host=$(cfg.host), sel=null, links={}, tries=0;
+  host.innerHTML='<div class="mwrap" style="position:relative"><svg class="mlines" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg><div class="mcols" style="display:grid;grid-template-columns:1fr 1fr;gap:28px"><div class="mL"></div><div class="mR"></div></div></div><div class="msg" aria-live="polite" id="'+cfg.host+'msg">'+cfg.start+'</div><div class="row" style="margin-top:8px"><button id="'+cfg.host+'rs">Reset</button><span class="readout" id="'+cfg.host+'sc"></span></div>';
+  var L=host.querySelector(".mL"), R=host.querySelector(".mR"), svg=host.querySelector(".mlines"), msg=$(cfg.host+"msg");
+  var lb={}, rb={};
+  cfg.left.forEach(function(it){var b=document.createElement("button");b.className="chip";b.style.display="block";b.style.width="100%";b.style.textAlign="left";b.textContent=it.t;b.onclick=function(){pickL(it.id);};L.appendChild(b);lb[it.id]=b;});
+  cfg.right.forEach(function(it){var b=document.createElement("button");b.className="chip";b.style.display="block";b.style.width="100%";b.style.textAlign="left";b.textContent=it.t;b.onclick=function(){pickR(it.id);};R.appendChild(b);rb[it.id]=b;});
+  function pickL(id){ if(links[id]) return; sel=id; Object.keys(lb).forEach(function(k){lb[k].classList.toggle("sel",k===id);}); msg.textContent="Now choose the card on the right that goes with: "+lbText(id); }
+  function lbText(id){return lb[id].textContent;}
+  function pickR(rid){
+    if(!sel){msg.textContent="First choose a card on the left."; return;}
+    tries++;
+    if(cfg.pairs[sel]===rid){ links[sel]=rid; lb[sel].classList.remove("sel"); lb[sel].classList.add("good"); lb[sel].classList.add("done"); msg.textContent="Linked. "+cfg.why[sel]; sel=null; draw(); }
+    else { rb[rid].classList.add("bad"); setTimeout(function(){rb[rid].classList.remove("bad");},700); msg.textContent="Not a match. "+(cfg.wrong?cfg.wrong(sel,rid):"Think again about how these two connect."); }
+    var n=Object.keys(links).length; $(cfg.host+"sc").textContent=n+" of "+cfg.left.length+" linked, "+tries+" tries"+(n===cfg.left.length?" - all linked!":"");
+  }
+  function draw(){
+    var wr=host.querySelector(".mwrap").getBoundingClientRect(); svg.innerHTML="";
+    var col=getComputedStyle(document.documentElement).getPropertyValue("--ok");
+    Object.keys(links).forEach(function(k){
+      var a=lb[k].getBoundingClientRect(), b=rb[links[k]].getBoundingClientRect();
+      var ln=document.createElementNS("http:/"+"/www.w3.org/2000/svg","line");
+      ln.setAttribute("x1",a.right-wr.left); ln.setAttribute("y1",a.top+a.height/2-wr.top);
+      ln.setAttribute("x2",b.left-wr.left); ln.setAttribute("y2",b.top+b.height/2-wr.top);
+      ln.setAttribute("stroke",col); ln.setAttribute("stroke-width","3"); svg.appendChild(ln);
+    });
+  }
+  $(cfg.host+"rs").onclick=function(){links={};sel=null;tries=0;Object.keys(lb).forEach(function(k){lb[k].className="chip";lb[k].style.display="block";});msg.textContent=cfg.start;$(cfg.host+"sc").textContent="";draw();};
+  window.addEventListener("resize",draw); setTimeout(draw,50);
+}
+
+Matcher({host:"m",start:"Choose a card on the left, then the route on the right that fits it.",
+ left:[{id:"usa",t:"USA"},{id:"swi",t:"Switzerland"},{id:"aus",t:"Australia"},{id:"ind",t:"India"},{id:"spa",t:"Spain"},{id:"bel",t:"Belgium"},
+  {id:"f1",t:"Independent states pool some sovereignty for security and strength"},{id:"f2",t:"Units are usually equal and strong against the centre"},{id:"f3",t:"A large country divides power among units created within it"},{id:"f4",t:"The centre tends to be stronger; some units have special arrangements"}],
+ right:[{id:"ct",t:"Coming together federation"},{id:"ht",t:"Holding together federation"}],
+ pairs:{usa:"ct",swi:"ct",aus:"ct",ind:"ht",spa:"ht",bel:"ht",f1:"ct",f2:"ct",f3:"ht",f4:"ht"},
+ why:{usa:"Independent states joined to form a bigger unit.",swi:"Independent states joined to form a bigger unit.",aus:"Independent states joined to form a bigger unit.",ind:"A large country shared power with units created within it.",spa:"A large country shared power with units created within it.",bel:"Belgium shared power among units created within it.",
+ f1:"Pooling sovereignty is how independent states come together.",f2:"Because independent states joined as equals, the units are strong.",f3:"Power is divided after the units are created inside the country.",f4:"The centre is stronger and units can hold unequal powers, as with special provisions for some Indian states."},
+ wrong:function(l,r){return "Ask: did independent states join up (coming together), or was power divided within one large country (holding together)?";}});
+
+quiz([{"q": "Four independent countries agree to unite, each with equal representation in the joint upper house. What kind of federation is this?", "opts": ["Holding together", "Coming together", "Unitary", "A Union Territory"], "ans": 1, "why": "Independent states pooling sovereignty is a coming together federation, and equal units are typical of it."}, {"q": "Which pair of countries are both holding together federations?", "opts": ["USA and Switzerland", "Australia and India", "India and Spain", "Switzerland and Belgium"], "ans": 2, "why": "India, Spain and Belgium are holding together; the USA, Switzerland and Australia are coming together."}, {"q": "Where is the centre usually stronger?", "opts": ["Coming together, because the units are equal and strong", "Holding together, because power is divided within a large country", "Neither of them", "Both equally"], "ans": 1, "why": "In holding together federations the centre tends to be stronger and the units may hold unequal powers."}]);
+</script>
+</body>
+</html>

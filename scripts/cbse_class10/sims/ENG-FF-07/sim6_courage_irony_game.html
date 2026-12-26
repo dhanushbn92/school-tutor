@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courage, irony and device game</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.rw{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;align-items:center;margin:6px 0;border-bottom:1px solid var(--line);padding-bottom:6px}.rw span{font-weight:600}.tg{min-height:40px}.tg.y{background:var(--okbg);border-color:var(--ok)}.tg.n{background:var(--badbg);border-color:var(--bad)}
+.hd{font-size:.8rem;color:var(--muted)}.devs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}.sit{font-weight:700}
+.exp{grid-column:1/-1;font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Courage, irony and device game</h1>
+<p class="goal" id="goal">Win the game by spotting who is brave in action, then naming the poem's devices.</p>
+<div class="card">
+<h2>Try it</h2>
+<p class="goal">Level 1: for each character, set what others think and what they do. Level 2: name the device. Win both to earn the Irony badge.</p>
+<div id="g1"></div>
+<div class="row"><button id="chk" class="primary">Check level 1</button><button id="reset">Reset game</button></div>
+<p class="fb" id="m1" aria-live="polite"></p>
+<div id="g2" hidden><h2>Level 2: device detective</h2><p id="clue" class="sit"></p><div id="dev" class="devs"></div><p class="fb" id="m2" aria-live="polite"></p><p>Score: <span class="readout" id="s2">0</span> of 5. Badge: <span id="badge" class="readout">locked</span></p></div>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>The row for each loud character is Yes for 'seen as brave' and No for 'acts'.</li><li>Custard and Valli flip the pattern: not seen as brave, yet they act.</li><li>That mismatch between appearance and reality is what irony means here.</li><li>Each device in level 2 has a different job: comparison, exaggeration, sound, invention, contrast of outcome.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+var CH=[
+["Belinda",1,0,"People call her as brave as a barrel of bears, but she is helpless with fright."],
+["Ink the kitten",1,0,"Said to chase lions out of the house, yet runs for cover."],
+["Blink the mouse",1,0,"Part of the boasting household; runs for cover too."],
+["Mustard the dog",1,0,"Compared to an enraged tiger, but panics when the pirate comes."],
+["Custard the dragon",0,1,"Teased as a coward, yet the only one who acts and swallows the pirate."],
+["The pirate",1,0,"Looks fierce with pistols and a cutlass, but is dealt with in a minute."],
+["Valli (story)",0,1,"Adults treat her as a small girl, yet she plans and takes a journey alone."]];
+var st=[],won=false;
+function draw1(){
+  var g=$("g1");g.innerHTML="";var hd=h("div","rw");hd.appendChild(h("span","hd","Character"));hd.appendChild(h("span","hd","Seen as brave or fearsome by others?"));hd.appendChild(h("span","hd","Shows courage in action?"));g.appendChild(hd);
+  CH.forEach(function(c,i){var r=h("div","rw");r.appendChild(h("span","",c[0]));
+   [0,1].forEach(function(k){var v=st[i][k];var b=h("button","tg"+(v===1?" y":v===0?" n":""),v===null?"Tap to set":(v?"Yes":"No"));b.setAttribute("aria-label",c[0]+": "+(k?"shows courage in action":"seen as brave by others")+", "+(v===null?"not set":(v?"yes":"no")));
+    b.onclick=function(){st[i][k]=v===null?1:(v===1?0:null);draw1();};r.appendChild(b);});
+   if(c.chk){r.appendChild(h("div","exp",c.chk));}g.appendChild(r);});
+}
+function reset(){st=CH.map(function(){return [null,null];});CH.forEach(function(c){delete c.chk;});$("m1").textContent="";$("g2").hidden=true;lvl2=0;sc2=0;$("s2").textContent=0;$("badge").textContent="locked";draw1();}
+$("chk").onclick=function(){
+  var ok=0,unset=0;CH.forEach(function(c,i){var a=st[i];if(a[0]===null||a[1]===null){unset++;c.chk="Set both columns first.";return;}
+   if(a[0]===c[1]&&a[1]===c[2]){ok++;c.chk="Correct. "+c[3];}
+   else c.chk="Check again. "+c[3];});
+  var m=$("m1");m.className="fb "+(ok===CH.length?"ok":"no");
+  m.textContent=ok===CH.length?"Level 1 cleared. Notice the pattern: the loud ones fail, the labelled coward and the small girl act. That gap between appearance and reality is irony. Level 2 is open.":ok+" of "+CH.length+" correct. Read the note under each row.";
+  draw1();if(ok===CH.length){$("g2").hidden=false;next();}};
+var D=[["simile","Comparison using 'as' or 'like'"],["hyperbole","Deliberate exaggeration"],["onomatopoeia","A word that imitates a sound"],["coined word","An invented, playful word"],["irony","The opposite of what is expected"],["mock-heroic tone","Heroic events told like a nursery tale"],["couplet rhyme","Pairs of rhyming lines"]];
+var Q=[
+["Mustard's bravery is compared to the rage of a tiger.",0,"Simile: a direct comparison."],
+["The pets are said to chase lions out of the house.",1,"Hyperbole: absurd exaggeration of their courage."],
+["The cry 'Meowch!' sounds like a kitten's yelp.",2,"Onomatopoeia: it imitates a sound."],
+["'Realio, trulio' is a made-up intensifier.",3,"Coined word: invented for fun."],
+["The pets who boast of courage run; the 'coward' saves the day.",4,"Irony: the outcome is opposite to the labels."]];
+var lvl2=0,sc2=0,lock=false;
+function next(){
+  var d=$("dev");d.innerHTML="";$("m2").textContent="";
+  if(lvl2>=Q.length){$("clue").textContent="All five found.";$("badge").textContent="IRONY BADGE earned";$("m2").className="fb ok";$("m2").textContent="You won: level 1 and level 2 cleared. The poem is a ballad in couplets with a mock-heroic tone, and its central irony is that Custard is the hero. In Valli's story, courage also shows in action, not in labels.";return;}
+  $("clue").textContent=(lvl2+1)+". "+Q[lvl2][0];lock=false;
+  D.forEach(function(x,k){var b=h("button","opt",x[0]);b.onclick=function(){if(lock)return;
+    if(k===Q[lvl2][1]){lock=true;sc2++;$("s2").textContent=sc2;b.classList.add("right");b.textContent+=" (correct)";$("m2").className="fb ok";$("m2").textContent="Yes. "+Q[lvl2][2];lvl2++;setTimeout(next,1800);}
+    else{b.disabled=true;b.textContent+=" (no)";b.classList.add("wrong");$("m2").className="fb no";$("m2").textContent="Not "+x[0]+" ("+x[1]+"). Try another.";}};d.appendChild(b);});
+}
+$("reset").onclick=reset;reset();
+quiz([{"q": "Why is Custard the central irony of the poem?", "opts": ["He looks fierce and acts bravely while thinking himself a coward", "He is the biggest pet", "He wins a prize", "He talks the loudest"], "ans": 0, "why": "The 'coward' is the hero and the boasters are the cowards: the result is the opposite of the labels."}, {"q": "How do Valli and Custard share an idea about courage?", "opts": ["Both boast of it", "Both show courage as action rather than a label", "Both avoid danger", "Both win a reward"], "ans": 1, "why": "Valli acts on her wish to travel alone; Custard acts at the crisis. Neither one's courage is claimed."}, {"q": "How do they differ at the end?", "opts": ["Valli grows and her mood darkens; Custard does not change and the poem laughs affectionately", "Both change greatly", "Custard grows and Valli does not", "Neither is affected"], "ans": 0, "why": "Valli comes home quieter and wiser; Custard still cries for a safe cage."}]);
+</script>
+</body>
+</html>

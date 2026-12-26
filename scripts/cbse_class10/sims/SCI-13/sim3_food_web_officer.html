@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forest officer: change the food web</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+  select{font:inherit;min-height:40px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .res{margin:8px 0 0;padding:0;list-style:none;font-size:.88rem}
+  .res li{border-top:1px solid var(--line);padding:4px 0}
+  .sum{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;margin-top:8px;min-height:3em}
+  g.nd{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Forest officer: change the food web</h1>
+  <p class="goal" id="goal">Play the forest officer: remove or add one species in a grassland food web and watch how the change spreads, and how a web differs from a single chain.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <button id="mw" aria-pressed="true">Food web (interlinked)</button>
+      <button id="mc" aria-pressed="false">Single food chain only</button>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 600 340" role="img" aria-label="Grassland food web with arrows pointing towards the eater"></svg>
+    <div class="ctl">
+      <div><label for="sp">Species you act on (or click it in the picture)</label><select id="sp"></select></div>
+      <div><label for="ac">Your decision</label><select id="ac"><option value="remove">Remove it (hunting, poison)</option><option value="add">Add many more of it</option></select></div>
+    </div>
+    <div class="row"><button id="go" class="primary">Apply decision</button><button id="rs">Reset the ecosystem</button></div>
+    <div class="sum" id="sum" aria-live="polite">Pick a species and a decision, then press Apply. Arrows point towards the eater.</div>
+    <ul class="res" id="res"></ul>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Remove the snake in the web: mice and frogs rise, the hawk turns to the rabbits, and the grasshoppers fall as there are more frogs - one change spreads through the web.</li>
+      <li>Switch to the single chain and remove the frog: the snake has nothing else to eat, so it drops more than in the web, where it can switch to mice.</li>
+      <li>Symbols are not only colours: up triangle = increases, down triangle = decreases, circle = little or mixed change. The scale is illustrative, not measured data.</li>
+      <li>Removing grass (the producer) hurts every consumer, because all food and energy begin with the producers.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", web=true, sel="Snake", res=null;
+var POS={"Grass":[300,305],"Grasshopper":[95,215],"Rabbit":[270,215],"Mouse":[505,215],"Frog":[95,115],"Snake":[400,115],"Hawk":[300,35]};
+var EDG=[["Grass","Grasshopper"],["Grass","Rabbit"],["Grass","Mouse"],["Grasshopper","Frog"],["Frog","Snake"],["Mouse","Snake"],["Snake","Hawk"],["Rabbit","Hawk"]];
+var CHAIN=["Grass","Grasshopper","Frog","Snake"];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function active(){return web?Object.keys(POS):CHAIN;}
+function edges(){var a=active();return EDG.filter(function(e){return a.indexOf(e[0])>=0&&a.indexOf(e[1])>=0&&(web||(CHAIN.indexOf(e[0])+1===CHAIN.indexOf(e[1])));});}
+function compute(){
+  var nodes=active(), E=edges(), v={}, why={};
+  nodes.forEach(function(n){v[n]=0;}); var fix=$("ac").value==="remove"?-3:3; v[sel]=fix;
+  function prey(n){return E.filter(function(e){return e[1]===n;}).map(function(e){return e[0];});}
+  function pred(n){return E.filter(function(e){return e[0]===n;}).map(function(e){return e[1];});}
+  for(var it=0;it<10;it++){
+    var nv={};
+    nodes.forEach(function(n){
+      if(n===sel){nv[n]=fix;return;}
+      var best=0,bt="",tot=0;
+      function add(x,t){tot+=x;if(Math.abs(x)>Math.abs(best)){best=x;bt=t;}}
+      pred(n).forEach(function(q){
+        add(-0.6*v[q],v[q]<0?"its predator ("+q+") has declined":"its predator ("+q+") has increased");
+        var oth=prey(q).filter(function(p){return p!==n;});
+        oth.forEach(function(p2){add(0.3*v[p2]/oth.length,v[p2]<0?"its predator "+q+" now eats more of it as "+p2+" has declined":"its predator "+q+" can eat more "+p2+", easing the pressure on it");});
+      });
+      var pr=prey(n); pr.forEach(function(p){add(0.4*v[p]/pr.length,v[p]<0?"its food, "+p+", has declined":"it has more "+p+" to eat");});
+      nv[n]=Math.max(-3,Math.min(3,0.5*v[n]+0.5*tot)); why[n]=bt;
+    });
+    v=nv;
+  }
+  return {v:v,why:why};
+}
+function cls(x){return x>0.3?"up":(x<-0.3?"down":"flat");}
+function draw(){
+  var g=$("stage"); g.innerHTML=""; var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e", act=active(), E=edges();
+  EDG.forEach(function(e){
+    var a=POS[e[0]], b=POS[e[1]], on=act.indexOf(e[0])>=0&&act.indexOf(e[1])>=0&&E.indexOf(e)>=0;
+    var dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy), ux=dx/d, uy=dy/d, x1=a[0]+ux*30, y1=a[1]+uy*20, x2=b[0]-ux*34, y2=b[1]-uy*24;
+    el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:ink,"stroke-width":on?2:1,"stroke-opacity":on?0.8:0.15},g);
+    var ang=Math.atan2(y2-y1,x2-x1), pts=[[0,0],[-9,4.5],[-9,-4.5]].map(function(p){return (x2+p[0]*Math.cos(ang)-p[1]*Math.sin(ang)).toFixed(1)+","+(y2+p[0]*Math.sin(ang)+p[1]*Math.cos(ang)).toFixed(1);});
+    el("polygon",{points:pts.join(" "),fill:ink,"fill-opacity":on?0.8:0.15},g);
+  });
+  Object.keys(POS).forEach(function(n){
+    var p=POS[n], on=act.indexOf(n)>=0, r=res&&on?cls(res.v[n]):null, isSel=(n===sel);
+    var fill=!on?"transparent":(n===sel&&res?"#fde68a":(r==="up"?"#bbf7d0":(r==="down"?"#fecaca":"#ffffff")));
+    var gg=el("g",{"class":"nd",tabindex:on?0:-1,role:"button","aria-label":n+(res&&on?(n===sel?(": "+($("ac").value==="remove"?"removed":"increased")):(": "+(r==="up"?"increases":(r==="down"?"decreases":"little change")))):"")},g);
+    el("rect",{x:p[0]-36,y:p[1]-20,width:72,height:40,rx:9,fill:fill,stroke:isSel?"#2563eb":ink,"stroke-width":isSel?4:1.5,"stroke-opacity":on?1:0.2,"stroke-dasharray":(n===sel&&res&&$("ac").value==="remove")?"5 3":""},gg);
+    var t=el("text",{x:p[0],y:p[1]+2,"text-anchor":"middle","font-size":13,"font-weight":700,fill:on?"#14202e":ink,"fill-opacity":on?1:0.25},gg);t.textContent=n;
+    if(res&&on&&n!==sel){var s=r==="up"?"▲ increases":(r==="down"?"▼ decreases":"● little change");var t2=el("text",{x:p[0],y:p[1]+16,"text-anchor":"middle","font-size":11,fill:"#14202e"},gg);t2.textContent=s;}
+    if(on){gg.addEventListener("click",function(){sel=n;$("sp").value=n;res=null;ui();draw();});gg.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){sel=n;$("sp").value=n;res=null;ui();draw();ev.preventDefault();}});}
+  });
+}
+function ui(){
+  $("mw").setAttribute("aria-pressed",web);$("mc").setAttribute("aria-pressed",!web);
+  var h=""; active().forEach(function(n){h+='<option value="'+n+'"'+(n===sel?" selected":"")+'>'+n+'</option>';}); $("sp").innerHTML=h; $("sp").value=sel;
+}
+function apply(){
+  res=compute(); var v=res.v, act=active(), ups=[],downs=[],mx=0;
+  var out=""; act.forEach(function(n){
+    if(n===sel) return; var c=cls(v[n]); if(c==="up")ups.push(n); if(c==="down")downs.push(n);
+    out+='<li><b>'+n+'</b>: '+(c==="up"?"▲ increases":(c==="down"?"▼ decreases":"● little or mixed change"))+' ('+(v[n]>0?"+":"")+v[n].toFixed(1)+' on the illustrative -3 to +3 scale)'+(res.why[n]&&c!=="flat"?" - mainly because "+res.why[n]+".":".")+'</li>';
+  });
+  $("res").innerHTML=out; var worst=0, wn=""; act.forEach(function(n){if(n!==sel&&v[n]<worst){worst=v[n];wn=n;}});
+  $("sum").textContent=($("ac").value==="remove"?"You removed ":"You added many more ")+sel+" in the "+(web?"food web":"single chain")+". "+ups.length+" species increase and "+downs.length+" decrease"+(wn?"; the biggest fall is "+wn+" ("+worst.toFixed(1)+").":".")+" A change at one level spreads through the ecosystem and upsets its balance.";
+  draw();
+}
+$("sp").addEventListener("change",function(){sel=$("sp").value;res=null;draw();});
+$("ac").addEventListener("change",function(){res=null;draw();});
+$("go").onclick=apply;
+$("rs").onclick=function(){res=null;$("sum").textContent="Pick a species and a decision, then press Apply. Arrows point towards the eater.";$("res").innerHTML="";draw();};
+$("mw").onclick=function(){web=true;res=null;$("res").innerHTML="";ui();draw();};
+$("mc").onclick=function(){web=false;if(CHAIN.indexOf(sel)<0)sel="Frog";res=null;$("res").innerHTML="";ui();draw();};
+ui();draw();
+quiz([
+  {q:"Snakes in the grassland are removed by hunting. What happens to mice and frogs?", opts:["They decrease","They increase because fewer are eaten","They stay exactly the same","They disappear"], ans:1, why:"With their predator gone, fewer mice and frogs are eaten, so their numbers increase; this then affects the grass and insects."},
+  {q:"Why is a food web more stable than a single food chain?", opts:["It has more producers than consumers","A consumer can switch to another food source if one declines","It has no decomposers","Energy is not lost in a web"], ans:1, why:"In a web an organism has several foods and several predators, so a fall in one species does not leave it without food."},
+  {q:"Which statement about removing one species is correct?", opts:["Only that species is affected","Only its predators are affected","The change spreads and can upset the balance of the whole ecosystem","Nothing changes if decomposers are present"], ans:2, why:"Species are linked by feeding relationships, so a change at one level spreads through the web."}
+]);
+</script>
+</body>
+</html>

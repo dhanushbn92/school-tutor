@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which job offer pays more?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .bars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-variant-numeric:tabular-nums;font-weight:600;background:var(--card)}
+  .item{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+  .item.ok{background:var(--okbg);border-color:var(--ok)}.item.no{background:var(--badbg);border-color:var(--bad)}
+  .note{font-size:.88rem;color:var(--muted);margin:6px 0}
+  input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:96px}
+  table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Which job offer pays more?</h1>
+  <p class="goal" id="goal">Model salaries as APs and use a_n and S_n to decide between two offers (illustrative figures).</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="note">Offer A: first-year salary Rs 20,000, rises by Rs 1,000 every year. Offer B: first-year salary Rs 24,000, rises by Rs 500 every year. (Illustrative figures.)</p>
+    <div class="row"><label for="y">You plan to stay for <span class="readout" id="yv"></span> years</label></div>
+    <input id="y" type="range" min="1" max="25" step="1" value="10" aria-label="Number of years you plan to stay">
+    <div class="row"><button id="ca" class="primary">I choose offer A</button><button id="cb" class="primary">I choose offer B</button></div>
+    <p class="readout" id="tot" aria-live="polite"></p>
+    <p class="note" id="res" aria-live="polite"></p>
+    <svg id="svg" class="stage" viewBox="0 0 600 220" role="img" aria-label="Total earnings of offer A and offer B over the years"></svg>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Offer B starts higher but its salary grows more slowly (d = 500 against d = 1000).</li><li>Slide the years: B's total leads for short stays, the two totals tie, then A's total leads.</li><li>Each total is S_n = (n/2)[2a + (n - 1)d], computed for both offers.</li><li>The best choice depends on n, so state the number of years before you decide.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",O={A:{a:20000,d:1000},B:{a:24000,d:500}};
+function Sn(o,n){return n/2*(2*o.a+(n-1)*o.d);}
+function an(o,n){return o.a+(n-1)*o.d;}
+function el(t,at,p){var e=document.createElementNS(NS,t);for(var k in at)e.setAttribute(k,at[k]);if(p)p.appendChild(e);return e;}
+function R(v){return "Rs "+v.toLocaleString("en-IN");}
+function draw(){
+  var y=+$("y").value;$("yv").textContent=y;
+  $("tot").textContent="After "+y+" years: A earns "+R(Sn(O.A,y))+" in total, B earns "+R(Sn(O.B,y))+".";
+  var s=$("svg");s.innerHTML="";var mx=Math.max(Sn(O.A,25),Sn(O.B,25));
+  function pts(o){var r=[];for(var n=1;n<=25;n++)r.push((30+(n-1)*22.5)+","+(200-Sn(o,n)/mx*180));return r.join(" ");}
+  el("polyline",{points:pts(O.A),fill:"none",stroke:"#2563eb","stroke-width":3},s);
+  el("polyline",{points:pts(O.B),fill:"none",stroke:"#d97706","stroke-width":3,"stroke-dasharray":"8 4"},s);
+  el("line",{x1:30+(y-1)*22.5,x2:30+(y-1)*22.5,y1:10,y2:200,stroke:"currentColor","stroke-opacity":.5},s);
+  var t=el("text",{x:34,y:20,"font-size":15,fill:"#2563eb"},s);t.textContent="A (solid line)";
+  var t2=el("text",{x:34,y:40,"font-size":15,fill:"#d97706"},s);t2.textContent="B (dashed line)";
+  var t3=el("text",{x:300,y:216,"font-size":13,fill:"currentColor","text-anchor":"middle"},s);t3.textContent="years stayed (1 to 25), vertical line = your plan";
+  $("res").textContent="";
+}
+function choose(c){
+  var y=+$("y").value,A=Sn(O.A,y),B=Sn(O.B,y),best=A>B?"A":(B>A?"B":"tie"),
+      diff=Math.abs(A-B),last="In year "+y+" offer A pays "+R(an(O.A,y))+" a year and offer B pays "+R(an(O.B,y))+" a year.";
+  var m;
+  if(best==="tie")m="Both offers give "+R(A)+" over "+y+" years, so either choice is equally good. ";
+  else if(c===best)m="Good decision: over "+y+" years offer "+best+" earns "+R(diff)+" more. ";
+  else m="Offer "+best+" would have earned "+R(diff)+" more over "+y+" years. ";
+  m+=last;
+  var first=null;for(var n=1;n<=60;n++){if(Sn(O.A,n)>Sn(O.B,n)){first=n;break;}}
+  m+=" Offer A's total passes B's from year "+first+" onwards, because its yearly rise (d = 1000) is larger even though it starts lower.";
+  $("res").textContent=m;
+}
+$("ca").onclick=function(){choose("A");};$("cb").onclick=function(){choose("B");};
+$("y").addEventListener("input",draw);draw();
+quiz([
+{q:"Offer A starts at Rs 20,000 and rises Rs 1,000 a year. What is the salary in year 10?",opts:["30000","29000","21000","20000"],ans:1,why:"a_10 = 20000 + 9 x 1000 = 29000."},
+{q:"What is the total earned by offer A in the first 5 years?",opts:["100000","110000","120000","104000"],ans:1,why:"S_5 = (5/2)(2 x 20000 + 4 x 1000) = 2.5 x 44000 = 110000."},
+{q:"A hall has 20 rows; row 1 has 10 seats and each row has 2 more than the one before. How many seats are in row 20?",opts:["48","50","40","58"],ans:0,why:"a_20 = 10 + 19 x 2 = 48."}
+]);
+</script>
+</body>
+</html>

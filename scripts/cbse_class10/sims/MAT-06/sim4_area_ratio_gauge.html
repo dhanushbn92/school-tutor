@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale up, then measure</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+td,th{border:1px solid var(--line);padding:6px;font-size:.85rem;text-align:center}.qb.sel{background:var(--accent);color:var(--accent-ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Ratio gauge for similar triangles</h1>
+<p class="goal" id="goal">Scale a triangle by k and read each measurement on both triangles to find its power of k.</p>
+<div class="card">
+<h2>Try it</h2>
+<svg id="sv" class="stage" viewBox="0 0 420 240" role="img" aria-label="A small triangle and its scaled copy"></svg>
+<label for="k">Scale factor k = <span class="readout" id="kv"></span></label><input id="k" type="range" min="0.5" max="3" step="0.1" value="2" aria-label="Scale factor k">
+<div class="row" id="qs" role="group" aria-label="Choose what to measure"></div>
+<table style="width:100%;border-collapse:collapse;margin-top:8px" id="tb"></table><p class="fb" id="fb" aria-live="polite"></p>
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice"><li>Pick a quantity: its value on the scaled triangle divided by the original is the gauge ratio.</li><li>Sides, altitude, median and perimeter all give the ratio k (first power).</li><li>Area gives k x k. The last column is computed as log(ratio)/log(k): 1 or 2.</li></ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var T=[[0,0],[6,0],[0,8]];
+function d(p,q){return Math.hypot(p[0]-q[0],p[1]-q[1]);}
+function meas(t,q){var a=d(t[1],t[2]),b=d(t[0],t[2]),c=d(t[0],t[1]);var area=Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[2][0]-t[0][0])*(t[1][1]-t[0][1]))/2;
+ if(q==="side")return a;if(q==="alt")return 2*area/a;if(q==="med"){var m=[(t[1][0]+t[2][0])/2,(t[1][1]+t[2][1])/2];return d(t[0],m);}if(q==="per")return a+b+c;return area;}
+var Q=[["side","Side BC","cm"],["alt","Altitude from A","cm"],["med","Median from A","cm"],["per","Perimeter","cm"],["area","Area","cm\u00b2"]],cq="side";
+function sc(k){return T.map(function(p){return [p[0]*k,p[1]*k];});}
+function poly(t,ox,u,col){return '<polygon points="'+t.map(function(p){return (ox+p[0]*u)+","+(225-p[1]*u);}).join(" ")+'" fill="'+col+'" fill-opacity=".2" stroke="'+col+'" stroke-width="2.5"/>';}
+function go(){var k=+$("k").value;$("kv").textContent=k.toFixed(1);var big=sc(k),u=7;
+ $("sv").innerHTML=poly(T,15,u,"#2563eb")+poly(big,110,u,"#b45309")+'<text x="15" y="18" font-size="14" fill="currentColor">Original (6, 8, 10)</text><text x="200" y="18" font-size="14" fill="currentColor">Scaled by k</text>';
+ var a=meas(T,cq),b=meas(big,cq),r=b/a,uq=Q.filter(function(x){return x[0]===cq;})[0][2],ex=Math.abs(k-1)<0.05?null:Math.log(r)/Math.log(k);
+ $("tb").innerHTML="<tr><th>Original</th><th>Scaled</th><th>Ratio</th><th>Power of k</th></tr><tr><td>"+a.toFixed(2)+" "+uq+"</td><td>"+b.toFixed(2)+" "+uq+"</td><td>"+r.toFixed(2)+"</td><td>"+(ex===null?"set k away from 1":ex.toFixed(2))+"</td></tr>";
+ $("fb").className="fb";$("fb").textContent=(cq==="area"?"Area ratio = k squared = "+(k*k).toFixed(2)+".":"This ratio is k itself = "+k.toFixed(1)+".");
+ document.querySelectorAll(".qb").forEach(function(x){x.className="qb"+(x.dataset.q===cq?" sel":"");});}
+Q.forEach(function(q){var b=document.createElement("button");b.className="qb";b.dataset.q=q[0];b.textContent=q[1];b.onclick=function(){cq=q[0];go();};$("qs").appendChild(b);});
+$("k").oninput=go;go();
+quiz([{"q": "Two similar triangles have sides in the ratio 3 : 5. Their areas are in the ratio", "opts": ["3 : 5", "6 : 10", "9 : 25", "27 : 125"], "ans": 2, "why": "Area ratio is the square of the side ratio: 9 : 25."}, {"q": "With k = 2, the perimeter of the scaled triangle is", "opts": ["2 times", "4 times", "8 times", "the same"], "ans": 0, "why": "Perimeter is a sum of sides, so it follows the first power of k."}, {"q": "Smaller triangle area is 54 cm\u00b2, sides ratio 3 : 5. Larger triangle area?", "opts": ["90 cm\u00b2", "150 cm\u00b2", "135 cm\u00b2", "75 cm\u00b2"], "ans": 1, "why": "54 x 25/9 = 150 cm\u00b2."}]);
+</script>
+</body>
+</html>

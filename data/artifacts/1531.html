@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link the cast to their traits</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cm{position:relative;display:flex;justify-content:space-between;gap:12px}
+.cm svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cm .col{display:flex;flex-direction:column;gap:8px;z-index:1}
+.cm .l{flex:1 1 56%}.cm .r{flex:0 0 30%}
+.cm button{text-align:left}
+.cm .l button.sel{outline:3px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.cm .l button.done{background:var(--okbg);border-color:var(--ok)}
+.cm .r button.done{border-color:var(--ok)}
+.msg{margin-top:10px;font-size:.88rem;min-height:2.6em}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Link the cast to their traits</h1>
+  <p class="goal" id="goal">Connect nine traits to Chubukov, Lomov or Natalya and see how the three characters differ.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin-top:0;font-size:.88rem">Step 1: click a trait on the left. Step 2: click the character it describes. A correct link draws a line.</p>
+    <div class="row"><span class="readout" id="prog" aria-live="polite">Linked 0 of 9</span><button id="rs">Reset</button></div>
+    <div class="cm" id="cm"><svg id="ln" aria-hidden="true"></svg><div class="col l" id="L"></div><div class="col r" id="R"></div></div>
+    <div class="msg" id="msg" aria-live="polite">Pick a trait to begin.</div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each correct link draws a line; wrong tries are counted but never block you.</li>
+      <li>Lomov and Natalya are each defined by age and by an opposite habit: anxiety versus practicality.</li>
+      <li>Chubukov is the only one who is both warm and hot-tempered; ask which trait changes when land is mentioned.</li>
+      <li>Setting: an estate in rural Russia, where land and a good match matter greatly.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+/* ---- sim code ---- */
+
+var traits=[
+ {t:"Aged thirty-five",c:"L",w:"Lomov is thirty-five; Natalya is twenty-five."},
+ {t:"Warm host who welcomes the visitor",c:"C",w:"Chubukov is hospitable and delighted by a wealthy neighbour."},
+ {t:"Is Chubukov's daughter, aged twenty-five",c:"N",w:"Natalya is Chubukov's daughter, twenty-five."},
+ {t:"Worries about heart, eyelid and a numb leg",c:"L",w:"Lomov is a hypochondriac."},
+ {t:"Loses his temper as soon as the family land is challenged",c:"C",w:"Chubukov is hot-tempered and proud of his land."},
+ {t:"Looks after the house; practical and sharp-tongued",c:"N",w:"Natalya runs the house and answers back."},
+ {t:"Neighbouring landowner who has come to ask for a hand in marriage",c:"L",w:"Lomov is the neighbour who calls to propose."},
+ {t:"Is Natalya's father",c:"C",w:"Chubukov is the father."},
+ {t:"Turns from fury to tears on learning why the visitor came",c:"N",w:"Natalya's sudden change is one of the funniest turns."}];
+var chars=[{id:"C",n:"Chubukov"},{id:"L",n:"Lomov"},{id:"N",n:"Natalya"}];
+var sel=-1,links={},tries=0,order=[0,5,2,7,3,8,6,1,4];
+var Lh=$("L"),Rh=$("R"),cmb=$("cm"),svg=$("ln"),tb=[],cb={};
+order.forEach(function(i){var b=document.createElement("button");b.textContent=traits[i].t;b.onclick=function(){pick(i);};Lh.appendChild(b);tb[i]=b;});
+chars.forEach(function(c){var b=document.createElement("button");b.textContent=c.n;b.setAttribute("aria-label","Link selected trait to "+c.n);b.onclick=function(){link(c.id);};Rh.appendChild(b);cb[c.id]=b;});
+function pick(i){if(links[i]!==undefined)return;sel=i;tb.forEach(function(b,k){b.classList.toggle("sel",k===i);});$("msg").textContent="Selected: "+traits[i].t+". Now click the character.";}
+function link(c){
+ if(sel<0){$("msg").textContent="Click a trait on the left first.";return;}
+ var t=traits[sel];
+ if(t.c===c){links[sel]=c;tb[sel].classList.remove("sel");tb[sel].classList.add("done");$("msg").textContent="Correct. "+t.w;sel=-1;draw();}
+ else{tries++;var nm=chars.filter(function(x){return x.id===c;})[0].n;$("msg").textContent="Not "+nm+". "+(c==="L"?"Lomov is the thirty-five-year-old nervous neighbour who has come to propose.":c==="C"?"Chubukov is the hospitable, hot-tempered father.":"Natalya is the practical, proud daughter of twenty-five.")+" Check the trait again.";}
+ var n=Object.keys(links).length;$("prog").textContent="Linked "+n+" of 9"+(tries?" ("+tries+" wrong tries)":"");
+ if(n===9)$("msg").textContent="All linked, with "+tries+" wrong tries. Three characters, three clear sets of traits.";
+}
+function draw(){
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ var o=cmb.getBoundingClientRect();
+ Object.keys(links).forEach(function(i){
+  var a=tb[i].getBoundingClientRect(),b=cb[links[i]].getBoundingClientRect();
+  var l=document.createElementNS("http://www.w3.org/2000/svg","line");
+  l.setAttribute("x1",a.right-o.left);l.setAttribute("y1",a.top+a.height/2-o.top);
+  l.setAttribute("x2",b.left-o.left);l.setAttribute("y2",b.top+b.height/2-o.top);
+  l.setAttribute("stroke",getComputedStyle(document.documentElement).getPropertyValue("--ok"));l.setAttribute("stroke-width","2.5");svg.appendChild(l);});
+}
+$("rs").onclick=function(){links={};sel=-1;tries=0;tb.forEach(function(b){b.className="";});$("prog").textContent="Linked 0 of 9";$("msg").textContent="Pick a trait to begin.";draw();};
+window.addEventListener("resize",draw);
+quiz([
+ {q:"Who is the hypochondriac of the play?",opts:["Chubukov","Lomov","Natalya","Nobody"],ans:1,why:"Lomov is forever anxious about palpitations, an eyelid and a numb leg."},
+ {q:"Which pair is correct?",opts:["Lomov, 25, the daughter","Natalya, 25, Chubukov's daughter","Chubukov, 35, the visitor","Natalya, 35, the neighbour"],ans:1,why:"Natalya is twenty-five and Chubukov's daughter; Lomov is the thirty-five-year-old neighbour."},
+ {q:"What do all three share, even though they differ?",opts:["Poor health","Being proud and quarrelsome","Dislike of marriage","Cruelty"],ans:1,why:"Each is proud and stubborn; none is cruel, which is why the play stays comic."}]);
+
+</script>
+</body>
+</html>

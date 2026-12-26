@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the Story's Craft</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .card1{border:2px solid var(--accent);border-radius:12px;padding:12px;font-size:1rem;margin:6px 0 10px;background:var(--card)}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .bin{text-align:left;font-weight:600}
+  .bin small{display:block;font-weight:400;color:var(--muted);margin-top:2px}
+  .placed{font-size:.8rem;color:var(--muted);margin:4px 0 0;padding-left:16px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the Story's Craft</h1>
+  <p class="goal" id="goal">Sort nine clues into situational irony, dramatic irony, suspense, foreshadowing and the twist, with a reason for every wrong pick.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">Read the clue about how the story is written, then click the device it shows. A wrong choice explains why that device does not fit.</p>
+    <div class="card1" id="cur" aria-live="polite"></div>
+    <div class="bins" id="bins"></div>
+    <p class="fb" id="f5" aria-live="polite" style="min-height:3.5em"></p>
+    <div class="row"><button id="rs">Restart</button><span class="readout" id="sc"></span></div>
+    <div id="pl"></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The same device can look similar in two clues, so read for who knows what, and when.</li>
+      <li>A wrong choice shows the definition of the device you picked.</li>
+      <li>Irony is about a gap; suspense is about waiting; foreshadowing is a hint; a twist is a late surprise.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var K=[
+ ["Situational irony","The outcome is the opposite of what the setting makes us expect."],
+ ["Dramatic irony","The audience knows more than a character does."],
+ ["Suspense","An uneasy, excited waiting to know what happens next."],
+ ["Foreshadowing","An early hint of what will happen later."],
+ ["Twist ending","An unexpected turn in the plot at the end."]];
+var I=[
+ ["The man who looks least like a spy is the best spy in the room.",0,"The expectation (a plump, sleepy man is no hero) is reversed by the result."],
+ ["The reader senses the balcony exists only in words while Max believes in it.",1,"We know more than Max does about the window and the drop."],
+ ["Early talk of a valuable report due near midnight and of rivals who want it.",3,"It hints at Max's arrival long before he appears."],
+ ["Short sentences, a slow-speaking Ausable and a pistol aimed: we cannot guess what comes.",2,"The pace quickens and we are kept waiting for the outcome."],
+ ["Fowler expects a lean, daring spy and meets a stout, sleepy one.",0,"What was expected is the opposite of what is found."],
+ ["Max runs for the window while the reader already knows it opens on a sheer drop.",1,"The gap between what we know and what Max knows creates the irony."],
+ ["The door opens and it is the waiter with wine and two glasses, not the police.",4,"It is the story's last unexpected turn, after the climax."],
+ ["The mention of rivals prepares us for the danger that follows.",3,"Early mention of the threat makes the later arrival feel prepared, not random."],
+ ["A knock comes just as Max weighs his chances and we cannot guess what will happen.",2,"The reader waits, tense, for what the knock means."]];
+var ix=0, ok=0, miss=0, first=true, pl=[[],[],[],[],[]];
+function bins(){var h=$("bins");h.innerHTML="";K.forEach(function(k,j){var b=document.createElement("button");b.className="bin";b.innerHTML=k[0]+"<small>"+k[1]+"</small>";b.onclick=function(){pick(j);};h.appendChild(b);});}
+function show(){if(ix>=I.length){$("cur").textContent="All sorted. First-try score: "+ok+" of "+I.length+".";$("bins").innerHTML="";$("sc").textContent="Done";return;}
+ first=true;$("cur").textContent=(ix+1)+" of "+I.length+": "+I[ix][0];$("sc").textContent="First-try correct: "+ok;}
+function pick(j){if(ix>=I.length)return;var it=I[ix],f=$("f5");
+ if(j===it[1]){f.className="fb ok";f.textContent="Correct: "+K[j][0]+". "+it[2];if(first)ok++;pl[j].push(it[0]);ix++;list();show();}
+ else{first=false;f.className="fb no";f.textContent="Not "+K[j][0]+": that means “"+K[j][1].toLowerCase()+"” This clue is "+K[it[1]][0]+" because "+it[2].charAt(0).toLowerCase()+it[2].slice(1);}}
+function list(){var h="";pl.forEach(function(a,j){if(a.length)h+="<b>"+K[j][0]+" ("+a.length+")</b><ul class=\"placed\">"+a.map(function(t){return "<li>"+t+"</li>";}).join("")+"</ul>";});$("pl").innerHTML=h;}
+$("rs").onclick=function(){ix=0;ok=0;pl=[[],[],[],[],[]];$("f5").className="fb";$("f5").textContent="";list();bins();show();};
+bins();show();
+
+quiz([
+ {q:"Dramatic irony in this story means...", opts:["Max knows there is no balcony","The reader senses the balcony is invented while Max believes in it","Fowler writes a play","The waiter is armed"], ans:1, why:"Dramatic irony is when the audience knows more than a character does."},
+ {q:"The early mention of the report and rivals is an example of...", opts:["Foreshadowing","Contrast","A twist","Humour"], ans:0, why:"It hints at Max's arrival before he appears."},
+ {q:"Why is it ironic that Ausable is the best spy?", opts:["He is the youngest","He looks the least like a spy: stout, slow and untidy","He is armed","He is a waiter"], ans:1, why:"This is situational irony: the outcome is the opposite of what appearances suggest."}
+]);
+</script>
+</body>
+</html>

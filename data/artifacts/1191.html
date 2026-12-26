@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label genes on chromosomes</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .chips{display:grid;gap:6px;margin:8px 0}
+  .chip.sel{outline:3px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .chip.done{opacity:.45;text-decoration:line-through}
+  .keylist{font-size:.9rem;margin:8px 0 0;padding-left:0;list-style:none}
+  .keylist li{margin:3px 0}
+  .hs{cursor:pointer}
+  .hs:focus-visible circle{stroke:var(--accent);stroke-width:4}
+  .msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;min-height:2.6em}
+  .chain{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;font-size:.88rem}
+  @media(min-width:640px){.chain{grid-template-columns:repeat(4,1fr)}}
+  .box{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg)}
+  .box b{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Label genes on chromosomes</h1>
+  <p class="goal" id="goal">Label a diagram of a chromosome pair, gametes and a zygote, then see how a gene makes an enzyme that decides whether a pea plant is tall or short.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p style="margin:0 0 6px;font-size:.9rem"><b>Part A.</b> Pick a label below, then select the matching numbered circle on the diagram (Tab and Enter also work).</p>
+    <svg id="stage" class="stage" viewBox="0 0 900 340" role="img" aria-label="Diagram: a body cell whose nucleus holds a pair of chromosomes, one from each parent, each carrying a gene band; two gametes each with one chromosome; and a zygote with the pair restored. Six numbered circles are to be labelled."></svg>
+    <div class="chips" id="chips"></div>
+    <div class="msg" id="msg" aria-live="polite">Choose a label first.</div>
+    <ul class="keylist" id="key"></ul>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <p style="margin:0 0 6px;font-size:.9rem"><b>Part B.</b> Choose the pea plant's pair of height alleles and follow the gene to the plant.</p>
+    <div class="row" id="gts"></div>
+    <div class="chain" id="chain" aria-live="polite"></div>
+    <svg id="plant" class="stage" viewBox="0 0 900 190" role="img" aria-label="Drawing of the pea plant, tall or short, for the chosen genotype"></svg>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Chromosomes come in pairs: one from the mother, one from the father. A gene lies at the same place on both, so every trait has two copies.</li><li>A gamete gets only one chromosome of each pair, so it carries one copy of each gene. Fertilisation brings the two copies back together in the zygote.</li><li>In Part B, Tt still makes enough enzyme and hormone from its one normal copy of the gene. This is the biochemical meaning of dominance.</li><li>tt has no normal copy, so the enzyme works poorly, little growth hormone is made and the plant stays short.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var LAB=[
+ {t:"Chromosome from the mother",d:"the chromosome inherited from the mother, one of the pair"},
+ {t:"Chromosome from the father",d:"the chromosome inherited from the father, the other of the pair"},
+ {t:"A gene: a segment of DNA on a chromosome",d:"one gene, a short segment of DNA (the dark band) that carries the information for one protein"},
+ {t:"The pair of alleles for one trait",d:"the two forms of the same gene, one on each chromosome, at the same position"},
+ {t:"Gamete: carries one chromosome of the pair",d:"a gamete, which carries only one chromosome of each pair, so one copy of each gene"},
+ {t:"Zygote: the pair is restored",d:"the zygote formed at fertilisation, where the pair of chromosomes is restored"}];
+var HS=[[146,92],[196,92],[108,157],[246,157],[480,40],[760,78]];
+var placed=[false,false,false,false,false,false], selChip=-1;
+function drawA(){
+  var h='<rect x="20" y="40" width="300" height="280" rx="34" fill="none" stroke="#5b6b7d" stroke-width="2"/><text x="170" y="334" text-anchor="middle" font-size="14" fill="currentColor">body cell</text>'
+   +'<circle cx="170" cy="180" r="110" fill="none" stroke="#5b6b7d" stroke-dasharray="6 5"/>'
+   +'<rect x="135" y="110" width="22" height="150" rx="11" fill="#60a5fa"/><rect x="185" y="110" width="22" height="150" rx="11" fill="#fbbf24"/>'
+   +'<rect x="135" y="150" width="22" height="14" fill="#1e3a8a"/><rect x="185" y="150" width="22" height="14" fill="#92400e"/>'
+   +'<rect x="128" y="144" width="86" height="26" fill="none" stroke="currentColor" stroke-dasharray="4 3" rx="4"/>'
+   +'<text x="400" y="190" text-anchor="middle" font-size="13" fill="currentColor">gamete formation</text><path d="M335 200 L420 200" stroke="currentColor"/><path d="M425 200 l-10 -5 v10z" fill="currentColor"/>'
+   +'<circle cx="480" cy="100" r="46" fill="none" stroke="#5b6b7d" stroke-width="2"/><rect x="471" y="75" width="18" height="50" rx="9" fill="#60a5fa"/><rect x="471" y="92" width="18" height="12" fill="#1e3a8a"/><text x="480" y="168" text-anchor="middle" font-size="13" fill="currentColor">egg</text>'
+   +'<circle cx="480" cy="260" r="30" fill="none" stroke="#5b6b7d" stroke-width="2"/><path d="M510 260 q30 -25 55 0" fill="none" stroke="#5b6b7d" stroke-width="2"/><rect x="471" y="240" width="18" height="40" rx="9" fill="#fbbf24"/><rect x="471" y="253" width="18" height="11" fill="#92400e"/><text x="480" y="310" text-anchor="middle" font-size="13" fill="currentColor">sperm</text>'
+   +'<path d="M585 200 L660 200" stroke="currentColor"/><path d="M665 200 l-10 -5 v10z" fill="currentColor"/><text x="625" y="190" text-anchor="middle" font-size="13" fill="currentColor">fertilisation</text>'
+   +'<circle cx="780" cy="190" r="85" fill="none" stroke="#5b6b7d" stroke-width="2"/><rect x="755" y="135" width="22" height="110" rx="11" fill="#60a5fa"/><rect x="795" y="135" width="22" height="110" rx="11" fill="#fbbf24"/><rect x="755" y="170" width="22" height="13" fill="#1e3a8a"/><rect x="795" y="170" width="22" height="13" fill="#92400e"/><text x="780" y="300" text-anchor="middle" font-size="13" fill="currentColor">zygote</text>';
+  HS[5]=[780,86];
+  HS.forEach(function(p,i){
+    h+='<g class="hs" id="hs'+i+'" tabindex="0" role="button" aria-label="Circle '+(i+1)+(placed[i]?", labelled":", not yet labelled")+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="16" fill="'+(placed[i]?"#16803c":"#2563eb")+'" stroke="#fff" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">'+(placed[i]?"✓":(i+1))+'</text></g>';
+  });
+  $("stage").innerHTML=h;
+  HS.forEach(function(p,i){var g=$("hs"+i);g.onclick=function(){tryPlace(i);};g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tryPlace(i);}};});
+  var k="";LAB.forEach(function(l,i){k+="<li><b>"+(i+1)+"</b> "+(placed[i]?l.t:"______")+"</li>";});$("key").innerHTML=k;
+}
+function drawChips(){
+  var c=$("chips");c.innerHTML="";
+  LAB.forEach(function(l,i){var b=document.createElement("button");b.className="opt chip"+(selChip===i?" sel":"")+(placed[i]?" done":"");b.textContent=l.t;b.disabled=placed[i];
+    b.onclick=function(){selChip=i;$("msg").textContent="Selected: "+l.t+". Now select its numbered circle.";drawChips();};c.appendChild(b);});
+}
+function tryPlace(i){
+  if(selChip<0){$("msg").textContent="Choose a label first, then the circle.";return;}
+  if(placed[i]){$("msg").textContent="Circle "+(i+1)+" is already labelled.";return;}
+  if(selChip===i){placed[i]=true;$("msg").textContent="Correct. Circle "+(i+1)+" is "+LAB[i].d+".";selChip=-1;
+    if(placed.every(Boolean))$("msg").textContent+=" All labelled. Now try Part B.";}
+  else{$("msg").textContent="Not that one. Circle "+(i+1)+" is "+LAB[i].d+". Try another circle for your label.";}
+  drawA();drawChips();
+}
+var GT={TT:{c:"Two normal copies of the gene (T, T)",e:"Enzyme works efficiently",h:"Plenty of growth hormone",tall:true},
+        Tt:{c:"One normal copy (T) and one altered copy (t)",e:"The one normal copy makes enough working enzyme",h:"Enough growth hormone",tall:true},
+        tt:{c:"Two altered copies of the gene (t, t)",e:"Enzyme works poorly (less efficient)",h:"Too little growth hormone",tall:false}};
+function pick(g){
+  var d=GT[g];
+  $("chain").innerHTML='<div class="box"><b>Gene</b>'+d.c+'</div><div class="box"><b>Enzyme</b>'+d.e+'</div><div class="box"><b>Hormone</b>'+d.h+'</div><div class="box"><b>Plant</b>'+(d.tall?"Tall":"Short")+' ('+g+')</div>';
+  var ht=d.tall?140:60,h='<line x1="40" y1="170" x2="860" y2="170" stroke="#5b6b7d"/><rect x="438" y="'+(170-ht)+'" width="12" height="'+ht+'" fill="#16803c"/>';
+  for(var y=170-ht+20;y<165;y+=35){h+='<ellipse cx="410" cy="'+y+'" rx="26" ry="10" fill="#4ade80" stroke="#16803c"/><ellipse cx="478" cy="'+(y+14)+'" rx="26" ry="10" fill="#4ade80" stroke="#16803c"/>';}
+  h+='<text x="520" y="'+(170-ht/2)+'" font-size="15" fill="currentColor">'+(d.tall?"tall plant":"short plant")+'</text><text x="40" y="30" font-size="14" fill="currentColor">Genotype '+g+'</text>';
+  $("plant").innerHTML=h;
+  ["TT","Tt","tt"].forEach(function(x){$("g"+x).setAttribute("aria-pressed",x===g?"true":"false");$("g"+x).classList.toggle("primary",x===g);});
+}
+["TT","Tt","tt"].forEach(function(g){var b=document.createElement("button");b.id="g"+g;b.textContent=g;b.onclick=function(){pick(g);};$("gts").appendChild(b);});
+var rb=document.createElement("button");rb.textContent="Reset Part A";rb.onclick=function(){placed=[false,false,false,false,false,false];selChip=-1;$("msg").textContent="Choose a label first.";drawA();drawChips();};$("gts").appendChild(rb);
+drawA();drawChips();pick("Tt");
+quiz([
+ {q:"Why does every trait in a body cell depend on two copies of a gene?", opts:["Genes are copied twice by the enzyme","Chromosomes come in pairs, one from each parent, so genes come in pairs","Each gene is split into two halves","Only the mother gives a copy"], ans:1, why:"Each body cell has chromosome pairs (one from each parent) and genes lie along chromosomes, so there are two copies of each gene."},
+ {q:"What does a gamete carry?", opts:["Both chromosomes of every pair","One chromosome of every pair, so one copy of each gene","Only the sex chromosomes","Only genes from the mother"], ans:1, why:"Gamete formation halves the chromosome number; fertilisation restores the pair in the zygote."},
+ {q:"A Tt pea plant is tall because:", opts:["Its two alleles blend into medium height","The one normal copy of the gene makes enough working enzyme and hormone","The t allele is destroyed","Tall plants have more chromosomes"], ans:1, why:"A dominant allele usually codes for a working protein; one copy is enough to make sufficient hormone."}
+]);
+</script>
+</body>
+</html>

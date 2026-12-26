@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull a thread from the web</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .sp{cursor:pointer}
+  .sp rect{fill:var(--card);stroke:var(--ink);stroke-width:2}
+  .sp text{fill:var(--ink);font-size:15px;text-anchor:middle;font-family:inherit}
+  .sp .tag{font-size:12px;font-weight:700}
+  .sp.removed rect{fill:var(--badbg);stroke:var(--bad);stroke-dasharray:5 3}
+  .sp.starved rect{fill:var(--badbg);stroke:var(--bad)}
+  .sp.boom rect{fill:var(--okbg);stroke:var(--warn);stroke-width:3}
+  .sp.pressure rect{fill:var(--card);stroke:var(--warn);stroke-width:3;stroke-dasharray:2 3}
+  .sp:focus-visible rect{stroke:var(--accent);stroke-width:4}
+  .edge{stroke:var(--muted);stroke-width:1.6;fill:none}
+  .edge.poll{stroke-dasharray:4 4}
+  .stat{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}
+  .stat div{font-size:.9rem}
+  #log{margin:8px 0 0;padding-left:18px;font-size:.88rem}
+  #log li{margin:3px 0}
+  .goals{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}
+  .goals li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Pull a thread from the web</h1>
+  <p class="goal" id="goal">Remove species from a forest food web and see how one loss spreads, so you can explain why every species matters for biodiversity.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin-bottom:6px">Arrows point from the food to the animal that eats it. Dashed arrow: pollination. Click (or press Enter on) a species to remove it. Click it again to bring it back.</p>
+    <svg id="web" class="stage" viewBox="0 0 700 370" role="group" aria-label="Forest food web: grass and sal trees at the bottom, insects and deer above them, frogs, peacocks and tiger above those, and a snake at the top">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/></marker></defs>
+      <g id="edges"></g><g id="nodes"></g>
+    </svg>
+    <div class="stat">
+      <div>Species still present: <span class="readout" id="alive">8</span> of 8</div>
+      <div>Species affected by your removals: <span class="readout" id="aff">0</span></div>
+      <div>Most affected by one removal so far: <span class="readout" id="best">0</span></div>
+    </div>
+    <div class="row"><button id="reset" class="primary">Reset web</button></div>
+    <ol id="log" aria-live="polite"><li>Nothing removed yet. The web is in balance.</li></ol>
+    <h2 style="margin-top:12px">Challenges</h2>
+    <ul class="goals" id="goals"></ul>
+    <p class="goal" style="margin:6px 0 0">Schematic forest web with simplified links, for learning only.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Remove a plant and look at what happens above it: animals that depended only on it starve (marked X starved).</li>
+      <li>Remove a predator and its prey is marked "rising" (more of them), which puts strain on what they eat.</li>
+      <li>Removing insects strains the sal trees too, because insects pollinate them: one link, many effects.</li>
+      <li>The more species you remove, the lower the biodiversity, and the web becomes harder to predict.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var N={grass:{n:"Grass",x:130,y:325,eats:[]},sal:{n:"Sal trees",x:440,y:325,eats:[]},
+ins:{n:"Insects",x:130,y:225,eats:["grass","sal"]},deer:{n:"Deer",x:440,y:225,eats:["grass","sal"]},
+frog:{n:"Frogs",x:60,y:130,eats:["ins"]},bird:{n:"Peacocks",x:230,y:130,eats:["ins"]},tiger:{n:"Tiger",x:580,y:130,eats:["deer"]},
+snake:{n:"Snake",x:60,y:40,eats:["frog"]}};
+var ids=Object.keys(N), removed={}, best=0, wasBoom=false, wasChain=false, wasBig=false;
+var W=104,H=40,NS="http://www.w3.org/2000/svg";
+function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function edge(a,b,cls){var A=N[a],B=N[b],sy=B.y<A.y?-1:1;
+ mk("line",{x1:A.x,y1:A.y+sy*H/2,x2:B.x,y2:B.y-sy*H/2,class:"edge "+(cls||""),"marker-end":"url(#ah)"},$("edges"));}
+function compute(){
+ var st={},dead={};ids.forEach(function(i){st[i]="ok";if(removed[i]){st[i]="removed";dead[i]=1;}});
+ var ch=true;while(ch){ch=false;ids.forEach(function(i){if(dead[i])return;var f=N[i].eats;if(f.length&&f.every(function(x){return dead[x];})){dead[i]=1;st[i]="starved";ch=true;}});}
+ var boom={};ids.forEach(function(i){if(dead[i])return;var pr=ids.filter(function(j){return N[j].eats.indexOf(i)>=0;});
+  if(pr.length&&pr.every(function(j){return dead[j];})){st[i]="boom";boom[i]=1;}});
+ ids.forEach(function(i){if(!boom[i])return;N[i].eats.forEach(function(f){if(!dead[f]&&st[f]==="ok")st[f]="pressure";});});
+ if(dead.ins&&!dead.sal&&st.sal==="ok")st.sal="pressure";
+ return st;}
+var TAG={removed:"X removed",starved:"X starved",boom:"rising",pressure:"strained",ok:""};
+var WHY={removed:"was removed by you",starved:"starved because every food it eats is gone",boom:"has lost all its predators, so its numbers may rise",pressure:"is under strain (overeaten by a rising species, or short of its pollinators)"};
+function render(){
+ var st=compute(),a=0,al=0,items=[];
+ ids.forEach(function(i){var g=$("g_"+i);g.setAttribute("class","sp "+(st[i]==="ok"?"":st[i]));g.querySelector(".tag").textContent=TAG[st[i]];
+  if(st[i]!=="removed"&&st[i]!=="starved")al++;if(st[i]!=="ok"&&st[i]!=="removed"){a++;}
+  if(st[i]!=="ok")items.push(N[i].n+" "+WHY[st[i]]+".");g.setAttribute("aria-pressed",removed[i]?"true":"false");});
+ $("alive").textContent=al;$("aff").textContent=a;
+ var rc=ids.filter(function(k){return removed[k];}).length;
+ if(rc===1){ if(a>best)best=a; if(a>=4)wasBig=true; if(ids.some(function(i){return st[i]==="boom";}))wasBoom=true;
+  if(ids.filter(function(i){return st[i]==="starved";}).length>=2)wasChain=true; }
+ $("best").textContent=best;
+ var l=$("log");l.innerHTML="";if(!items.length)items=["Nothing removed yet. The web is in balance."];
+ items.forEach(function(t){var li=document.createElement("li");li.textContent=t;l.appendChild(li);});
+ var G=[[wasBig,"Remove ONE species that affects 4 or more others."],[wasBoom,"Find a removal that makes another species rise because its predator is gone."],[wasChain,"Find a removal where two species starve one after another (a chain)."]];
+ var g=$("goals");g.innerHTML="";G.forEach(function(x){var li=document.createElement("li");li.textContent=(x[0]?"Done: ":"To do: ")+x[1];g.appendChild(li);});}
+ids.forEach(function(i){N[i].eats.forEach(function(f){edge(f,i);});});edge("ins","sal","poll");
+ids.forEach(function(i){var o=N[i],g=mk("g",{id:"g_"+i,class:"sp",tabindex:"0",role:"button","aria-label":"Species "+o.n+". Press to remove or restore."},$("nodes"));
+ mk("rect",{x:o.x-W/2,y:o.y-H/2,width:W,height:H,rx:10},g);var t=mk("text",{x:o.x,y:o.y-2},g);t.textContent=o.n;
+ var tg=mk("text",{x:o.x,y:o.y+14,class:"tag"},g);tg.textContent="";
+ function tog(){removed[i]=!removed[i];render();}
+ g.addEventListener("click",tog);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tog();}});});
+$("reset").onclick=function(){removed={};render();};
+render();
+quiz([
+ {q:"In this web, what happens to the snake if all the frogs are removed?", opts:["Nothing, snakes eat everything","It starves, because frogs are its only food here","It grows faster","It turns into a herbivore"], ans:1, why:"A consumer whose only food source disappears starves. One lost link can break a chain above it."},
+ {q:"Why does removing the tiger make the deer 'rise'?", opts:["Deer eat tigers","Tigers keep the number of grazing animals in check, so without them deer increase","Deer need tigers for pollination","Deer cannot live with grass"], ans:1, why:"Top predators control grazers. Without the predator the grazers can increase and overeat plants."},
+ {q:"Biodiversity means the variety of life. Which set is the full list of its three levels?", opts:["Rivers, rocks and soils","Species, genes and ecosystems","Plants, animals and humans","Forests, farms and cities"], ans:1, why:"Biodiversity is the variety of species, of genes within each species, and of ecosystems such as forests, wetlands and coral reefs."}
+]);
+</script>
+</body>
+</html>

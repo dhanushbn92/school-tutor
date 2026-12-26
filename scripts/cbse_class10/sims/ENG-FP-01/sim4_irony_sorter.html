@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the four kinds of irony</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the four kinds of irony</h1>
+  <p class="goal" id="goal">Decide which kind of irony each statement shows, and learn why the other kinds do not fit.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="tag">Click a statement to select it, then click the kind of irony you think it shows.</p>
+    <div id="pool" class="box" aria-label="Statements to sort"></div>
+    <div class="row" id="bins" style="margin-top:10px"></div>
+    <p class="msg" id="m" aria-live="polite">Select a statement to begin.</p>
+    <div class="row"><span class="readout" id="sc">0 of 8 sorted</span><button id="rst">Reset</button></div>
+    <div id="out" class="grid2"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Every wrong choice is explained by the test for that kind of irony, not just marked wrong.</li><li>Verbal: words that say the opposite of the truth. Situational: events turn out opposite to what was meant.</li><li>Dramatic: the reader and narrator know what a character does not. Reward: the least dramatic act wins the most praise.</li><li>The title is verbal irony because it names a success that had nothing to do with surgery.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var CAT=[
+ {k:"V",n:"Verbal irony",test:"the words themselves say the opposite of what is true"},
+ {k:"S",n:"Situational irony",test:"things turn out opposite to what was intended, so effort and result clash"},
+ {k:"D",n:"Dramatic irony",test:"the reader (and narrator) know a truth that a character does not"},
+ {k:"R",n:"Irony of reward",test:"the person who does the least dramatic thing gets the most praise or reward"}
+];
+var IT=[
+ {t:"Mrs Pumphrey calls the cure a triumph of surgery, though no operation happened.",c:"V",why:"Her phrase names a success that had nothing to do with surgery; the words say the opposite of the truth."},
+ {t:"The more she feeds and pampers Tricki to help him, the worse he gets.",c:"S",why:"She means to help, and the result is the opposite: her help makes him ill."},
+ {t:"We watch her thank the vet for an operation he never did, while we know it was diet.",c:"D",why:"The reader and the narrator know the truth; she does not."},
+ {t:"Herriot gets fame and gifts for a very simple remedy.",c:"R",why:"The plain cure earns the biggest praise, while no dramatic act was done."},
+ {t:"The title tells the reader the opposite of what the story shows.",c:"V",why:"A title that says surgery for a diet cure is an ironic statement in words."},
+ {t:"The person who loves Tricki most is the cause of his suffering.",c:"S",why:"Love is expected to protect, yet here it harms; events contradict the intention."},
+ {t:"The less dramatic Herriot's cure, the more she admires him.",c:"R",why:"Admiration grows as the cure gets simpler, which is the irony of reward."},
+ {t:"Herriot keeps a straight face while the reader enjoys what she does not know.",c:"D",why:"The gap in knowledge between her and everyone else is dramatic irony."}
+];
+var sel=-1, placed={}, cnt=0;
+function render(){
+  var pool=$("pool"); pool.innerHTML="";
+  IT.forEach(function(it,i){ if(placed[i]) return; var b=document.createElement("button"); b.className="chip"+(sel===i?" sel":""); b.textContent=it.t;
+    b.onclick=function(){sel=i; $("m").className="msg"; $("m").textContent="Which kind of irony is this?"; render();}; pool.appendChild(b);});
+  if(!pool.children.length) pool.textContent="All statements sorted.";
+  $("sc").textContent=cnt+" of 8 sorted";
+}
+function bins(){
+  var b=$("bins"); b.innerHTML=""; $("out").innerHTML="";
+  CAT.forEach(function(c){ var x=document.createElement("button"); x.textContent=c.n; x.className="primary";
+    x.onclick=function(){drop(c);}; b.appendChild(x);
+    var d=document.createElement("div"); d.className="box"; d.id="bin"+c.k; var h=document.createElement("b"); h.textContent=c.n; d.appendChild(h);
+    $("out").appendChild(d);});
+}
+function drop(c){
+  var m=$("m"); if(sel<0){m.className="msg no"; m.textContent="Select a statement first."; return;}
+  var it=IT[sel], right=CAT.filter(function(x){return x.k===it.c})[0];
+  if(it.c===c.k){ placed[sel]=true; cnt++; var p=document.createElement("p"); p.className="tag"; p.textContent="\u2713 "+it.t; $("bin"+c.k).appendChild(p);
+    m.className="msg ok"; m.textContent="Correct: "+right.n+". "+it.why; sel=-1; render(); }
+  else { m.className="msg no"; m.textContent="Not "+c.n+": that needs a case where "+c.test+". Here "+it.why.charAt(0).toLowerCase()+it.why.slice(1)+" So it is "+right.n+"."; }
+}
+$("rst").onclick=function(){sel=-1;placed={};cnt=0;$("m").className="msg";$("m").textContent="Select a statement to begin.";bins();render();};
+bins(); render();
+
+quiz([{"q": "Why is the title 'A Triumph of Surgery' ironic?", "opts": ["There is a hospital in the story", "It names a surgery success when the cure was diet and exercise", "The surgery fails", "Herriot is a surgeon only"], "ans": 1, "why": "The title says the opposite of what really happened, which is verbal irony."}, {"q": "Mrs Pumphrey's extra food and treats make Tricki worse. Which irony is this?", "opts": ["Verbal irony", "Dramatic irony", "Situational irony", "Irony of reward"], "ans": 2, "why": "She intends to help, yet the result is the opposite of her intention."}, {"q": "We know it was a diet cure, but she thanks the vet for an operation. Which irony is this?", "opts": ["Dramatic irony", "Verbal irony", "Situational irony", "Irony of reward"], "ans": 0, "why": "The audience knows the truth that the character does not."}]);
+</script>
+</body>
+</html>

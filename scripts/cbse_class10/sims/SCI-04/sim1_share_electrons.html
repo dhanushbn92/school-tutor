@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share electrons to fill shells</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.mols{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mols button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.edges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.edges button{min-width:150px}
+.status{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:6px;font-size:.85rem}
+.st{border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.st.full{border-color:var(--ok);background:var(--okbg)}
+.st.over{border-color:var(--bad);background:var(--badbg)}
+.msg{font-weight:600;min-height:1.5em;margin-top:8px}
+svg.stage text{font-family:inherit}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Share electrons to fill shells</h1>
+  <p class="goal" id="goal">Add shared pairs between atoms until every atom has a full outer shell, and see why carbon bonds covalently.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="mols" id="mols" role="group" aria-label="Choose a molecule"></div>
+    <p class="goal" id="hint" style="margin:0 0 6px"></p>
+    <svg id="svg" class="stage" viewBox="0 0 600 260" role="img" aria-label="Electron dot diagram of the chosen molecule"></svg>
+    <div class="edges" id="edges" role="group" aria-label="Bonds between atoms"></div>
+    <div class="status" id="status"></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="row"><button id="reset">Reset bonds</button><span class="readout" id="count"></span></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each atom's box turns green only when its shell holds 2 (hydrogen) or 8 (all others) electrons.</li>
+      <li>A shared pair counts for BOTH atoms: that is why the dots sit between the atoms.</li>
+      <li>Carbon always ends with four bonds; the same carbon makes single, double or triple bonds as the molecule needs.</li>
+      <li>The bond counter matches the chapter: ethane has 7 covalent bonds.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var VAL={H:1,C:4,N:5,O:6,Cl:7}, NEED={H:2,C:8,N:8,O:8,Cl:8};
+var COL={H:"#6b7a8c",C:"#444c58",N:"#3b6fd6",O:"#d64545",Cl:"#2e9b57"};
+var M=[
+ {n:"H2",hint:"Each hydrogen has 1 electron and needs 2 (a duplet).",a:[["H",220,130],["H",380,130]],e:[[0,1]],t:[1]},
+ {n:"Cl2",hint:"Each chlorine has 7 valence electrons and needs 8.",a:[["Cl",220,130],["Cl",380,130]],e:[[0,1]],t:[1]},
+ {n:"O2",hint:"Each oxygen has 6 valence electrons and needs 8.",a:[["O",220,130],["O",380,130]],e:[[0,1]],t:[2]},
+ {n:"N2",hint:"Each nitrogen has 5 valence electrons and needs 8.",a:[["N",220,130],["N",380,130]],e:[[0,1]],t:[3]},
+ {n:"CH4",hint:"Carbon has 4 valence electrons: it shares one with each hydrogen.",a:[["C",300,130],["H",300,40],["H",300,220],["H",180,130],["H",420,130]],e:[[0,1],[0,2],[0,3],[0,4]],t:[1,1,1,1]},
+ {n:"C2H6",hint:"Ethane: one C-C bond and six C-H bonds.",a:[["C",230,130],["C",370,130],["H",150,50],["H",150,210],["H",100,130],["H",450,50],["H",450,210],["H",500,130]],e:[[0,1],[0,2],[0,3],[0,4],[1,5],[1,6],[1,7]],t:[1,1,1,1,1,1,1]},
+ {n:"C2H4",hint:"Ethene: the carbons need to share more than one pair.",a:[["C",230,130],["C",370,130],["H",170,45],["H",170,215],["H",430,45],["H",430,215]],e:[[0,1],[0,2],[0,3],[1,4],[1,5]],t:[2,1,1,1,1]},
+ {n:"C2H2",hint:"Ethyne: each carbon has only one hydrogen.",a:[["C",240,130],["C",360,130],["H",140,130],["H",460,130]],e:[[0,1],[0,2],[1,3]],t:[3,1,1]},
+ {n:"CO2",hint:"Each oxygen needs two shared pairs with carbon.",a:[["O",140,130],["C",300,130],["O",460,130]],e:[[0,1],[1,2]],t:[2,2]}
+];
+var cur=0, ord=[], svg=$("svg"), NS="http://www.w3.org/2000/svg";
+function el(n,at,p){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);(p||svg).appendChild(x);return x;}
+function sub(n){return n.replace(/(\d+)/g,function(m){return String.fromCharCode(8320+(+m));});}
+function pick(i){cur=i;ord=M[i].e.map(function(){return 0;});build();}
+function shell(i){var m=M[cur],s=0;m.e.forEach(function(e,k){if(e[0]===i||e[1]===i)s+=ord[k];});return {s:s,lone:VAL[m.a[i][0]]-s,tot:VAL[m.a[i][0]]+s};}
+function build(){
+  var m=M[cur];
+  $("hint").textContent=m.hint;
+  var mb=$("mols"); mb.innerHTML="";
+  M.forEach(function(x,i){var b=document.createElement("button");b.textContent=sub(x.n);b.setAttribute("aria-pressed",i===cur);b.onclick=function(){pick(i);};mb.appendChild(b);});
+  var eb=$("edges"); eb.innerHTML="";
+  m.e.forEach(function(e,k){var b=document.createElement("button");b.id="eb"+k;b.onclick=function(){bump(k);};eb.appendChild(b);});
+  draw();
+}
+function bump(k){ord[k]=(ord[k]+1)%4;draw();}
+var BONDN=["no bond","single bond","double bond","triple bond"];
+function draw(){
+  var m=M[cur]; svg.innerHTML="";
+  m.e.forEach(function(e,k){
+    var A=m.a[e[0]],B=m.a[e[1]],dx=B[1]-A[1],dy=B[2]-A[2],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    var hit=el("line",{x1:A[1],y1:A[2],x2:B[1],y2:B[2],stroke:"transparent","stroke-width":34,style:"cursor:pointer"});
+    hit.addEventListener("click",function(){bump(k);});
+    var n=ord[k], mx=(A[1]+B[1])/2, my=(A[2]+B[2])/2;
+    if(n===0){el("line",{x1:A[1]+ux*26,y1:A[2]+uy*26,x2:B[1]-ux*26,y2:B[2]-uy*26,stroke:"#9aa7b5","stroke-width":2,"stroke-dasharray":"4 6"});}
+    for(var p=0;p<n;p++){
+      var off=(p-(n-1)/2)*13;
+      el("line",{x1:A[1]+ux*28+px*off,y1:A[2]+uy*28+py*off,x2:B[1]-ux*28+px*off,y2:B[2]-uy*28+py*off,stroke:"var(--accent)","stroke-width":1.5,opacity:.35});
+      [-7,7].forEach(function(d){el("circle",{cx:mx+ux*d+px*off,cy:my+uy*d+py*off,r:4,fill:"var(--accent)"});});
+    }
+    var b=$("eb"+k);
+    b.textContent=m.a[e[0]][0]+" - "+m.a[e[1]][0]+": "+BONDN[n]+(n? " ("+n+" shared pair"+(n>1?"s":"")+")":"");
+    b.setAttribute("aria-label",b.textContent+". Press to add a shared pair.");
+  });
+  var all=true, sts=$("status"); sts.innerHTML="";
+  m.a.forEach(function(a,i){
+    var sh=shell(i), need=NEED[a[0]], ok=sh.tot===need && sh.lone>=0, over=sh.tot>need||sh.lone<0;
+    if(!ok)all=false;
+    var used={}; m.e.forEach(function(e,k){if(ord[k]>0&&(e[0]===i||e[1]===i)){var o=m.a[e[0]===i?e[1]:e[0]];var ang=Math.atan2(o[2]-a[2],o[1]-a[1]);var sl=((Math.round(ang/(Math.PI/4))%8)+8)%8;used[sl]=1;}});
+    var free=[];for(var s=0;s<8;s++)if(!used[s])free.push(s);
+    for(var d=0;d<Math.max(sh.lone,0);d++){var sl=free[d%free.length]; var ang=sl*Math.PI/4+(d>=free.length?0.28:0);
+      el("circle",{cx:a[1]+Math.cos(ang)*34,cy:a[2]+Math.sin(ang)*34,r:3.6,fill:COL[a[0]]});}
+    el("circle",{cx:a[1],cy:a[2],r:22,fill:"var(--card)",stroke:over?"var(--bad)":ok?"var(--ok)":COL[a[0]],"stroke-width":3});
+    var t=el("text",{x:a[1],y:a[2]+5,"text-anchor":"middle","font-size":16,"font-weight":700,fill:"var(--ink)"});t.textContent=a[0];
+    var dv=document.createElement("div");dv.className="st "+(ok?"full":over?"over":"");
+    dv.textContent=a[0]+" "+(i+1)+": "+sh.tot+" of "+need+(ok?" - full":over?" - too many":" - needs more");
+    sts.appendChild(dv);
+  });
+  var pairs=0,nb=0; ord.forEach(function(o){pairs+=o;if(o>0)nb++;});
+  $("count").textContent="Covalent bonds: "+nb+"  |  Shared pairs: "+pairs;
+  var msg=$("msg");
+  if(all&&pairs>0){
+    msg.style.color="var(--ok)";
+    msg.textContent="Every atom has a full shell. "+sub(m.n)+" is held together by "+nb+" covalent bond"+(nb>1?"s":"")+" ("+pairs+" shared pair"+(pairs>1?"s":"")+"); no electrons were gained or lost, they are shared.";
+  } else {msg.style.color="var(--muted)";msg.textContent="Click a bond (or its button) to add a shared pair until every atom shows a full shell: 2 for hydrogen, 8 for the rest.";}
+}
+$("reset").onclick=function(){pick(cur);};
+pick(0);
+
+quiz([
+ {q:"Why does carbon form covalent bonds instead of ionic bonds?",opts:["Gaining or losing four electrons is very difficult, so it shares electrons","Carbon has no valence electrons","Carbon atoms are too large to form ions","Carbon only bonds with metals"],ans:0,why:"Carbon has 4 valence electrons; gaining 4 or losing 4 is energetically too hard, so it reaches an octet by sharing."},
+ {q:"In the molecule you built with a C=C double bond, how many electrons are shared between the two carbons?",opts:["2","4","6","8"],ans:1,why:"A double bond is two shared pairs, so 4 electrons are shared (ethene, C2H4)."},
+ {q:"Nitrogen (5 valence electrons) forms N2. How many pairs must the two atoms share to reach an octet?",opts:["1","2","3","4"],ans:2,why:"Each N needs 3 more electrons, so they share three pairs: a triple bond."}
+]);
+</script>
+</body>
+</html>

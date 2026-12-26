@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the electrician: wire a house</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+  .app{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--card)}
+  .app h3{font-size:.92rem;margin:0 0 6px}
+  .app select{font:inherit;min-height:40px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+  .app .res{font-size:.85rem;margin-top:6px;min-height:1.3em}
+  .res.ok{color:var(--ok)}.res.no{color:var(--bad)}.res.warn{color:var(--warn)}
+  .chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:.85rem;color:var(--ink)}
+  .chk input{width:22px;height:22px}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;margin-top:8px}
+  button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Be the electrician: wire a house</h1>
+  <p class="goal" id="goal">Choose the circuit, fuse and earthing for six appliances on a 220 V, 50 Hz supply, then test what happens when you switch on and when a fault occurs.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><button id="mdc" aria-pressed="false">Battery (DC)</button><button id="mac" aria-pressed="true">Mains (AC)</button>
+      <label for="fq">Frequency: <span class="readout" id="fqv">50</span> Hz</label><input id="fq" type="range" min="25" max="100" step="5" value="50" style="max-width:220px"></div>
+    <svg id="wave" class="stage" viewBox="0 0 600 130" role="img" aria-label="Voltage against time for DC or AC"></svg>
+    <div class="box" id="acinfo" aria-live="polite"></div>
+    <div id="apps"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="on" class="primary">Switch everything on</button>
+      <button id="flt">Fault: live wire touches the metal body</button>
+      <button id="rs">Reset</button>
+    </div>
+    <div class="box" id="sum" aria-live="polite">Set every appliance, then press "Switch everything on". Current is worked out as I = P / V with V = 220 V.</div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Switch the graph to AC: the voltage swings above and below zero, so the current reverses direction; DC stays one side. Change the frequency and read the period and number of reversals.</li>
+      <li>For India's 50 Hz: one cycle takes 0.02 s and the direction changes 100 times per second. A battery gives only DC.</li>
+      <li>A fuse below the current drawn melts straight away; a fuse above what the wires can carry lets the wires overheat before it blows.</li>
+      <li>Without earthing, a fault makes the metal body live. With earthing, a large current flows to the ground and the fuse blows.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", V=220, ac=true, OPT=[5,10,15], tested=false;
+var APP=[
+ {n:"Tube light",P:40,earth:false},{n:"Ceiling fan",P:75,earth:false},{n:"Electric iron",P:2000,earth:true},
+ {n:"Room heater",P:1500,earth:true},{n:"Water geyser",P:3000,earth:true},{n:"Air conditioner",P:1800,earth:true}
+];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(g,x,y,s,sz,anchor){var t=el("text",{x:x,y:y,"font-size":sz||13,"text-anchor":anchor||"start",fill:"currentColor"},g);t.textContent=s;return t;}
+function wave(){
+  var f=+$("fq").value, g=$("wave"); g.innerHTML=""; $("fqv").textContent=f;
+  var T=1/f; /* seconds */
+  el("line",{x1:30,y1:65,x2:590,y2:65,stroke:"#5b6b7d","stroke-width":1},g); tx(g,4,69,"0",12);
+  var win=0.04, pts=[]; /* show 0.04 s */
+  for(var i=0;i<=280;i++){var t=i/280*win, v=ac?Math.sin(2*Math.PI*f*t):1; pts.push((30+i*2).toFixed(0)+","+(65-v*46).toFixed(1));}
+  el("polyline",{points:pts.join(" "),fill:"none",stroke:ac?"#2563eb":"#b45309","stroke-width":3},g);
+  tx(g,590,125,"time (shown: 0.04 s)",12,"end"); tx(g,34,16,ac?"Voltage (AC)":"Voltage (DC, one direction)",12);
+  if(ac){var px=30+T*(560/win); if(px<590){el("line",{x1:30,y1:112,x2:px,y2:112,stroke:"#d97706","stroke-width":3},g);tx(g,Math.min(px+6,540),116,"one cycle = "+T.toFixed(3)+" s",12);}}
+  $("acinfo").textContent=ac?("Frequency "+f+" Hz: "+f+" cycles per second. Each cycle takes 1/"+f+" = "+T.toFixed(3)+" s, and the direction reverses twice per cycle, so "+(2*f)+" times every second (once every "+(1/(2*f)).toFixed(3)+" s). India's supply is 50 Hz."):"A cell or battery gives direct current (DC): it flows in one direction only. India's mains supply is alternating current (AC), 50 Hz.";
+  $("mac").setAttribute("aria-pressed",ac);$("mdc").setAttribute("aria-pressed",!ac);
+}
+function best(I){for(var i=0;i<OPT.length;i++) if(OPT[i]>I) return OPT[i]; return 99;}
+function build(){
+  var h=""; APP.forEach(function(a,i){
+    var I=a.P/V;
+    h+='<div class="app"><h3>'+a.n+': '+a.P+' W</h3><div class="ctl">'+
+    '<div><label for="c'+i+'">Circuit</label><select id="c'+i+'"><option value="5">5 A circuit (low power)</option><option value="15">15 A circuit (high power)</option></select></div>'+
+    '<div><label for="f'+i+'">Fuse in the live wire</label><select id="f'+i+'"><option value="5">5 A</option><option value="10">10 A</option><option value="15">15 A</option></select></div>'+
+    (a.earth?'<label class="chk" for="e'+i+'"><input type="checkbox" id="e'+i+'">Connect earth wire to metal body</label>':'<div class="chk">Insulated body: no earth wire needed</div>')+
+    '</div><div class="res" id="r'+i+'" aria-live="polite"></div></div>';
+  }); $("apps").innerHTML=h;
+}
+function test(){
+  var good=0;
+  APP.forEach(function(a,i){
+    var I=a.P/V, c=+$("c"+i).value, f=+$("f"+i).value, ok=true, msg="Current I = "+a.P+" / "+V+" = "+I.toFixed(2)+" A. ", cls="ok";
+    if(f<I){msg+="The "+f+" A fuse is below the current drawn, so its wire melts at once and the appliance never works.";cls="no";ok=false;}
+    else if(f>c){msg+="The "+f+" A fuse is bigger than the "+c+" A circuit can carry: the wires would overheat (overloading) before the fuse blows - fire risk.";cls="no";ok=false;}
+    else if(I<=5&&c===15){msg+="It works, but a low-power appliance belongs on the 5 A circuit.";cls="warn";ok=false;}
+    else if(I>5&&c===5){msg+="Too much current for the 5 A circuit - it needs the 15 A circuit.";cls="no";ok=false;}
+    else if(f>best(I)){msg+="It works, but the fuse is larger than needed ("+best(I)+" A is just above the current), so protection is weak.";cls="warn";ok=false;}
+    else msg+="Works safely: the fuse rating is just above the current and fits the circuit.";
+    if(a.earth&&ok&&!$("e"+i).checked){msg+=" Not earthed yet: connect the earth wire (see the fault test).";cls="warn";ok=false;}
+    if(ok) good++;
+    var r=$("r"+i); r.className="res "+cls; r.textContent=(cls==="ok"?"OK. ":cls==="warn"?"Check. ":"Problem. ")+msg;
+  });
+  $("sum").textContent=good+" of "+APP.length+" appliances are wired correctly."+(good===APP.length?" Well done - a safe home!":" Fix the ones marked Problem or Check and test again.");
+}
+function fault(){
+  var bad=0, out=[];
+  APP.forEach(function(a,i){
+    var r=$("r"+i), I=a.P/V;
+    if(!a.earth){r.className="res warn";r.textContent="Insulated body: a touching person is not in the circuit.";return;}
+    if($("e"+i).checked){r.className="res ok";r.textContent="Earthed: the large leakage current flows to the earth, the fuse blows and the user is protected.";}
+    else{r.className="res no";r.textContent="NOT earthed: the metal body is now live (220 V). Anyone touching it gets a severe shock.";bad++;}
+  });
+  $("sum").textContent=bad?bad+" appliance"+(bad>1?"s are":" is")+" dangerous in a fault. The earth pin of the plug is longer so the earth connection is made first.":"All metal bodies are earthed. Good.";
+}
+$("mac").onclick=function(){ac=true;wave();};$("mdc").onclick=function(){ac=false;wave();};$("fq").addEventListener("input",wave);
+$("on").onclick=test;$("flt").onclick=fault;
+$("rs").onclick=function(){build();$("sum").textContent="Set every appliance, then press \"Switch everything on\". Current is worked out as I = P / V with V = 220 V.";ac=true;$("fq").value=50;wave();};
+build();wave();
+quiz([
+  {q:"Mains AC in India has a frequency of 50 Hz. How many times does the current change direction every second?", opts:["50","100","25","1/50"], ans:1, why:"There are 50 cycles each second and the direction reverses twice in each cycle, so 100 times a second (once every 0.01 s)."},
+  {q:"A 2 kW iron works on 220 V. Which choice is correct?", opts:["5 A circuit with a 5 A fuse","15 A circuit with a fuse just above 9.1 A","5 A circuit with no fuse","15 A circuit with a 1 A fuse"], ans:1, why:"I = 2000/220 = 9.1 A, too much for the 5 A circuit and its 5 A fuse; use the 15 A circuit with a fuse just above 9.1 A."},
+  {q:"What does the earth wire do if the live wire touches the metal body of an appliance?", opts:["Makes the appliance run faster","Lets the large leakage current flow to the ground instead of through the person","Turns the AC into DC","Nothing - only the fuse matters"], ans:1, why:"The earth wire gives the current an easy path to the ground, which protects the user from a severe shock."}
+]);
+</script>
+</body>
+</html>

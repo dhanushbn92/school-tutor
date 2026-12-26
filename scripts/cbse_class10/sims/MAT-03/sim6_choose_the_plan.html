@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the cheaper plan</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pick the cheaper plan</h1>
+  <p class="goal">Choose between two fare plans for several trips, then find the distance where they cost the same.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p id="story" style="margin:0 0 6px"></p>
+    <div id="trips"></div>
+    <div class="verdict" id="sum" aria-live="polite">Pick a plan for each trip.</div>
+    <div class="row"><label for="be">Break-even distance (km) where both plans cost the same:</label><input type="number" id="be" step="1"><button id="cb" type="button" class="primary">Check</button></div>
+    <div class="verdict" id="bv" aria-live="polite"></div>
+    <div class="row"><button id="nw" type="button">New plans</button><button id="rs" type="button">Reset choices</button></div>
+    <p style="font-size:.8rem;color:var(--muted);margin:6px 0">All prices are illustrative, in rupees.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>For short trips the plan with the smaller fixed charge wins.</li>
+      <li>The costs are equal at only one distance: the solution of the pair of equations.</li>
+      <li>Beyond that distance the other plan is cheaper.</li>
+      <li>The break-even is a pair of linear equations solved by elimination.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var T;
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function gen(){var rb=ri(5,8),dr=ri(2,5),d=ri(6,12),fa=ri(2,5)*10;T={fa:fa,ra:rb+dr,rb:rb,fb:fa+dr*d,d:d,ch:{}};
+ T.trips=[d-4,d-2,d,d+3,d+6].map(function(v){return Math.max(1,v);});draw();}
+function ca(k){return T.fa+T.ra*k;}function cb(k){return T.fb+T.rb*k;}
+function draw(){T.ch={};$("story").innerHTML="<b>Plan A:</b> fixed Rs "+T.fa+" + Rs "+T.ra+" per km. <b>Plan B:</b> fixed Rs "+T.fb+" + Rs "+T.rb+" per km. Cost for k km: y = fixed + rate x k.";
+ var h="";T.trips.forEach(function(k,i){h+='<div class="row" style="margin:4px 0"><span style="min-width:90px">Trip '+(i+1)+': <b>'+k+' km</b></span><button type="button" data-i="'+i+'" data-p="A">Plan A</button><button type="button" data-i="'+i+'" data-p="B">Plan B</button><span id="r'+i+'" aria-live="polite"></span></div>';});
+ $("trips").innerHTML=h;Array.prototype.forEach.call($("trips").querySelectorAll("button"),function(b){b.onclick=function(){var i=+b.getAttribute("data-i"),k=T.trips[i],p=b.getAttribute("data-p"),A=ca(k),B=cb(k),mine=p==="A"?A:B,best=Math.min(A,B);T.ch[i]=mine-best;
+  $("r"+i).textContent=" Plan A Rs "+A+", Plan B Rs "+B+". "+(A===B?"Equal at this distance.":(mine===best?"Cheapest choice.":"Rs "+(mine-best)+" extra."));sum();};});
+ $("bv").textContent="";$("bv").className="verdict";$("be").value="";sum();}
+function sum(){var n=Object.keys(T.ch).length,x=0;for(var k in T.ch)x+=T.ch[k];$("sum").className="verdict "+(n===5?(x===0?"u":"i"):"");$("sum").textContent=n<5?("Trips chosen: "+n+" of 5."):(x===0?"Every trip at the lowest cost.":"You paid Rs "+x+" more than necessary in total. Where do the two plans switch?");}
+$("cb").onclick=function(){var v=+$("be").value,dd=(T.fb-T.fa)/(T.ra-T.rb),r=$("bv");
+ if($("be").value!==""&&v===dd){r.className="verdict u";r.textContent="Correct. Equations: y = "+T.fa+" + "+T.ra+"k and y = "+T.fb+" + "+T.rb+"k. Subtract: "+(T.ra-T.rb)+"k = "+(T.fb-T.fa)+", so k = "+dd+" km (cost Rs "+ca(dd)+"). Below that Plan A is cheaper, above it Plan B.";}
+ else{r.className="verdict n";r.textContent="Set the two costs equal: "+T.fa+" + "+T.ra+"k = "+T.fb+" + "+T.rb+"k. Collect the k terms on one side and divide.";}};
+$("nw").onclick=gen;$("rs").onclick=draw;gen();
+
+quiz([{"q": "Two taxi fares: y = 20 + 10k and y = 60 + 5k (k in km). Where do they cost the same?", "opts": ["k = 4", "k = 8", "k = 12", "k = 16"], "ans": 1, "why": "Equal costs: 20 + 10k = 60 + 5k gives 5k = 40, so k = 8."}, {"q": "A word problem says: a pen and a notebook cost Rs 30, two pens and a notebook cost Rs 50. What is the first step?", "opts": ["Guess values", "Let pen = x and notebook = y, then write two equations", "Subtract the prices", "Draw a circle"], "ans": 1, "why": "Name the unknowns, then translate each fact: x + y = 30 and 2x + y = 50."}, {"q": "The plan with the higher fixed charge and lower rate per km is cheaper when:", "opts": ["The trip is short", "The trip is longer than the break-even distance", "Never", "At exactly zero km"], "ans": 1, "why": "Its smaller rate saves money per km, which outweighs the higher fixed charge only after the lines cross."}]);
+</script>
+</body>
+</html>

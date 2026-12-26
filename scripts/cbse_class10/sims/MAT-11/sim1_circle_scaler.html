@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale a circle, read C and A</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.inp{font:inherit;min-height:40px;width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Scale a circle, read C and A</h1>
+  <p class="goal" id="goal">Change the radius and the scale factor k, and see the circumference grow by k while the area grows by k squared.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Value of pi">
+      <span>Use pi =</span>
+      <button id="p1" aria-pressed="true">22/7</button><button id="p2" aria-pressed="false">3.14</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="row" style="margin-top:8px"><label for="r">Radius r = <span class="readout" id="rv">7</span> cm</label></div>
+    <input id="r" type="range" min="1" max="21" step="0.5" value="7" aria-label="Radius in centimetres">
+    <div class="row"><label for="k">Scale factor k = <span class="readout" id="kv">2</span></label></div>
+    <input id="k" type="range" min="1" max="4" step="0.5" value="2" aria-label="Scale factor k">
+    <svg id="pad" class="stage" viewBox="0 0 420 290" role="img" aria-label="Two concentric circles: the original circle and the circle with radius multiplied by k" style="max-width:520px;margin:6px auto"></svg>
+    <div class="calc" id="calc" aria-live="polite"></div>
+    <div class="grid2">
+      <div class="calc"><b>Work backwards from C</b><br>
+        <label for="cin">Circumference C (cm)</label> <input id="cin" class="inp" type="number" min="1" step="1" value="66"><div id="cout"></div></div>
+      <div class="calc"><b>Work backwards from A</b><br>
+        <label for="ain">Area A (cm&sup2;)</label> <input id="ain" class="inp" type="number" min="1" step="1" value="154"><div id="aout"></div></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>The dashed circle is the scaled one: when k doubles its circumference doubles, but the area ratio is k squared (k = 2 gives 4, k = 3 gives 9).</li><li>Switch between 22/7 and 3.14: the answers differ slightly because both are only approximations of pi.</li><li>The "diameter by mistake" line shows how much too big the area becomes if d is put into pi r squared (always 4 times).</li><li>Try the backwards boxes with C = 66 and A = 154: they give r = 10.5 cm and r = 7 cm.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7;
+function f(x){return (Math.round(x*100)/100).toString();}
+function draw(){
+  var r=+$("r").value,k=+$("k").value;
+  $("rv").textContent=r;$("kv").textContent=k;
+  var R=r*k,s=125/R,svg=$("pad");clear(svg);
+  var acc=cv("--accent"),warn=cv("--warn"),ink=cv("--ink");
+  el("circle",{cx:210,cy:145,r:R*s,fill:warn,"fill-opacity":.10,stroke:warn,"stroke-width":2.5,"stroke-dasharray":"7 5"},svg);
+  el("circle",{cx:210,cy:145,r:r*s,fill:acc,"fill-opacity":.22,stroke:acc,"stroke-width":3},svg);
+  el("line",{x1:210,y1:145,x2:210+r*s,y2:145,stroke:ink,"stroke-width":2.5},svg);
+  el("circle",{cx:210,cy:145,r:4,fill:ink},svg);
+  var t=el("text",{x:210+r*s/2,y:138,"text-anchor":"middle","font-size":15,"font-weight":700,fill:ink},svg);t.textContent="r="+r;
+  t=el("text",{x:210,y:24,"text-anchor":"middle","font-size":14,fill:warn,"font-weight":700},svg);t.textContent=(k===1?"k = 1: same circle":"scaled radius kr = "+f(R)+" cm");
+  var C=2*PI*r,A=PI*r*r,C2=2*PI*R,A2=PI*R*R,Am=PI*(2*r)*(2*r);
+  var ps=(PI>3.15)?"3.14":"22/7";
+  $("calc").innerHTML="<b>Circle 1 (radius "+r+" cm)</b>, pi = "+ps+"<br>d = 2r = "+f(2*r)+" cm<br>C = 2 pi r = "+f(C)+" cm<br>A = pi r&sup2; = "+f(A)+" cm&sup2;"+
+   "<br><br><b>Circle 2 (radius kr = "+f(R)+" cm)</b><br>C = "+f(C2)+" cm &nbsp; C2 / C = "+f(C2/C)+" (= k)<br>A = "+f(A2)+" cm&sup2; &nbsp; A2 / A = "+f(A2/A)+" (= k&sup2; = "+f(k*k)+")"+
+   "<br><br>Mistake check: pi d&sup2; with the diameter = "+f(Am)+" cm&sup2;, which is "+f(Am/A)+" times the true area.";
+  var c=+$("cin").value;
+  $("cout").innerHTML=c>0?"r = C / 2 pi = "+f(c/(2*PI))+" cm<br>A = C&sup2; / 4 pi = "+f(c*c/(4*PI))+" cm&sup2;":"Enter a positive number.";
+  var a=+$("ain").value;
+  $("aout").innerHTML=a>0?"r = &radic;(A / pi) = "+f(Math.sqrt(a/PI))+" cm<br>C = "+f(2*PI*Math.sqrt(a/PI))+" cm":"Enter a positive number.";
+}
+function setPi(v){PI=v;$("p1").setAttribute("aria-pressed",v<3.15?"true":"false");$("p2").setAttribute("aria-pressed",v>3.15?"true":"false");draw();}
+$("p1").onclick=function(){setPi(22/7);};$("p2").onclick=function(){setPi(3.14);};
+$("reset").onclick=function(){$("r").value=7;$("k").value=2;$("cin").value=66;$("ain").value=154;setPi(22/7);};
+["r","k","cin","ain"].forEach(function(i){$(i).addEventListener("input",draw);});
+draw();
+quiz([
+ {q:"A circle of radius 7 cm is scaled so every length is 3 times as big. By what factor does its area grow?",opts:["3","6","9","27"],ans:2,why:"Area scales with k squared, and 3 x 3 = 9; the circumference only grows by 3."},
+ {q:"The circumference of a circle is 44 cm (pi = 22/7). What is its radius?",opts:["7 cm","14 cm","22 cm","3.5 cm"],ans:0,why:"r = C / 2 pi = 44 x 7 / 44 = 7 cm. Using 44 as the diameter would give the wrong 14."},
+ {q:"A learner uses the diameter 14 cm in A = pi r squared for a circle of radius 7 cm. What happens?",opts:["The area is 2 times too big","The area is 4 times too big","The area is correct","The area is 7 times too big"],ans:1,why:"Doubling the number put into r doubles the radius, so the area becomes 4 times as big (k = 2, k squared = 4)."}
+]);
+
+</script>
+</body>
+</html>

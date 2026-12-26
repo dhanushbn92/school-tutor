@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test the three identities</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .sets{display:flex;flex-wrap:wrap;gap:8px}
+  .sets button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .tg{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+  .tg label{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--ink);min-height:40px;border:1px solid var(--line);border-radius:9px;padding:4px 10px}
+  .tg input{width:20px;height:20px}
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:6px 0}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;margin-top:8px}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .verdict{margin-top:8px;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+  .verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Test the three identities</h1>
+  <p class="goal" id="goal">Plot both sides of each trigonometric identity over 0 to 90 degrees, compare them in a table, and see how a false claim shows up as two lines that do not match.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="sets" role="group" aria-label="Choose a claim to test" id="sets"></div>
+    <p id="claim" style="margin:8px 0 0;font-weight:700" aria-live="polite"></p>
+    <div class="tg" id="tg" role="group" aria-label="Show or hide lines"></div>
+    <svg id="ch" class="stage" viewBox="0 0 480 290" role="img" aria-label="Graph of the chosen expressions for angles from 0 to 90 degrees" style="max-width:640px;margin:0 auto"></svg>
+    <div class="sl"><label for="ang">Angle A</label><input id="ang" type="range" min="0" max="90" step="1" value="35"><b class="readout" id="angv">35°</b></div>
+    <div id="rd"></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div id="tab"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>For the three identities the "left side" and "right side" lines lie exactly on top of each other: the difference column is 0 (apart from rounding of about 1e-16).</li>
+      <li>In 1 + tan²A = sec²A the lines rise steeply and are not drawn at 90°, where tan and sec are not defined; for the cot identity the break is at 0°.</li>
+      <li>Each identity is Pythagoras divided by a different side: by AC², AB² or BC².</li>
+      <li>A false claim such as sin A + cos A = 1 matches only at 0° and 90° and is wrong in between.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg",YMAX=4,set=0,show=[];
+function rad(d){return d*Math.PI/180;}
+function S(d){return Math.sin(rad(d));}function C(d){return Math.cos(rad(d));}
+function nz(v){return Math.abs(v)<1e-9;}
+var SETS=[
+ {name:"Identity 1",claim:"sin²A + cos²A = 1",L:2,R:3,ser:[
+   {l:"sin²A",f:function(d){return S(d)*S(d);},dash:"none"},
+   {l:"cos²A",f:function(d){return C(d)*C(d);},dash:"8 4"},
+   {l:"sin²A + cos²A (left side)",f:function(d){return S(d)*S(d)+C(d)*C(d);},dash:"none",w:4},
+   {l:"1 (right side)",f:function(d){return 1;},dash:"3 5",w:3}]},
+ {name:"Identity 2",claim:"1 + tan²A = sec²A",L:1,R:2,ser:[
+   {l:"tan²A",f:function(d){return nz(C(d))?null:Math.pow(S(d)/C(d),2);},dash:"8 4"},
+   {l:"1 + tan²A (left side)",f:function(d){return nz(C(d))?null:1+Math.pow(S(d)/C(d),2);},dash:"none",w:4},
+   {l:"sec²A (right side)",f:function(d){return nz(C(d))?null:1/(C(d)*C(d));},dash:"3 5",w:3}]},
+ {name:"Identity 3",claim:"1 + cot²A = cosec²A",L:1,R:2,ser:[
+   {l:"cot²A",f:function(d){return nz(S(d))?null:Math.pow(C(d)/S(d),2);},dash:"8 4"},
+   {l:"1 + cot²A (left side)",f:function(d){return nz(S(d))?null:1+Math.pow(C(d)/S(d),2);},dash:"none",w:4},
+   {l:"cosec²A (right side)",f:function(d){return nz(S(d))?null:1/(S(d)*S(d));},dash:"3 5",w:3}]},
+ {name:"False claim 1",claim:"sin A + cos A = 1  (is it an identity?)",L:0,R:1,ser:[
+   {l:"sin A + cos A (left side)",f:function(d){return S(d)+C(d);},dash:"none",w:4},
+   {l:"1 (right side)",f:function(d){return 1;},dash:"3 5",w:3}]},
+ {name:"False claim 2",claim:"sec²A = 1 - tan²A  (is it an identity?)",L:0,R:1,ser:[
+   {l:"sec²A (left side)",f:function(d){return nz(C(d))?null:1/(C(d)*C(d));},dash:"none",w:4},
+   {l:"1 - tan²A (right side)",f:function(d){return nz(C(d))?null:1-Math.pow(S(d)/C(d),2);},dash:"3 5",w:3}]}
+];
+var COL=["--accent","--warn","--ok","--bad"];
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function r4(v){return v===null?"not defined":(Math.round(v*10000)/10000).toString();}
+function sci(v){return v<1e-9?"0 (rounding only, about "+v.toExponential(0)+")":(Math.round(v*10000)/10000).toString();}
+var svg=$("ch"),X0=46,X1=462,Y0=252,Y1=16;
+function px(d){return X0+(X1-X0)*d/90;}function py(v){return Y0-(Y0-Y1)*Math.min(v,YMAX)/YMAX;}
+function maxDiff(s){
+  var m=0,n=0;
+  for(var d=0;d<=90;d+=1){var a=s.ser[s.L].f(d),b=s.ser[s.R].f(d);if(a===null||b===null)continue;m=Math.max(m,Math.abs(a-b));n++;}
+  return {m:m,n:n};
+}
+function draw(){
+  var s=SETS[set],ink=css("--ink"),mut=css("--muted"),line=css("--line");
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  el("rect",{x:0,y:0,width:480,height:290,fill:css("--card")},svg);
+  for(var v=0;v<=YMAX;v++){el("line",{x1:X0,y1:py(v),x2:X1,y2:py(v),stroke:line},svg);var t=el("text",{x:X0-6,y:py(v)+4,"font-size":12,fill:mut,"text-anchor":"end"},svg);t.textContent=v;}
+  for(var d=0;d<=90;d+=15){el("line",{x1:px(d),y1:Y0,x2:px(d),y2:Y1,stroke:line},svg);t=el("text",{x:px(d),y:Y0+16,"font-size":12,fill:mut,"text-anchor":"middle"},svg);t.textContent=d+"°";}
+  el("line",{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:ink,"stroke-width":1.5},svg);el("line",{x1:X0,y1:Y0,x2:X0,y2:Y1,stroke:ink,"stroke-width":1.5},svg);
+  t=el("text",{x:(X0+X1)/2,y:284,"font-size":12,fill:mut,"text-anchor":"middle"},svg);t.textContent="angle A (degrees)";
+  s.ser.forEach(function(se,i){
+    if(!show[i])return;
+    var segs=[],cur=[];
+    for(var dd=0;dd<=90;dd+=0.5){
+      var y=se.f(dd);
+      if(y===null||y>YMAX){if(cur.length)segs.push(cur);cur=[];continue;}
+      cur.push(px(dd)+","+py(y));
+    }
+    if(cur.length)segs.push(cur);
+    segs.forEach(function(sg){el("polyline",{points:sg.join(" "),fill:"none",stroke:css(COL[i]),"stroke-width":se.w||2.5,"stroke-dasharray":se.dash,"stroke-linecap":"round"},svg);});
+  });
+  var A=+$("ang").value;
+  el("line",{x1:px(A),y1:Y0,x2:px(A),y2:Y1,stroke:ink,"stroke-width":1.5,"stroke-dasharray":"2 3"},svg);
+  s.ser.forEach(function(se,i){if(!show[i])return;var y=se.f(A);if(y===null||y>YMAX)return;el("circle",{cx:px(A),cy:py(y),r:5,fill:css(COL[i]),stroke:css("--card"),"stroke-width":2},svg);});
+}
+function readout(){
+  var s=SETS[set],A=+$("ang").value;$("angv").textContent=A+"°";
+  var h="<table class='tbl'><tr><th>Expression</th><th>Value at "+A+"°</th></tr>";
+  s.ser.forEach(function(se){h+="<tr><td>"+se.l+"</td><td><b>"+r4(se.f(A))+"</b></td></tr>";});
+  var a=s.ser[s.L].f(A),b=s.ser[s.R].f(A);
+  h+="<tr><td>left side - right side</td><td><b>"+(a===null||b===null?"not defined at this angle":r4(a-b))+"</b></td></tr></table>";
+  $("rd").innerHTML=h;
+  var md=maxDiff(s),id=md.m<1e-9;
+  $("verdict").className="verdict "+(id?"ok":"no");
+  $("verdict").textContent="Over "+md.n+" angles from 0° to 90° the largest difference between the two sides is "+sci(md.m)+(id?". The two sides agree everywhere they are defined, which is what an identity means.":". The two sides disagree, so this is not an identity (a single counterexample is enough).");
+  var rows=[0,15,30,45,60,75,90],t="<table class='tbl'><tr><th>A</th><th>Left side</th><th>Right side</th><th>Difference</th></tr>";
+  rows.forEach(function(d){var l=s.ser[s.L].f(d),r=s.ser[s.R].f(d);t+="<tr><td>"+d+"°</td><td>"+r4(l)+"</td><td>"+r4(r)+"</td><td>"+(l===null||r===null?"not defined":r4(l-r))+"</td></tr>";});
+  $("tab").innerHTML=t+"</table>";
+}
+function build(){
+  var sh=$("sets");sh.innerHTML="";
+  SETS.forEach(function(s,i){var b=document.createElement("button");b.textContent=s.name;b.className=i===set?"on":"";b.setAttribute("aria-pressed",i===set);b.onclick=function(){set=i;build();};sh.appendChild(b);});
+  var s=SETS[set];$("claim").textContent="Claim: "+s.claim;
+  show=s.ser.map(function(){return true;});
+  var tg=$("tg");tg.innerHTML="";
+  s.ser.forEach(function(se,i){
+    var lb=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.checked=true;
+    cb.onchange=function(){show[i]=cb.checked;draw();};
+    lb.appendChild(cb);lb.appendChild(document.createTextNode(" "+se.l+(se.dash==="none"?" (solid)":se.dash==="8 4"?" (dashed)":" (dotted)")));tg.appendChild(lb);
+  });
+  draw();readout();
+}
+$("ang").addEventListener("input",function(){draw();readout();});
+build();
+quiz([
+ {q:"Which identity comes from dividing AB² + BC² = AC² by AB²?",opts:["sin²A + cos²A = 1","1 + tan²A = sec²A","1 + cot²A = cosec²A","sec²A - tan²A = 0"],ans:1,why:"Dividing by AB² gives 1 + (BC/AB)² = (AC/AB)², that is 1 + tan²A = sec²A."},
+ {q:"If sin A = 3/5 for an acute angle A, what is 1 + tan²A?",opts:["25/16","16/25","9/25","5/3"],ans:0,why:"cos A = 4/5, tan A = 3/4, so 1 + 9/16 = 25/16, which equals sec²A = (5/4)²."},
+ {q:"The graph of sin A + cos A touches the line y = 1 only at 0° and 90°. What does this show about sin A + cos A = 1?",opts:["It is an identity","It is true only for some angles, so it is not an identity","It is true for all angles above 45°","It proves sin²A + cos²A = 1"],ans:1,why:"An identity must hold for every angle where both sides are defined; at 45° sin A + cos A is about 1.414, not 1."}
+]);
+</script>
+</body>
+</html>

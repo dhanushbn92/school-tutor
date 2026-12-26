@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>चित्र में प्रतीक पहचानो</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button,select{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.88rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:560px){.grid3{grid-template-columns:1fr}}
+  .bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:90px}
+  .bin h3{font-size:.85rem;margin:0 0 4px}
+  .bin .tag{display:block;font-size:.8rem;padding:3px 6px;margin:3px 0;border-radius:6px;background:var(--okbg);border:1px solid var(--ok)}
+  .big{font-size:1.02rem;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+  .sel{outline:3px solid var(--accent)}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">चित्र में प्रतीक पहचानो</h1>
+  <p class="goal" id="goal">पानी, आग, वस्त्र-आभूषण, धुँधले प्रकाश और अंतिम पूँजी के प्रतीकार्थ तथा कविता के शिल्प को पहचानना।</p>
+  <div class="card">
+    <h2>करके देखिए</h2>
+<p class="fb" id="hint">पहले नीचे से एक अर्थ-लेबल चुनिए, फिर चित्र के उस भाग पर क्लिक (या Enter) कीजिए।</p>
+    <div class="row" id="bank" role="group" aria-label="अर्थ के लेबल"></div>
+    <svg id="svg" class="stage" viewBox="0 0 700 250" role="group" aria-label="पाँच प्रतीकों के चित्र"></svg>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <div class="row"><span class="readout" id="prog"></span><button id="reset">फिर से लगाएँ</button></div>
+    <p style="font-size:.85rem;color:var(--muted)">शिल्प के संकेत: मुक्त छंद, सरल खड़ी बोली, करुण और वात्सल्य रस; उत्प्रेक्षा और उपमा अलंकार।</p>
+  </div>
+  <div class="card">
+    <h2>ध्यान दीजिए</h2>
+    <ul class="notice">
+      <li>आग के दो अर्थ हैं: गृहस्थी की ऊर्जा और उत्पीड़न का संकेत; यही प्रतीक की ताकत है।</li>
+      <li>सभी प्रतीक रोज़मर्रा के घरेलू जीवन से लिए गए हैं, इसलिए भाषा सरल है।</li>
+      <li>सही लेबल लगते ही चित्र के नीचे उसका नाम और अर्थ दिखता है।</li>
+      <li>आज यही प्रतीक दहेज़, घरेलू हिंसा और रूप-आधारित दबावों पर बात करने का रास्ता खोलते हैं।</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>स्वयं जाँचिए</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपने "+items.length+" में से "+right+" सही किए।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var Y=[{n:"पानी",m:"रूप का भ्रम और जीवन की अस्थिरता"},{n:"आग",m:"गृहस्थी की ऊर्जा और उत्पीड़न का संकेत, दोनों"},
+ {n:"वस्त्र-आभूषण",m:"सामाजिक सजावट और भूमिकाओं के बंधन"},{n:"धुँधला प्रकाश",m:"अधूरा अनुभव और अधूरी समझ"},{n:"अंतिम पूँजी",m:"बेटी का मूल्य; माँ की अंतिम निधि"}];
+var NS="http://www.w3.org/2000/svg", svg=$("svg"), cur=-1, got={}, cnt=0;
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e;}
+function icon(k,x){
+  var g=el("g",{});
+  if(k===0){g.appendChild(el("ellipse",{cx:x,cy:110,rx:55,ry:22,fill:"#93c5fd","fill-opacity":".5",stroke:"#2563eb"}));g.appendChild(el("ellipse",{cx:x,cy:110,rx:30,ry:10,fill:"none",stroke:"#2563eb"}));g.appendChild(el("circle",{cx:x,cy:106,r:8,fill:"#fbbf24"}));}
+  if(k===1){g.appendChild(el("rect",{x:x-40,y:125,width:80,height:30,fill:"#a8a29e"}));g.appendChild(el("path",{d:"M"+x+" 70 C"+(x+30)+" 100 "+(x+25)+" 125 "+x+" 125 C"+(x-25)+" 125 "+(x-30)+" 100 "+x+" 70Z",fill:"#f97316"}));g.appendChild(el("path",{d:"M"+x+" 95 C"+(x+12)+" 108 "+(x+10)+" 125 "+x+" 125 C"+(x-10)+" 125 "+(x-12)+" 108 "+x+" 95Z",fill:"#fde047"}));}
+  if(k===2){g.appendChild(el("path",{d:"M"+(x-40)+" 70 L"+(x+40)+" 70 L"+(x+30)+" 150 L"+(x-30)+" 150Z",fill:"#f472b6","fill-opacity":".6",stroke:"#be185d"}));g.appendChild(el("circle",{cx:x,cy:100,r:18,fill:"none",stroke:"#ca8a04","stroke-width":"4"}));}
+  if(k===3){g.appendChild(el("circle",{cx:x,cy:105,r:42,fill:"#fde68a","fill-opacity":".25"}));g.appendChild(el("circle",{cx:x,cy:105,r:20,fill:"#fde68a","fill-opacity":".5"}));g.appendChild(el("rect",{x:x-8,y:120,width:16,height:34,fill:"#a8a29e"}));}
+  if(k===4){g.appendChild(el("path",{d:"M"+(x-35)+" 95 Q"+(x-45)+" 150 "+x+" 150 Q"+(x+45)+" 150 "+(x+35)+" 95Z",fill:"#d97706","fill-opacity":".7",stroke:"#92400e"}));g.appendChild(el("circle",{cx:x,cy:110,r:12,fill:"#fbbf24",stroke:"#92400e"}));}
+  return g;
+}
+function draw(){
+  svg.innerHTML="";
+  Y.forEach(function(y,k){
+    var x=70+k*140, g=el("g",{tabindex:"0",role:"button","aria-label":"प्रतीक चित्र "+(k+1)+(got[k]?": "+y.n:"")});
+    g.appendChild(el("rect",{x:x-64,y:30,width:128,height:190,rx:10,fill:got[k]?"#16803c":"none","fill-opacity":".1",stroke:got[k]?"#16803c":"#94a3b8","stroke-dasharray":got[k]?"0":"5 4"}));
+    g.appendChild(icon(k,x));
+    g.appendChild(el("text",{x:x,y:185,"text-anchor":"middle","font-size":"17",fill:"currentColor"},got[k]?(y.n+" ✓"):("चित्र "+(k+1)+" (?)")));
+    g.appendChild(el("text",{x:x,y:208,"text-anchor":"middle","font-size":"13",fill:"currentColor"},got[k]?"लेबल लगा":""));
+    g.style.cursor="pointer"; g.onclick=function(){place(k);}; g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();place(k);}};
+    svg.appendChild(g);
+  });
+  $("prog").textContent="सही लेबल: "+cnt+" / 5";
+}
+var order=[3,0,4,2,1];
+function bank(){
+  var b=$("bank"); b.innerHTML="";
+  order.forEach(function(k){ if(got[k])return; var x=document.createElement("button"); x.textContent=Y[k].m; x.className=cur===k?"sel":""; x.onclick=function(){cur=k;$("hint").textContent="अब चित्र का वह भाग चुनिए जिसका यह अर्थ है।";bank();}; b.appendChild(x);});
+}
+function place(k){
+  var fb=$("fb");
+  if(got[k])return;
+  if(cur<0){fb.className="fb no";fb.textContent="पहले ऊपर से एक अर्थ-लेबल चुनिए।";return;}
+  if(cur===k){got[k]=true;cnt++;fb.className="fb ok";fb.textContent="सही। "+Y[k].n+" = "+Y[k].m+"।";cur=-1;$("hint").textContent=cnt===5?"सभी प्रतीक पहचान लिए गए।":"अगला लेबल चुनिए।";}
+  else{fb.className="fb no";fb.textContent="ठीक नहीं। यह लेबल ('"+Y[cur].m+"') '"+Y[cur].n+"' के चित्र का है; चित्र "+(k+1)+" की बनावट पर फिर ध्यान दीजिए।";}
+  bank(); draw();
+}
+$("reset").onclick=function(){got={};cnt=0;cur=-1;$("fb").textContent="";$("hint").textContent="पहले एक अर्थ-लेबल चुनिए, फिर चित्र पर क्लिक कीजिए।";bank();draw();};
+bank(); draw();
+
+quiz([{q: "'अंतिम पूँजी' प्रतीक है:", "opts": ["धन-दौलत का", "बेटी के मूल्य और माँ की अंतिम निधि का", "विवाह के खर्च का", "बैंक का"], "ans": 1, "why": "माँ के जीवन-भर के संचय की अंतिम निधि बेटी है।"}, {q: "कविता का छंद और भाषा कैसी है?", "opts": ["मुक्त छंद, सरल खड़ी बोली", "दोहा, ब्रजभाषा", "सवैया, अवधी", "चौपाई, संस्कृत"], "ans": 0, "why": "कविता तुक के बंधन से मुक्त है और बोलचाल की खड़ी बोली में है।"}, {q: "आज कविता किन मुद्दों से जुड़ती है?", "opts": ["केवल मौसम", "दहेज़, घरेलू हिंसा और रूप-आधारित दबाव", "केवल खेल", "केवल राजनीति"], "ans": 1, "why": "आग, वस्त्र-आभूषण और रूप के प्रतीक इन्हीं समकालीन प्रश्नों की ओर इशारा करते हैं।"}]);
+</script>
+</body>
+</html>

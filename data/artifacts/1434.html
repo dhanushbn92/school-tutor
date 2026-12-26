@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Rescue Game</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .sent{border:2px solid var(--accent);border-radius:12px;padding:12px;font-size:1.02rem;margin:6px 0 10px;background:var(--card)}
+  .hud{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;margin-bottom:6px}
+  .opts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Word Rescue Game</h1>
+  <p class="goal" id="goal">Fill twelve sentences with the right story word before your three lives run out, and learn each meaning.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">Word Rescue: fill each blank with the right word. You have 3 lives. Finish all 12 sentences to win. Use Hint to read a meaning (it costs a hint point).</p>
+    <div class="hud"><span id="lv" aria-live="polite"></span><span id="rd"></span><span id="hn"></span></div>
+    <div class="sent" id="st" aria-live="polite"></div>
+    <div class="opts2" id="op"></div>
+    <p class="fb" id="f6" aria-live="polite" style="min-height:3em"></p>
+    <div class="row"><button id="hint">Hint</button><button id="nx" class="primary" disabled>Next</button><button id="rs">Play again</button></div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>A wrong word costs a life and its meaning is shown so you can see why it does not fit.</li>
+      <li>Hints show the meaning of the missing word but are counted.</li>
+      <li>Words in pairs (shrewd/composed, rival/antagonist) mean different things; the sentence clue decides.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var DEF={"presence of mind":"the ability to stay calm and act sensibly in a sudden crisis","bluff":"a false show of strength or knowledge meant to deceive","rival":"a person who competes with another for the same goal","pass-key":"a key that can open many doors in a building","shrewd":"sharp and clever in judging a situation","composed":"calm and in control of one's feelings","sluggish":"slow in movement and thought","gullible":"too ready to believe what one is told","outwit":"to defeat someone by being cleverer","antagonist":"the opponent of the main character","resourceful":"good at finding ways to solve problems","unassuming":"modest; not drawing attention to oneself"};
+var R=[
+ ["Ausable's calm with a pistol pointed at him shows great ____.","presence of mind",["bluff","rival","pass-key"]],
+ ["Telling Max about a balcony that does not exist was a clever ____.","bluff",["rival","gullible","pass-key"]],
+ ["Max, a ____ of Ausable's, wanted the same secret report.","rival",["bluff","pass-key","sluggish"]],
+ ["He let himself into the room with a ____, so nobody had to open the door.","pass-key",["bluff","rival","composed"]],
+ ["The agent is ____: he reads a tense situation quickly and judges it well.","shrewd",["sluggish","gullible","unassuming"]],
+ ["Even in danger he stayed ____, in control of his feelings.","composed",["outwit","pass-key","antagonist"]],
+ ["Fowler thought the heavy, slow-moving, ____ man could never be a hero.","sluggish",["shrewd","composed","resourceful"]],
+ ["A ____ listener who believes whatever he is told is easy to bluff.","gullible",["shrewd","resourceful","composed"]],
+ ["Ausable managed to ____ an armed man using only words.","outwit",["bluff","rival","pass-key"]],
+ ["Max is the ____ of the story, the opponent of the main character.","antagonist",["pass-key","presence of mind","outwit"]],
+ ["A ____ person finds ways to solve problems with whatever is at hand.","resourceful",["sluggish","gullible","rival"]],
+ ["Though he is the hero, he is ____ and never draws attention to himself.","unassuming",["antagonist","gullible","outwit"]]];
+var r=0, lives=3, hints=0, answered=false, over=false;
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function hud(){var h="";for(var i=0;i<3;i++)h+=(i<lives?"♥":"♡");$("lv").textContent="Lives: "+h+" ("+lives+")";$("rd").textContent="Sentence "+Math.min(r+1,R.length)+" of "+R.length;$("hn").textContent="Hints used: "+hints;}
+function show(){answered=false;var q=R[r];$("st").textContent=q[0];$("f6").className="fb";$("f6").textContent="Choose a word.";$("nx").disabled=true;$("hint").disabled=false;
+ var op=$("op");op.innerHTML="";shuf([q[1]].concat(q[2])).forEach(function(w){var b=document.createElement("button");b.textContent=w;b.onclick=function(){pick(b,w);};op.appendChild(b);});hud();}
+function pick(b,w){if(answered||over)return;var q=R[r],f=$("f6");
+ if(w===q[1]){answered=true;b.classList.add("right");f.className="fb ok";f.textContent="Correct. “"+w+"” means "+DEF[w]+".";$("st").textContent=q[0].replace("____",w);
+  Array.prototype.forEach.call($("op").children,function(c){c.disabled=true;});$("nx").disabled=false;$("hint").disabled=true;
+  if(r===R.length-1){over=true;$("nx").disabled=true;f.textContent+=" You rescued all "+R.length+" words with "+lives+" lives left and "+hints+" hints. You win!";}}
+ else{lives--;b.classList.add("wrong");b.disabled=true;f.className="fb no";f.textContent="Not quite. “"+w+"” means "+DEF[w]+", which does not fit this sentence."+(lives>0?" Try again.":"");
+  if(lives<=0){over=true;Array.prototype.forEach.call($("op").children,function(c){c.disabled=true;});f.textContent+=" Out of lives. The answer was “"+q[1]+"” ("+DEF[q[1]]+"). Press Play again.";}}
+ hud();}
+$("hint").onclick=function(){if(over||answered)return;hints++;$("f6").className="fb";$("f6").textContent="Hint: the missing word means “"+DEF[R[r][1]]+"”.";hud();};
+$("nx").onclick=function(){if(r<R.length-1){r++;show();}};
+$("rs").onclick=function(){r=0;lives=3;hints=0;over=false;show();};
+show();
+
+quiz([
+ {q:"A 'gullible' person is...", opts:["too ready to believe what he is told","sharp in judging a situation","calm in a crisis","slow in movement"], ans:0, why:"Gullible means too ready to believe; Max trusted a balcony he could not check."},
+ {q:"In the practice passage, a stranger looks at a window and sees a ledge he takes for a way out. Which phrase there means 'a route by which one can escape'?", opts:["the old clerk","way out","stolen purse","blank wall"], ans:1, why:"'Way out' names the escape route he hopes for; the ledge actually ends in a blank wall."},
+ {q:"Which pair best describes Ausable?", opts:["gullible and sluggish in mind","shrewd and unassuming","antagonist and rival","composed and gullible"], ans:1, why:"He is clever in judging a situation and modest in manner; he is the hero, not the antagonist."}
+]);
+</script>
+</body>
+</html>

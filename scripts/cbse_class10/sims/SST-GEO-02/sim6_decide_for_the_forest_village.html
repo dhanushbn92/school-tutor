@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decide for the forest village</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .gauge{margin:6px 0}
+  .gauge .bar{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .gauge .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);transition:width .4s}
+  .gauge span{font-size:.85rem}
+  .sit{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:var(--bg)}
+  .choice{display:block;width:100%;text-align:left;font-weight:500;margin-top:6px}
+  .choice.pick{border-color:var(--accent);border-width:2px}
+  .out{margin-top:8px;font-size:.9rem}
+  .out b{display:block}
+  .hist{font-size:.85rem;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Decide for the forest village</h1>
+  <p class="goal" id="goal">Take five decisions as a forest officer working with a village and see why involving people and sharing benefits makes conservation last.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin-bottom:4px">You are the Forest Department officer for a village at the edge of a degraded sal forest. Meters run from 0 to 100 and start at 40. All scores are illustrative: they show direction, not real measurements.</p>
+    <div id="gauges"></div>
+    <div class="sit" id="sit"></div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="next" disabled>Next situation</button><button id="restart">Start again</button></div>
+    <ol class="hist" id="hist"></ol>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Compare the "exclude everyone" choice with joint management: the forest improves in both, but the village only stays on your side in one.</li>
+      <li>Mixed local species keep wildlife alive; a single-species plantation raises timber but lowers wildlife.</li>
+      <li>Rules made by villagers themselves can protect animals from outsiders, as in the Alwar example.</li>
+      <li>At the end, no choice that ignores people or ignores wildlife gives a balanced score: that is the idea of sustainable development.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var G=[["Forest","f"],["Wildlife","w"],["Villagers' livelihood","l"]];
+var R=[
+{t:"1. The sal forest near the village is badly degraded. How will you protect and restore it?",o:[
+ ["Fence it, post guards and ban all entry",[8,6,-22],"The forest recovers a little, but villagers lose fuel and fodder and feel shut out. Strategies that only exclude people can fail."],
+ ["Leave it open for everyone to use as before",[-18,-14,4],"With no care, cutting and grazing continue and the forest keeps shrinking."],
+ ["Start Joint Forest Management: villagers protect the forest and get non-timber produce and a share of timber",[16,10,14],"This is how Odisha began JFM in 1988. At Arabari in West Bengal the sal forest recovered in a few years once villagers were partners."]]},
+{t:"2. You have funds for planting. What will you plant?",o:[
+ ["Only teak in neat rows, for timber",[4,-14,6],"Monoculture gives timber but destroys the variety of life of the original forest."],
+ ["A mix of local tree species",[12,14,8],"Mixed-species planting keeps habitat for many animals; Chipko also spread this idea."],
+ ["Nothing; wait for it to recover alone",[-6,-4,-4],"Degraded land recovers slowly without help, and villagers see no benefit."]]},
+{t:"3. Outsiders come to hunt animals in the forest. What do you support?",o:[
+ ["The village makes its own rules banning hunting and keeping outsiders away",[6,16,4],"Like Bhairodev Dakav 'Sonchuri' in Alwar, villagers protected their own forest and wildlife."],
+ ["Depend only on a distant office to send patrols",[-4,-10,0],"Without local eyes the poachers return as soon as the patrol leaves."],
+ ["Allow hunting for the sale of skins and horns",[-8,-20,10],"Poaching for trade is a main cause of wildlife decline; short-term income, long-term loss."]]},
+{t:"4. On the farms around the forest, how should seeds be handled?",o:[
+ ["Save and share traditional seeds and grow diverse crops without chemicals",[4,6,8],"Beej Bachao Andolan and Navdanya show biodiversity can be conserved on farms, not only in forests."],
+ ["Use one high-yield variety on all fields with heavy chemicals",[-6,-10,6],"A single variety lowers diversity on the farm and chemicals harm local life."],
+ ["Leave it to each farmer",[0,-2,0],"Without a shared effort the old seeds are slowly lost."]]},
+{t:"5. A timber merchant offers money to fell the best trees. What happens next?",o:[
+ ["Accept: the village will get a one-time payment",[-22,-12,10],"A one-time payment is quickly spent, and the forest that fed the village is gone."],
+ ["Villagers, many of them women, stand against the felling, as in the Chipko movement",[10,6,2],"Chipko showed that forests belong to local economy and ecology as well as to timber merchants."],
+ ["Offer a deal: only controlled use, with the village getting a share of benefits from the protected forest",[8,4,10],"People protect the forest when they share its benefits, the central idea of JFM."]]}];
+var st,round,locked;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function clamp(v){return Math.max(0,Math.min(100,v));}
+function gauges(){var h=$("gauges");h.innerHTML="";G.forEach(function(g){var d=el("div","gauge");var s=el("span","",g[0]+": "+st[g[1]]+" / 100 (illustrative)");var b=el("div","bar");b.setAttribute("role","img");b.setAttribute("aria-label",g[0]+" "+st[g[1]]+" out of 100");var i=el("i");i.style.width=st[g[1]]+"%";b.appendChild(i);d.appendChild(s);d.appendChild(b);h.appendChild(d);});}
+function show(){
+ var sit=$("sit");sit.innerHTML="";$("out").innerHTML="";$("next").disabled=true;locked=false;
+ if(round>=R.length){final();return;}
+ var r=R[round];sit.appendChild(el("div","",r.t));
+ r.o.forEach(function(o,k){var b=el("button","choice",o[0]);b.onclick=function(){choose(k,b);};sit.appendChild(b);});
+ $("next").textContent=round===R.length-1?"See the result":"Next situation";gauges();}
+function choose(k,btn){if(locked)return;locked=true;btn.className="choice pick";var o=R[round].o[k];
+ st.f=clamp(st.f+o[1][0]);st.w=clamp(st.w+o[1][1]);st.l=clamp(st.l+o[1][2]);
+ var d=function(v){return (v>0?"+":"")+v;};
+ var out=$("out");out.innerHTML="";var b=el("b","","Consequence: forest "+d(o[1][0])+", wildlife "+d(o[1][1])+", livelihood "+d(o[1][2])+" (illustrative)");out.appendChild(b);out.appendChild(document.createTextNode(o[2]));
+ st.hist.push(o[0]);var li=el("li","",o[0]);$("hist").appendChild(li);gauges();$("next").disabled=false;}
+function final(){var sit=$("sit");var m=Math.min(st.f,st.w,st.l);
+ var msg=m>=60?"Balanced and lasting. Forest, wildlife and the village all gained: people were partners and shared the benefits.":(m>=45?"Mixed result. Something improved but one meter is lagging; look at which choice left people or wildlife out.":"Weak result. One or more of forest, wildlife or livelihood is in trouble; strategies that ignore people, or ignore wildlife, do not last.");
+ sit.appendChild(el("div","",msg));sit.appendChild(el("div","","Sustainable development means meeting present needs without damaging the ability of future generations to meet theirs. Press Start again to try different choices."));$("next").disabled=true;$("out").innerHTML="";}
+$("next").onclick=function(){round++;show();};
+$("restart").onclick=function(){st={f:40,w:40,l:40,hist:[]};round=0;$("hist").innerHTML="";show();};
+st={f:40,w:40,l:40,hist:[]};round=0;show();
+quiz([
+ {q:"Under Joint Forest Management, what does the village community get in return for protecting the forest?", opts:["Nothing","Non-timber forest produce and a share of timber from successful protection","A ban on using the forest","Money from tiger skins"], ans:1, why:"People protect the forest more willingly when they share its benefits."},
+ {q:"What did the Chipko movement of Uttarakhand show?", opts:["Villagers, many women, hugged trees to stop commercial felling, showing forests matter to local economy and ecology","Trees should be cut for timber","Wildlife should be hunted","Mining should expand"], ans:0, why:"Chipko protected forest for local use and spread the idea of mixed-species plantations."},
+ {q:"Why can strategies that only exclude local people fail?", opts:["Because people never need forests","The people whose daily life depends on the forest must be partners, or they lose livelihood and cooperation","Because wildlife dislikes fences","Because laws forbid guards"], ans:1, why:"Conservation lasts when local people are partners and receive a fair share of the benefits."}
+]);
+</script>
+</body>
+</html>

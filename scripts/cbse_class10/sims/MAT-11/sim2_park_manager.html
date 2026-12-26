@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park manager: path and wheel</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.calc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.88rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.out{margin-top:8px;padding:10px;border-radius:10px;font-size:.9rem;min-height:2.6em}
+.out.ok{background:var(--okbg);border:1px solid var(--ok)}.out.no{background:var(--badbg);border:1px solid var(--bad)}
+.tag{font-size:.8rem;color:var(--muted)}
+.inp{font:inherit;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Park manager: path and wheel</h1>
+  <p class="goal" id="goal">Act as a park manager: choose a path width and a cart wheel, then see the ring area, the cost and the revolutions that follow.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row seg" role="group" aria-label="Choose a job">
+      <button id="t1" aria-pressed="true">Job 1: lay a path</button><button id="t2" aria-pressed="false">Job 2: choose a wheel</button>
+    </div>
+    <div id="j1">
+      <p class="goal" style="margin:8px 0 4px">A circular park has radius 28 m. A path of uniform width is to be laid all round it, outside. The budget is Rs 30,000 (illustrative figures). Pi = 22/7.</p>
+      <div class="row"><label for="w">Path width w = <span class="readout" id="wv">3.5</span> m</label></div>
+      <input id="w" type="range" min="0.5" max="7" step="0.5" value="3.5" aria-label="Path width in metres">
+      <div class="row" style="margin-top:6px"><label for="rate">Paving rate</label>
+        <select id="rate" class="inp"><option value="40">Rs 40 per m&sup2; (plain stone)</option><option value="60">Rs 60 per m&sup2; (patterned tiles)</option><option value="90">Rs 90 per m&sup2; (granite)</option></select></div>
+      <svg id="pad1" class="stage" viewBox="0 0 320 260" role="img" aria-label="Circular park with a ring-shaped path around it" style="max-width:380px;margin:6px auto"></svg>
+      <div class="calc" id="c1" aria-live="polite"></div>
+      <button id="go1" class="primary" style="margin-top:8px">Approve this plan</button>
+      <div class="out" id="o1" aria-live="polite"></div>
+    </div>
+    <div id="j2" hidden>
+      <p class="goal" style="margin:8px 0 4px">A cart must cover 1.76 km. Its revolution counter shows at most 500 turns (illustrative). Pick a wheel diameter. Pi = 22/7.</p>
+      <div class="row"><label for="dm">Wheel diameter</label>
+        <select id="dm" class="inp"><option value="0.7">0.7 m</option><option value="1.4" selected>1.4 m</option><option value="2.1">2.1 m</option><option value="2.8">2.8 m</option></select></div>
+      <svg id="pad2" class="stage" viewBox="0 0 420 120" role="img" aria-label="A road with one tick for each revolution of the wheel" style="max-width:520px;margin:6px auto"></svg>
+      <div class="calc" id="c2" aria-live="polite"></div>
+      <button id="go2" class="primary" style="margin-top:8px">Send the cart</button>
+      <div class="out" id="o2" aria-live="polite"></div>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Drag the width: the green ring grows faster than the width does, because ring area is pi(R squared - r squared), not pi w squared.</li><li>The "wrong method" line shows pi times w squared, which is far too small. Compare it with the true ring area.</li><li>In Job 2 a wheel with twice the diameter makes half the revolutions over the same road.</li><li>Each plan gives a consequence that you can check against the numbers in the box.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function cv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+
+var PI=22/7;
+function f(x){return (Math.round(x*100)/100).toString();}
+function inr(x){return "Rs "+Math.round(x).toLocaleString("en-IN");}
+var r0=28,budget=30000;
+function ring(w){var R=r0+w;return PI*(R*R-r0*r0);}
+function d1(){
+  var w=+$("w").value,rate=+$("rate").value;$("wv").textContent=w;
+  var R=r0+w,A=ring(w),cost=A*rate,svg=$("pad1");clear(svg);
+  var s=120/(r0+7),acc=cv("--accent"),ok=cv("--ok"),ink=cv("--ink");
+  el("circle",{cx:160,cy:130,r:R*s,fill:ok,"fill-opacity":.35,stroke:ok,"stroke-width":2},svg);
+  el("circle",{cx:160,cy:130,r:r0*s,fill:acc,"fill-opacity":.2,stroke:acc,"stroke-width":2},svg);
+  var t=el("text",{x:160,y:134,"text-anchor":"middle","font-size":14,fill:ink,"font-weight":700},svg);t.textContent="park r = 28 m";
+  t=el("text",{x:160,y:14,"text-anchor":"middle","font-size":13,fill:ink},svg);t.textContent="outer R = 28 + "+w+" = "+f(R)+" m";
+  $("c1").innerHTML="R = r + w = "+f(R)+" m<br>Ring area = pi(R&sup2; - r&sup2;) = (22/7)("+f(R*R)+" - 784) = <b>"+f(A)+" m&sup2;</b><br>Cost = "+f(A)+" x "+rate+" = <b>"+inr(cost)+"</b> (budget "+inr(budget)+")<br><span class=\"tag\">Wrong method: pi w&sup2; = "+f(PI*w*w)+" m&sup2; (misses most of the path)</span>";
+  $("o1").className="out";$("o1").textContent="";
+}
+function d2(){
+  var d=Math.max(0.1,+$("dm").value||0.7),C=PI*d,n=1760/C,svg=$("pad2");clear(svg);
+  var ink=cv("--ink"),acc=cv("--accent");
+  el("line",{x1:10,y1:60,x2:410,y2:60,stroke:ink,"stroke-width":3},svg);
+  var i;
+  for(i=0;i<=Math.min(n,2000)+0.001;i++){var x=10+400*i/Math.max(1,n);if(x>410.5)break;el("line",{x1:x,y1:50,x2:x,y2:70,stroke:acc,"stroke-width":i%50===0?3:1},svg);}
+  var t=el("text",{x:210,y:100,"text-anchor":"middle","font-size":13,fill:ink},svg);t.textContent="road 1760 m; each tick = one revolution = "+f(C)+" m";
+  $("c2").innerHTML="r = "+f(d/2)+" m, C = 2 pi r = "+f(C)+" m<br>Revolutions = distance / C = 1760 / "+f(C)+" = <b>"+f(n)+"</b>";
+  $("o2").className="out";$("o2").textContent="";
+}
+$("w").addEventListener("input",d1);$("rate").addEventListener("change",d1);$("dm").addEventListener("change",d2);
+$("go1").onclick=function(){
+  var w=+$("w").value,rate=+$("rate").value,A=ring(w),cost=A*rate,o=$("o1");
+  if(cost<=budget){
+    var next=ring(w+0.5)*rate;
+    o.className="out ok";o.textContent="Approved: "+f(A)+" m² of path costs "+inr(cost)+", inside the budget."+(w<7&&next>budget?" A path 0.5 m wider would cost "+inr(next)+" and break the budget, so this is the widest you can afford.":(w<7?" There is still "+inr(budget-cost)+" left, so you could afford a wider path.":""));
+  }else{o.className="out no";o.textContent="Rejected: "+inr(cost)+" is "+inr(cost-budget)+" over the Rs 30,000 budget. Choose a narrower path or a cheaper surface.";}
+};
+$("go2").onclick=function(){
+  var d=+$("dm").value,n=1760/(PI*d),o=$("o2");
+  if(n<=500){o.className="out ok";o.textContent="The cart covers the road in "+f(n)+" revolutions, within the counter limit of 500."+(d<2.8?" A wheel of diameter "+f(d*2)+" m would need only "+f(n/2)+".":"");}
+  else{o.className="out no";o.textContent="The counter would need "+f(n)+" revolutions, more than 500. A larger wheel covers more road per turn, so use a bigger diameter.";}
+};
+function tab(a){$("j1").hidden=a!==1;$("j2").hidden=a!==2;$("t1").setAttribute("aria-pressed",a===1);$("t2").setAttribute("aria-pressed",a===2);if(a===1)d1();else d2();}
+$("t1").onclick=function(){tab(1);};$("t2").onclick=function(){tab(2);};
+d1();d2();
+quiz([
+ {q:"A circular pond has radius 7 m and a path 7 m wide is built round it. What is the correct path area (pi = 22/7)?",opts:["pi x 7 x 7 = 154 m2","pi x 14 x 14 = 616 m2","pi (14 x 14 - 7 x 7) = 462 m2","pi x 21 x 21 = 1386 m2"],ans:2,why:"Ring area = pi(R squared - r squared) with R = 14, r = 7: (22/7)(196 - 49) = 462 m2."},
+ {q:"Two wheels roll over the same road. Wheel B has twice the radius of wheel A. How do their revolutions compare?",opts:["B makes half as many","B makes twice as many","Both make the same number","B makes 4 times as many"],ans:0,why:"B's circumference is twice as long, so it covers twice the road per turn and needs half the revolutions."},
+ {q:"A wheel of diameter 1.4 m is rolled 1760 m. How many revolutions? (pi = 22/7)",opts:["200","400","800","1760"],ans:1,why:"C = 2 x (22/7) x 0.7 = 4.4 m, so revolutions = 1760 / 4.4 = 400."}
+]);
+
+</script>
+</body>
+</html>

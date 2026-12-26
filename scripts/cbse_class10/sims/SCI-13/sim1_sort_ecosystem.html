@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sort the parts of an ecosystem</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .cardbig{font-size:1.3rem;font-weight:700;text-align:center;padding:16px 10px;border:2px dashed var(--line);border-radius:12px;margin:10px 0;background:var(--bg)}
+  .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .cats button{text-align:left}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .bin{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:.85rem;min-height:70px}
+  .bin b{display:block;margin-bottom:4px}
+  .bin span{display:inline-block;background:var(--okbg);border:1px solid var(--ok);border-radius:14px;padding:1px 9px;margin:2px}
+  .msg{min-height:3em;font-size:.9rem;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Sort the parts of an ecosystem</h1>
+  <p class="goal" id="goal">Sort living and non-living things into producers, consumers, decomposers and abiotic parts, then decide whether an ecosystem is natural or artificial.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row tabs" role="group" aria-label="Choose a sorting round">
+      <button id="t1" aria-pressed="true">Round 1: components</button>
+      <button id="t2" aria-pressed="false">Round 2: natural or artificial</button>
+    </div>
+    <div class="cardbig" id="card" aria-live="polite"></div>
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <p class="msg" id="msg" aria-live="polite">Read the item, then press the category it belongs to.</p>
+    <p style="margin:0;font-size:.88rem">Sorted: <span class="readout" id="done">0</span> / <span id="tot">0</span> &nbsp; Mistakes: <span class="readout" id="err">0</span></p>
+    <div class="bins" id="bins"></div>
+    <div class="row" style="margin-top:10px"><button id="rs">Restart this round</button></div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Items that make food by photosynthesis go to Producers; those that eat others (including parasites) are Consumers; bacteria and fungi that break down dead matter are Decomposers.</li>
+      <li>Sunlight, soil, water, temperature and rainfall are abiotic: not alive but they decide which living things can survive.</li>
+      <li>Each correct card drops into its bin with a short reason. A wrong guess tells you why and the card stays until you place it correctly.</li>
+      <li>Round 2: humans design and maintain an artificial ecosystem (garden, crop field, aquarium); a natural one runs by itself.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var R1={cats:["Producer","Consumer","Decomposer","Abiotic"],items:[
+ ["Grass","Producer","Green plants make food by photosynthesis using chlorophyll, so they are producers."],
+ ["Blue-green algae (cyanobacteria)","Producer","They photosynthesise, so they are autotrophs and producers."],
+ ["Algae in a pond","Producer","Algae contain chlorophyll and make their own food."],
+ ["Grasshopper","Consumer","It eats plants: a herbivore, i.e. a primary consumer."],
+ ["Frog","Consumer","It eats other animals, so it is a carnivore (secondary consumer)."],
+ ["Snake","Consumer","It eats frogs and mice: a carnivore, so a consumer."],
+ ["Crow","Consumer","It eats both grain and insects: an omnivore, which is still a consumer."],
+ ["Tapeworm living in a gut","Consumer","A parasite lives on or in a host and draws nourishment from it, so it is a consumer."],
+ ["Humans","Consumer","Humans eat plants and animals: omnivore consumers."],
+ ["Bacteria of decay","Decomposer","Bacteria break down dead plants and animals into simple substances."],
+ ["Fungi (mushrooms and moulds)","Decomposer","Fungi decompose dead matter; they are natural cleaners."],
+ ["Sunlight","Abiotic","Light is a non-living (physical) factor."],
+ ["Soil minerals","Abiotic","Minerals are non-living; plants take them up again after decomposers release them."],
+ ["Rainfall","Abiotic","Rainfall is a non-living factor of the surroundings."]]};
+var R2={cats:["Natural ecosystem","Artificial ecosystem"],items:[
+ ["Forest","Natural ecosystem","A forest runs on its own without human design."],
+ ["Pond","Natural ecosystem","A natural pond is maintained by nature itself."],
+ ["Grassland","Natural ecosystem","Grasslands are natural."],
+ ["Desert","Natural ecosystem","Deserts are natural ecosystems."],
+ ["Lake","Natural ecosystem","A lake is natural."],
+ ["Garden","Artificial ecosystem","Humans design and maintain it: watering, weeding, planting."],
+ ["Crop field","Artificial ecosystem","Humans sow, water and protect the crop, so it is artificial."],
+ ["Aquarium","Artificial ecosystem","It needs regular feeding, aeration and cleaning or it fails."]]};
+var rd=1, order=[], idx=0, placed={}, mistakes=0;
+function cur(){return rd===1?R1:R2;}
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=(i*7+3)%(i+1);var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function setup(){
+  var c=cur(); order=shuffle(c.items); idx=0; mistakes=0; placed={}; c.cats.forEach(function(k){placed[k]=[];});
+  var h=""; c.cats.forEach(function(k,i){h+='<button class="cat" data-c="'+k+'">'+k+'</button>';}); $("cats").innerHTML=h;
+  Array.prototype.forEach.call($("cats").querySelectorAll?$("cats").querySelectorAll("button"):[],function(b){});
+  var bs=$("cats").children; for(var i=0;i<bs.length;i++){(function(b){b.onclick=function(){choose(b.getAttribute("data-c"));};})(bs[i]);}
+  $("t1").setAttribute("aria-pressed",rd===1);$("t2").setAttribute("aria-pressed",rd===2);
+  $("msg").textContent="Read the item, then press the category it belongs to."; render();
+}
+function render(){
+  var c=cur(); $("tot").textContent=c.items.length; $("done").textContent=idx; $("err").textContent=mistakes;
+  $("card").textContent=idx<order.length?order[idx][0]:"All sorted!";
+  var h=""; c.cats.forEach(function(k){h+='<div class="bin"><b>'+k+'</b>'+placed[k].map(function(n){return '<span>'+n+'</span>';}).join("")+'</div>';});
+  $("bins").innerHTML=h;
+  var bs=$("cats").children; for(var i=0;i<bs.length;i++) bs[i].disabled=idx>=order.length;
+}
+function choose(k){
+  if(idx>=order.length) return; var it=order[idx];
+  if(k===it[1]){ placed[k].push(it[0]); idx++; $("msg").textContent="Correct. "+it[2]; if(idx>=order.length) $("msg").textContent+=" Round complete with "+mistakes+" mistake"+(mistakes===1?"":"s")+"."; }
+  else { mistakes++; $("msg").textContent="Not "+k+". "+hint(it,k); }
+  render();
+}
+function hint(it,k){
+  if(rd===2) return it[1]==="Natural ecosystem"?"No human builds or maintains it; it works by itself.":"Humans design and look after it - it would fail without care.";
+  if(k==="Abiotic") return "It is a living thing, not a physical factor.";
+  if(it[1]==="Abiotic") return "It is non-living, so it is an abiotic component.";
+  if(k==="Producer") return "It cannot make food by photosynthesis, so it is not a producer.";
+  if(k==="Decomposer") return "It does not break down dead matter into simple substances.";
+  if(it[1]==="Decomposer") return "Bacteria and fungi that break down dead matter are decomposers, not consumers.";
+  if(it[1]==="Producer") return "It makes its own food with chlorophyll and sunlight.";
+  return "Think about how it gets its food.";
+}
+$("t1").onclick=function(){rd=1;setup();};$("t2").onclick=function(){rd=2;setup();};$("rs").onclick=setup;
+setup();
+quiz([
+  {q:"Which pair are the decomposers of an ecosystem?", opts:["Grass and algae","Bacteria and fungi","Frogs and snakes","Sunlight and soil"], ans:1, why:"Bacteria and fungi break down dead plants, animals and wastes, returning minerals to the soil."},
+  {q:"Why is an aquarium called an artificial ecosystem?", opts:["It contains no living things","Humans design it and must feed, aerate and clean it","It has no producers","It is too small to be a system"], ans:1, why:"A man-made system that needs human care to keep working is artificial; natural ones run by themselves."},
+  {q:"A tapeworm lives inside the gut of a host and draws nourishment from it. It is a...", opts:["Producer","Decomposer","Consumer (parasite)","Abiotic factor"], ans:2, why:"It cannot make its own food and depends on a host, so it is a heterotrophic consumer (a parasite)."}
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow the blood through the heart</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---- sim-specific ---- */
+
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cap2{border-left:4px solid var(--accent);padding:8px 10px;background:var(--bg);border-radius:6px;min-height:5.2em;font-size:.92rem;margin:8px 0}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:4px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow the blood through the heart</h1>
+  <p class="goal" id="goal">Step through double circulation in the four-chambered heart, then compare the amphibian and fish hearts.</p>
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="seg" id="types" role="group" aria-label="Choose an animal"></div>
+    <svg id="svg" class="stage" viewBox="0 0 600 330" role="img" aria-label="Schematic of the heart showing the path of blood"></svg>
+    <div class="key"><span>Blue = oxygen-poor blood</span><span>Red = oxygen-rich blood</span><span>Purple = mixed blood</span></div>
+    <div class="cap2" id="cap" aria-live="polite"></div>
+    <div class="row">
+      <button id="back">Back</button><button class="primary" id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button>
+      <span class="readout" id="stepno"></span>
+    </div>
+
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Blue blood turns red only after it passes through the lungs.</li>
+      <li>In the human heart the blue and red paths never meet: the heart is a double pump.</li>
+      <li>In the amphibian ventricle, blue and red paths meet and the blood turns purple (mixed).</li>
+      <li>Fish blood goes round the body once for each pass through the heart.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var NS="http://www.w3.org/2000/svg", svg=$("svg");
+function el(p,n,at){var x=document.createElementNS(NS,n);for(var k in at)x.setAttribute(k,at[k]);p.appendChild(x);return x;}
+var B="#2f64d0", R="#d23b3b", P="#8b3fb8";
+var VC=[[230,305],[150,305],[150,130],[200,130]];          /* body -> right atrium */
+var PA=[[230,170],[180,170],[180,30],[240,30]];            /* ventricle -> lungs */
+var PV=[[360,30],[420,30],[420,130],[400,130]];            /* lungs -> left atrium */
+var AO=[[380,230],[460,230],[460,305],[370,305]];          /* ventricle -> body */
+var GB=[[360,30],[520,30],[520,305],[370,305]];            /* gills -> body */
+var H={
+ human:{n:"Human (4 chambers)",
+  ch:[["RA",200,100,96,60,"Right atrium",B],["LA",304,100,96,60,"Left atrium",R],["RV",200,164,96,86,"Right ventricle",B],["LV",304,164,96,86,"Left ventricle",R]],
+  lung:"Lungs",
+  st:[
+   {c:"Deoxygenated blood from the body returns through the vena cava (superior and inferior) to the RIGHT ATRIUM.",p:[[VC,B]],a:["RA"]},
+   {c:"The right atrium contracts and pushes blood into the RIGHT VENTRICLE. Valves make sure it flows one way only.",p:[[[[250,130],[250,205]],B]],a:["RA","RV"]},
+   {c:"The right ventricle pumps the blood through the pulmonary artery to the LUNGS to be oxygenated.",p:[[PA,B]],a:["RV"]},
+   {c:"Oxygen-rich blood comes back from the lungs through the pulmonary vein to the LEFT ATRIUM. (Pulmonary circuit: heart - lungs - heart.)",p:[[PV,R]],a:["LA"]},
+   {c:"The left atrium contracts and fills the LEFT VENTRICLE.",p:[[[[350,130],[350,205]],R]],a:["LA","LV"]},
+   {c:"The thick-walled left ventricle pumps oxygen-rich blood into the aorta to the whole BODY. (Systemic circuit: heart - body - heart.) Blood passed through the heart twice in one round: double circulation, and the two kinds of blood never mix.",p:[[AO,R]],a:["LV"]}]},
+ frog:{n:"Amphibian (3 chambers)",
+  ch:[["RA",200,100,96,60,"Right atrium",B],["LA",304,100,96,60,"Left atrium",R],["V",200,164,200,86,"One ventricle (mixes blood)",P]],
+  lung:"Lungs / skin",
+  st:[
+   {c:"Deoxygenated blood from the body enters the right atrium.",p:[[VC,B]],a:["RA"]},
+   {c:"Oxygen-rich blood from the lungs enters the left atrium.",p:[[PV,R]],a:["LA"]},
+   {c:"Both atria empty into the single ventricle, where the two kinds of blood MIX to some extent.",p:[[[[250,130],[250,205]],B],[[[350,130],[350,205]],R]],a:["RA","LA","V"]},
+   {c:"The ventricle pumps the mixed blood to the lungs and to the body. Mixing means less oxygen reaches the body than in birds and mammals.",p:[[PA,P],[AO,P]],a:["V"]}]},
+ fish:{n:"Fish (2 chambers)",
+  ch:[["A",200,100,100,60,"Atrium",B],["V",200,160,100,90,"Ventricle",B]],
+  lung:"Gills",
+  st:[
+   {c:"Deoxygenated blood from the body enters the single atrium.",p:[[VC,B]],a:["A"]},
+   {c:"The atrium fills the ventricle.",p:[[[[250,130],[250,205]],B]],a:["A","V"]},
+   {c:"The ventricle pumps blood to the gills, where it takes up the oxygen dissolved in water.",p:[[PA,B]],a:["V"]},
+   {c:"Oxygen-rich blood goes from the gills straight to the body. Blood passes through the heart only ONCE in each circuit: single circulation.",p:[[GB,R]],a:[]}]}
+};
+var key="human", step=0, playing=false, timer=null, raf=null, dots=[], reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function len(pts){var L=0;for(var i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L;}
+function at(pts,u){var L=len(pts)*u;for(var i=1;i<pts.length;i++){var s=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L<=s||i===pts.length-1){var f=s?Math.min(L/s,1):0;return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f];}L-=s;}return pts[0];}
+function render(){
+  var h=H[key], s=h.st[step]; svg.innerHTML=""; dots=[];
+  el(svg,"rect",{x:240,y:6,width:120,height:44,rx:10,fill:"var(--bg)",stroke:"var(--muted)","stroke-width":2});
+  var lt=el(svg,"text",{x:300,y:34,"text-anchor":"middle","font-size":15,fill:"var(--ink)"});lt.textContent=h.lung;
+  el(svg,"rect",{x:230,y:286,width:140,height:38,rx:10,fill:"var(--bg)",stroke:"var(--muted)","stroke-width":2});
+  var bt=el(svg,"text",{x:300,y:310,"text-anchor":"middle","font-size":15,fill:"var(--ink)"});bt.textContent="Body";
+  h.ch.forEach(function(c){
+    var act=s.a.indexOf(c[0])>=0;
+    el(svg,"rect",{x:c[1],y:c[2],width:c[3],height:c[4],rx:8,fill:c[6],opacity:act?.45:.18,stroke:c[6],"stroke-width":c[0]==="LV"?9:(c[0]==="RV"||c[0]==="V"?5:3)});
+    var t=el(svg,"text",{x:c[1]+c[3]/2,y:c[2]+c[4]/2+5,"text-anchor":"middle","font-size":13,"font-weight":act?700:500,fill:"var(--ink)"});t.textContent=c[5];
+  });
+  s.p.forEach(function(pp){
+    var pts=pp[0];
+    el(svg,"polyline",{points:pts.map(function(q){return q.join(",");}).join(" "),fill:"none",stroke:pp[1],"stroke-width":6,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.55});
+    var e=pts[pts.length-1], d=pts[pts.length-2], an=Math.atan2(e[1]-d[1],e[0]-d[0]);
+    var a1=[e[0]-Math.cos(an-0.5)*13,e[1]-Math.sin(an-0.5)*13], a2=[e[0]-Math.cos(an+0.5)*13,e[1]-Math.sin(an+0.5)*13];
+    el(svg,"polygon",{points:e.join(",")+" "+a1.join(",")+" "+a2.join(","),fill:pp[1]});
+    if(!reduce)for(var k=0;k<3;k++){var c=el(svg,"circle",{r:6,fill:pp[1],stroke:"#fff","stroke-width":1.5});dots.push({c:c,pts:pts,off:k/3});}
+  });
+  $("cap").textContent=s.c;$("stepno").textContent="Step "+(step+1)+" of "+h.st.length;
+  var tb=$("types");tb.innerHTML="";Object.keys(H).forEach(function(k){var b=document.createElement("button");b.textContent=H[k].n;b.setAttribute("aria-pressed",k===key);b.onclick=function(){stop();key=k;step=0;render();};tb.appendChild(b);});
+}
+function anim(ts){
+  dots.forEach(function(d){var u=((ts/2500)+d.off)%1;var p=at(d.pts,u);d.c.setAttribute("cx",p[0]);d.c.setAttribute("cy",p[1]);});
+  raf=requestAnimationFrame(anim);
+}
+function stop(){playing=false;clearInterval(timer);$("play").textContent="Play";}
+$("play").onclick=function(){
+  if(playing){stop();return;}
+  if(step>=H[key].st.length-1){step=0;render();}
+  playing=true;$("play").textContent="Pause";
+  timer=setInterval(function(){if(step<H[key].st.length-1){step++;render();}else stop();},4200);
+};
+$("step").onclick=function(){stop();if(step<H[key].st.length-1){step++;render();}};
+$("back").onclick=function(){stop();if(step>0){step--;render();}};
+$("reset").onclick=function(){stop();step=0;render();};
+render();raf=requestAnimationFrame(anim);
+
+quiz([
+ {q:"Through which vessel does oxygen-rich blood from the lungs enter the heart?",opts:["Vena cava into the right atrium","Pulmonary vein into the left atrium","Aorta into the left ventricle","Pulmonary artery into the right atrium"],ans:1,why:"Blood from the lungs returns by the pulmonary vein to the left atrium."},
+ {q:"Why is the left ventricle wall the thickest?",opts:["It pumps blood to the whole body","It pumps blood only to the lungs","It stores blood","It receives blood from the vena cava"],ans:0,why:"The left ventricle must push blood through the aorta around the whole body, so it needs a strong wall."},
+ {q:"What is true of the fish heart in the simulation?",opts:["It has four chambers and double circulation","Blood passes through the heart once per circuit: single circulation","Oxygen-rich and poor blood mix in the atrium","It has no ventricle"],ans:1,why:"A two-chambered fish heart sends blood to the gills and then to the body without returning to the heart in between."}
+]);
+</script>
+</body>
+</html>

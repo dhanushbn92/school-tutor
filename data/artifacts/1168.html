@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the health counsellor</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.case{font-weight:600;margin:6px 0;min-height:3em}
+.opts2{display:grid;gap:6px;margin:8px 0}
+.opts2 button{text-align:left;font-weight:500;height:auto}
+.opts2 button.right{background:var(--okbg);border-color:var(--ok)}
+.opts2 button.wrong{background:var(--badbg);border-color:var(--bad)}
+.msg{min-height:4.2em;font-size:.92rem;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0}
+.meter{font-size:.82rem}
+.meter .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin-top:2px}
+.meter .bar i{display:block;height:100%;background:var(--accent);transition:width .5s}
+table.cmp{border-collapse:collapse;font-size:.85rem;width:100%;margin-top:8px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+hr.s{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Be the health counsellor</h1>
+  <p class="goal" id="goal">Advise six people on contraception, infections and the girl child, see what follows, and compare asexual with sexual reproduction.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <p class="goal" style="margin:0 0 6px">You are a health-centre counsellor. Six people ask for advice. Choose the best advice and see what follows. The meters are illustrative.</p>
+    <div class="meters" aria-label="Meters">
+      <div class="meter">Healthy individuals <b id="v1">50</b><div class="bar"><i id="b1"></i></div></div>
+      <div class="meter">Protection from infections <b id="v2">50</b><div class="bar"><i id="b2"></i></div></div>
+      <div class="meter">Balance in society <b id="v3">50</b><div class="bar"><i id="b3"></i></div></div>
+    </div>
+    <div class="readout" id="cn"></div>
+    <div class="case" id="case"></div>
+    <div class="opts2" id="opts" role="group" aria-label="Advice choices"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="row"><button type="button" class="primary" id="nx" disabled>Next case</button><button type="button" id="rs">Start again</button></div>
+    <hr class="s">
+    <table class="cmp"><tr><th></th><th>Asexual reproduction</th><th>Sexual reproduction</th></tr>
+      <tr><td>Parents</td><td>One</td><td>Usually two</td></tr>
+      <tr><td>Gametes</td><td>None</td><td>Male and female gametes fuse</td></tr>
+      <tr><td>Offspring</td><td>Almost identical to the parent</td><td>A mix of DNA from both parents</td></tr>
+      <tr><td>Speed</td><td>Rapid</td><td>Slower</td></tr>
+      <tr><td>Variation</td><td>Little (only copying errors)</td><td>More, which helps the species adapt</td></tr>
+      <tr><td>Examples</td><td>Fission, budding, vegetative propagation</td><td>Flowering plants, humans</td></tr></table>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only the condom appears in both advice about preventing pregnancy and advice about preventing STIs: barrier methods stop sperm reaching the egg, and the condom also reduces the risk of infection.</li>
+      <li>Pills, the copper-T and the surgical methods prevent pregnancy but give no protection from STIs, so each one fits a different need.</li>
+      <li>STIs spread through sexual contact, not by touching, a handshake or sitting beside an infected person.</li>
+      <li>The sex of a child depends on which sperm fertilises the egg, not on the mother. Sex determination of the unborn child is illegal in India because it led to female foeticide and an unbalanced sex ratio.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var C=[
+ {c:"A married couple wants to delay pregnancy and also wants protection against infections such as HIV-AIDS. What do you advise?",
+  o:[{t:"Use a condom",r:1,w:"Right: a condom is a barrier method that stops sperm reaching the egg and also reduces the risk of STIs.",d:[8,25,0]},
+     {t:"Oral contraceptive pills",r:0,w:"Pills change the hormonal balance so that eggs are not released, but they give no protection against STIs, and they may have side effects without medical advice.",d:[0,-5,0]},
+     {t:"Copper-T (loop) in the uterus",r:0,w:"The copper-T prevents implantation of the embryo, but does not stop infections.",d:[0,-5,0]},
+     {t:"Use no method; infections are only spread by touching",r:0,w:"Wrong on both counts: pregnancy is not prevented and STIs are spread through sexual contact, not by touch.",d:[-10,-15,0]}]},
+ {c:"A woman wants a method that prevents the embryo from implanting in the uterus. What do you suggest?",
+  o:[{t:"A condom",r:0,w:"A condom is a barrier that stops sperm reaching the egg; it does not act on implantation.",d:[0,0,0]},
+     {t:"The copper-T or loop placed in the uterus",r:1,w:"Right: an intra-uterine device prevents implantation of the embryo.",d:[8,0,0]},
+     {t:"Vasectomy",r:0,w:"Vasectomy is a surgical method for males in which the vas deferens is blocked or cut.",d:[0,0,0]},
+     {t:"Abortion after every pregnancy",r:0,w:"Abortion means removal of the embryo and is not a method of contraception. Unqualified or illegal abortions are dangerous to health.",d:[-15,0,0]}]},
+ {c:"A friend is afraid of shaking hands with a classmate who has HIV-AIDS and wants to sit far away. What do you say?",
+  o:[{t:"Avoid the classmate; infection spreads by sitting close",r:0,w:"Wrong. STIs are not spread by touching, shaking hands or sitting beside an infected person.",d:[0,-5,-10]},
+     {t:"STIs spread through sexual contact, not by a handshake or sitting beside someone",r:1,w:"Right: knowing how STIs spread removes the fear, and a condom helps to prevent transfer.",d:[3,10,10]},
+     {t:"Everyone should take pills as a precaution",r:0,w:"Contraceptive pills do not prevent STIs, and pills should only be taken on medical advice.",d:[-5,0,0]},
+     {t:"Nobody can say how it spreads",r:0,w:"The ways in which these infections pass from person to person are well known.",d:[0,-5,0]}]},
+ {c:"A neighbour wants a test to find out whether the unborn baby is a girl, so as to end the pregnancy if it is. What do you advise?",
+  o:[{t:"Arrange the test; it is the family's choice",r:0,w:"Sex determination of the unborn child is illegal in India, because it led to female foeticide and fewer girls compared with boys.",d:[-10,0,-25]},
+     {t:"Refuse: it is illegal, harms the sex ratio, and the child's sex depends on the father's sperm, not the mother",r:1,w:"Right: a balanced sex ratio matters for society, and whether the child is a boy or a girl depends on which sperm fertilises the egg.",d:[5,0,25]},
+     {t:"Blame the mother if it is a girl",r:0,w:"The sex of the child depends on which sperm fertilises the egg, not on the mother.",d:[0,0,-20]},
+     {t:"Suggest tubectomy",r:0,w:"Tubectomy blocks the oviducts to prevent pregnancy; it does not address the question and is not a way to choose a child's sex.",d:[0,0,-5]}]},
+ {c:"A man who does not want more children asks for a permanent method for himself. What is it?",
+  o:[{t:"Tubectomy",r:0,w:"Tubectomy blocks the oviducts of a woman, so it is the female surgical method.",d:[0,0,0]},
+     {t:"Vasectomy",r:1,w:"Right: in vasectomy the vas deferens is blocked or cut so that sperm do not pass into the semen.",d:[8,0,0]},
+     {t:"Oral pills for men",r:0,w:"Oral contraceptive pills change a woman's hormonal balance so that eggs are not released.",d:[0,0,0]},
+     {t:"Diaphragm",r:0,w:"A diaphragm or cervical cap is a barrier method used by females.",d:[0,0,0]}]},
+ {c:"A teenager says the doctor does not matter: she will take hormone pills from a friend, and if she gets pregnant she will simply have an abortion. What do you tell her?",
+  o:[{t:"That is fine; abortion is a normal way of contraception",r:0,w:"Abortion is not a method of contraception; unqualified or illegal abortions can be dangerous to health.",d:[-20,0,0]},
+     {t:"Pills should be taken only on medical advice, and abortion is not contraception",r:1,w:"Right: pills may have side effects without medical advice. Reproductive health means total physical, mental and social well-being, which needs knowledge and healthy habits.",d:[15,0,5]},
+     {t:"Stop caring about reproductive health",r:0,w:"Reproductive health matters: it is complete physical, mental and social well-being in matters of reproduction.",d:[-10,0,-5]},
+     {t:"Use the loop from a friend",r:0,w:"The copper-T must be placed in the uterus by a qualified person; sharing or self-treatment is unsafe.",d:[-10,0,0]}]}
+];
+var ci=0, M=[50,50,50], answered=false, tot=0;
+function clamp(v){return Math.max(0,Math.min(100,v));}
+function meters(){ for(var i=0;i<3;i++){ $("v"+(i+1)).textContent=M[i]; $("b"+(i+1)).style.width=M[i]+"%"; } }
+function show(){
+  var c=C[ci]; answered=false; $("cn").textContent="Case "+(ci+1)+" of "+C.length; $("case").textContent=c.c; $("msg").textContent=""; $("msg").className="msg"; $("nx").disabled=true;
+  var o=$("opts"); o.innerHTML="";
+  c.o.forEach(function(x,k){ var b=document.createElement("button"); b.type="button"; b.textContent=x.t;
+    b.onclick=function(){ if(answered)return; answered=true;
+      b.className=x.r?"right":"wrong"; var kids=o.children; c.o.forEach(function(y,j){ if(y.r) kids[j].className="right"; });
+      $("msg").className="msg "+(x.r?"ok":"no"); $("msg").textContent=(x.r?"Good advice. ":"Not the best advice. ")+x.w;
+      for(var i=0;i<3;i++) M[i]=clamp(M[i]+x.d[i]); meters(); if(x.r)tot++;
+      $("nx").disabled=false; $("nx").textContent=(ci===C.length-1)?"See result":"Next case"; };
+    o.appendChild(b); });
+}
+$("nx").onclick=function(){
+  if(ci<C.length-1){ ci++; show(); }
+  else { $("case").textContent="You gave the best advice in "+tot+" of "+C.length+" cases."; $("opts").innerHTML=""; $("cn").textContent="Finished"; $("nx").disabled=true; $("msg").className="msg"; $("msg").textContent="Reproductive health is more than the absence of disease: knowledge, safe choices and respect for the girl child all count."; }
+};
+$("rs").onclick=function(){ ci=0; M=[50,50,50]; tot=0; meters(); show(); };
+meters(); show();
+quiz([
+ {q:"Which method both prevents pregnancy and reduces the risk of STIs?", opts:["Oral pills","Copper-T","Condom","Vasectomy"], ans:2, why:"The condom is a barrier that stops sperm reaching the egg and also reduces the risk of STIs."},
+ {q:"Which statement about the sex of a child is correct?", opts:["It depends on the mother","It depends on which sperm fertilises the egg","It depends on the age of the mother","It depends on the oviduct"], ans:1, why:"Whether the child is a boy or a girl depends on which sperm fertilises the egg, not on the mother."},
+ {q:"Which is a difference between sexual and asexual reproduction?", opts:["Sexual reproduction gives more variation","Asexual reproduction needs two parents","Sexual reproduction needs no gametes","Asexual reproduction mixes DNA from both parents"], ans:0, why:"Fusion of gametes mixes DNA from two parents, so sexual reproduction produces more variation; asexual offspring are almost identical."}
+]);
+
+</script>
+</body>
+</html>

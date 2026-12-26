@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy up the pyramid</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+  table.t{border-collapse:collapse;width:100%;font-size:.88rem}
+  table.t td,table.t th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.9rem;margin-top:8px}
+  input[type=number]{font:inherit;min-height:40px;width:130px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Energy up the pyramid</h1>
+  <p class="goal" id="goal">Set the energy fixed by producers and see how only about ten per cent passes to each next trophic level, giving an upright pyramid and short food chains.</p>
+
+  <!-- 1. THE INTERACTIVE (the real simulation: sliders / drag / click / animation) -->
+  <div class="card">
+    <h2>Try it</h2>
+    <svg id="stage" class="stage" viewBox="0 0 600 300" role="img" aria-label="Pyramid of energy: width of each bar is proportional to energy at that trophic level"></svg>
+    <div class="ctl">
+      <div><label for="e1">Energy fixed by producers: <span class="readout" id="e1v">20000</span> J</label><input id="e1" type="range" min="1000" max="100000" step="1000" value="20000"></div>
+      <div><label for="nl">Trophic levels in the chain: <span class="readout" id="nlv">4</span></label><input id="nl" type="range" min="3" max="6" step="1" value="4"></div>
+      <div><label for="pc">Percent passed on: <span class="readout" id="pcv">10</span> % (the ten per cent law says 10)</label><input id="pc" type="range" min="5" max="30" step="5" value="10"></div>
+    </div>
+    <table class="t" id="tab" aria-label="Energy at each trophic level"></table>
+    <div class="box" id="msg" aria-live="polite"></div>
+    <div class="box">Work backwards: a top consumer receives
+      <input type="number" id="bk" min="1" max="100000" value="5" aria-label="Energy at the top consumer in joules"> J in a 4-level chain.
+      <button id="bkgo" class="primary">Producers needed?</button>
+      <div id="bkr" aria-live="polite" style="margin-top:6px"></div></div>
+    <div class="row" style="margin-top:8px"><button id="rs">Reset</button></div>
+  </div>
+
+  <!-- 2. WHAT TO NOTICE (3-4 short bullets that point at what changes on screen) -->
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>At 10 per cent, each bar is one tenth of the one below. The widest bar is always the producers, so the energy pyramid is always upright.</li>
+      <li>Add more trophic levels: the energy at the top falls below 1 J, too little to support another level. That is why food chains have only 3 or 4 levels.</li>
+      <li>Raise "percent passed on" above 10 to see what the law prevents; the real transfer is only about 10 per cent, the other 90 per cent is lost, mainly as heat.</li>
+      <li>The energy goes in one direction (Sun, producers, consumers). Materials such as carbon and nitrogen are cycled by decomposers.</li>
+    </ul>
+  </div>
+
+  <!-- 3. CHECK YOURSELF (3 questions, instant feedback, built by quiz() below) -->
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var NS="http://www.w3.org/2000/svg", NAMES=["Producers","Primary consumers","Secondary consumers","Tertiary consumers","Level 5","Level 6"];
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function energies(E1,n,f){var a=[E1];for(var i=1;i<n;i++)a.push(a[i-1]*f);return a;}
+function fmt(x){return x>=100?Math.round(x).toLocaleString("en-IN"):(x>=1?x.toFixed(1).replace(/\.0$/,""):x.toFixed(3).replace(/0+$/,""));}
+function draw(){
+  var E1=+$("e1").value, n=+$("nl").value, p=+$("pc").value, f=p/100;
+  $("e1v").textContent=E1;$("nlv").textContent=n;$("pcv").textContent=p;
+  var a=energies(E1,n,f), g=$("stage"); g.innerHTML="";
+  var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#14202e", H=Math.min(46,(280/n)-6), W=520;
+  for(var i=0;i<n;i++){
+    var w=Math.max(3,W*a[i]/E1), y=280-(i+1)*(H+6)+6, x=300-w/2, low=a[i]<1;
+    el("rect",{x:x,y:y,width:w,height:H,rx:4,fill:low?"#fbbf24":["#16a34a","#2563eb","#7c3aed","#b42318","#b45309","#475569"][i],"fill-opacity":.9},g);
+    var t=el("text",{x:i===0?300:300,y:y+H/2+5,"text-anchor":"middle","font-size":14,"font-weight":700,fill:w>150?"#fff":ink},g);
+    if(w>150){t.textContent=NAMES[i]+": "+fmt(a[i])+" J";}
+    else{t.setAttribute("x",300+w/2+8);t.setAttribute("text-anchor","start");t.textContent=NAMES[i]+": "+fmt(a[i])+" J"+(low?" (too little)":"");}
+  }
+  var h="<tr><th>Trophic level</th><th>Energy available</th><th>Lost on the way up (mostly heat)</th></tr>";
+  for(var j=0;j<n;j++) h+="<tr><td>"+(j+1)+". "+NAMES[j]+"</td><td>"+fmt(a[j])+" J</td><td>"+(j===0?"-":fmt(a[j-1]-a[j])+" J ("+(100-p)+"% of "+fmt(a[j-1])+")")+"</td></tr>";
+  $("tab").innerHTML=h;
+  var last=a[n-1], m="Each step keeps "+p+"% of the energy: level "+n+" gets "+fmt(last)+" J, which is "+parseFloat((100*last/E1).toPrecision(3))+"% of the producers' energy. ";
+  m+=(p===10?"This is the ten per cent law. ":"This is not the real transfer - the law says about 10%. ");
+  m+=last<1?"Less than 1 J remains, far too little to support another trophic level.":"The pyramid is upright: the producers hold the most energy.";
+  $("msg").textContent=m;
+}
+function back(){
+  var x=+$("bk").value; if(!(x>0)){$("bkr").textContent="Enter an energy greater than 0 J.";return;}
+  var e=x, s="Top consumer: "+fmt(x)+" J";
+  var names=["Secondary consumers","Primary consumers","Producers"];
+  for(var i=0;i<3;i++){e=e/0.1;s+=" -> "+names[i]+": "+fmt(e)+" J";}
+  $("bkr").textContent=s+". Each step back multiplies by 10, because only 10% of the energy was passed on.";
+}
+["e1","nl","pc"].forEach(function(i){$(i).addEventListener("input",draw);});
+$("bkgo").onclick=back;
+$("rs").onclick=function(){$("e1").value=20000;$("nl").value=4;$("pc").value=10;$("bk").value=5;$("bkr").textContent="";draw();};
+draw();
+quiz([
+  {q:"Producers in a field fix 20,000 J. Grasshopper (primary), frog (secondary), snake (tertiary). How much energy reaches the frog?", opts:["2,000 J","200 J","20 J","10,000 J"], ans:1, why:"10% of 20,000 = 2,000 J reaches the grasshopper; 10% of that = 200 J reaches the frog."},
+  {q:"Why do food chains rarely have more than four trophic levels?", opts:["Animals refuse to eat each other","So little energy is left after four steps that it cannot support another level","Decomposers eat the top animals","The Sun stops supplying energy"], ans:1, why:"About 90 per cent of the energy is lost at each step, so very little remains at the top."},
+  {q:"A tertiary consumer receives 5 J in a four-step chain. How much energy did the producers have?", opts:["50 J","500 J","5,000 J","50,000 J"], ans:2, why:"Working backwards, multiply by 10 at each step: 5 -> 50 -> 500 -> 5,000 J."}
+]);
+</script>
+</body>
+</html>

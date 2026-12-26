@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission: fill the bag</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
+  .tw{overflow-x:auto}
+  input[type=number],select{max-width:100%;font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.8rem}
+  .note{font-size:.82rem;color:var(--muted)}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .ok{color:var(--ok)}.no{color:var(--bad)}
+  .lv{font-weight:600} .bigp{font-size:1.2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Mission: fill the bag</h1>
+  <p class="goal" id="goal">Five levels: add or remove objects until the probability matches the target, then see the equation that finds the unknown number directly.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span class="tag" id="lvtag"></span><span class="tag" id="mv"></span><span class="tag" id="sc"></span></div>
+    <p class="lv" id="goal2"></p>
+    <svg id="bag" class="stage" viewBox="0 0 600 120" role="img" aria-label="Objects in the bag"></svg>
+    <div class="row">
+      <button id="minus" aria-label="Remove one unknown object">- 1</button>
+      <span class="readout bigp" id="xv"></span>
+      <button id="plus" aria-label="Add one unknown object">+ 1</button>
+      <button id="plus5" aria-label="Add five unknown objects">+ 5</button>
+      <button class="primary" id="sub">Submit</button>
+      <button id="hint">Show the equation</button>
+    </div>
+    <div class="box" id="live" aria-live="polite"></div>
+    <div class="box" id="msg" aria-live="polite"></div>
+    <div class="row"><button id="nx" class="primary" style="display:none">Next level</button><button id="rst">Restart game</button></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The live probability uses the current total: every extra unknown object changes both the favourable count and the total n.</li>
+      <li>The target is matched at exactly one value of the unknown, which you can also find without trial and error by forming an equation.</li>
+      <li>In level 5 the unknown is the number of defective pens, so the total stays 30 and only the favourable count changes.</li>
+      <li>Fewer submitted guesses earn more stars; the equation view teaches the shortcut.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function frac(m,n){if(n===0)return "undefined";var g=gcd(m,n);m/=g;n/=g;return n===1?String(m):m+"/"+n;}
+function r2(x){return (Math.round(x*100)/100).toFixed(2);}
+function mkr(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+
+/* each level: fixed count a of one kind; unknown x of the target kind; P(target) is a function of x */
+var LV=[
+ {txt:"A bag has 5 red balls and some blue balls. Make P(blue) = 2/3.",a:5,an:"red",xn:"blue",max:30,x0:1,tot:function(x){return 5+x;},fav:function(x){return x;},ok:function(x){return 3*x===2*(5+x);},eq:"x / (5 + x) = 2/3  =>  3x = 10 + 2x  =>  x = 10",ans:10},
+ {txt:"A bag has 4 red balls and some blue balls. Make P(blue) = 3/5.",a:4,an:"red",xn:"blue",max:30,x0:1,tot:function(x){return 4+x;},fav:function(x){return x;},ok:function(x){return 5*x===3*(4+x);},eq:"x / (4 + x) = 3/5  =>  5x = 12 + 3x  =>  x = 6",ans:6},
+ {txt:"A bag has 5 red balls and some blue balls. Make P(blue) double P(red) (the chapter's worked example).",a:5,an:"red",xn:"blue",max:30,x0:1,tot:function(x){return 5+x;},fav:function(x){return x;},ok:function(x){return x===2*5;},eq:"x / (5 + x) = 2 x 5 / (5 + x)  =>  x = 10",ans:10},
+ {txt:"A bag has 3 green and some yellow balls. Make P(yellow) = 5/8.",a:3,an:"green",xn:"yellow",max:30,x0:1,tot:function(x){return 3+x;},fav:function(x){return x;},ok:function(x){return 8*x===5*(3+x);},eq:"x / (3 + x) = 5/8  =>  8x = 15 + 5x  =>  x = 5",ans:5},
+ {txt:"A box of 30 pens has some defective pens (x). Make P(good pen) = 13/15.",a:30,an:"pens in all",xn:"defective",max:30,x0:1,tot:function(x){return 30;},fav:function(x){return 30-x;},ok:function(x){return 15*(30-x)===13*30;},eq:"(30 - x) / 30 = 13/15  =>  30 - x = 26  =>  x = 4",ans:4}];
+var L=0, x=1, moves=0, stars=0, done=false;
+function load(){
+  var v=LV[L]; x=v.x0; moves=0; done=false;
+  $("lvtag").textContent="Level "+(L+1)+" of "+LV.length; $("goal2").textContent=v.txt; $("msg").textContent="Adjust the number, then press Submit."; $("nx").style.display="none"; $("sub").disabled=false;
+  draw();
+}
+function draw(){
+  var v=LV[L]; $("mv").textContent="Guesses: "+moves; $("sc").textContent="Stars: "+stars;
+  $("xv").textContent="x = "+x+" "+v.xn;
+  var n=v.tot(x), m=v.fav(x), g="", show=Math.min(n,36), per=18;
+  for(var i=0;i<show;i++){var isx=(L===4)?(i>=30-x&&i<30):(i>=v.a);var cx=22+(i%per)*31,cy=24+Math.floor(i/per)*36;
+    g+='<circle cx="'+cx+'" cy="'+cy+'" r="12" fill="'+(L===4?(isx?"#b42318":"#16803c"):(isx?"#2563eb":"#dc2626"))+'" stroke="#14202e" stroke-width="'+(isx?3:1)+'"/>'+(isx?'<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" font-size="11" fill="#fff">x</text>':'');}
+  if(n>36)g+='<text x="10" y="110" font-size="13" fill="currentColor">(first 36 of '+n+' objects drawn)</text>';
+  $("bag").innerHTML=g;
+  var lbl=(L===4)?"P(good pen)":("P("+v.xn+")");
+  $("live").innerHTML='Favourable = '+m+', total n = '+n+'. '+lbl+' = '+m+' / '+n+' = <b>'+frac(m,n)+'</b> = '+(n?(m/n).toFixed(3):'-');
+  $("minus").disabled=(x<=0); $("plus").disabled=(x>=v.max); $("plus5").disabled=(x>=v.max);
+}
+function bump(d){if(done)return;var v=LV[L];x=Math.max(0,Math.min(v.max,x+d));draw();}
+$("minus").onclick=function(){bump(-1);}; $("plus").onclick=function(){bump(1);}; $("plus5").onclick=function(){bump(5);};
+$("sub").onclick=function(){
+  if(done)return; var v=LV[L]; moves++;
+  if(v.ok(x)){done=true;var s=moves<=2?3:(moves<=5?2:1);stars+=s;$("msg").innerHTML='<span class="ok">Level cleared with x = '+x+'.</span> '+s+' star'+(s>1?'s':'')+'. Equation: '+v.eq+'.';
+    $("sub").disabled=true; $("nx").style.display=(L<LV.length-1)?"":"none"; if(L===LV.length-1)$("msg").innerHTML+='<br><b>Game complete: '+stars+' stars out of '+(3*LV.length)+'.</b>';}
+  else{var n=v.tot(x),m=v.fav(x);var dir=(m*1.0/n)*1<1?"":"";var tgt=null;
+    $("msg").innerHTML='<span class="no">Not yet.</span> Your probability is '+frac(m,n)+'. '+(L===4?'Remember the pens are fixed at 30; only the defective number x changes.':'Adding more of the unknown kind raises its probability but also raises the total.')+' Try the equation view if you are stuck.';}
+  draw();
+};
+$("hint").onclick=function(){var v=LV[L];$("msg").innerHTML='Form an equation: '+v.eq+'. Now set x to that value.';};
+$("nx").onclick=function(){if(L<LV.length-1){L++;load();}};
+$("rst").onclick=function(){L=0;stars=0;load();};
+load();
+quiz([
+ {q:"A bag has 5 red balls and x blue balls. If P(blue) = 2/3, which equation is correct?",opts:["x / 5 = 2/3","x / (5 + x) = 2/3","5 / (5 + x) = 2/3","x + 5 = 2/3"],ans:1,why:"P(blue) = favourable / total = x / (5 + x)."},
+ {q:"Solving x / (4 + x) = 3/5 gives x equal to:",opts:["3","4","6","12"],ans:2,why:"5x = 3(4 + x) = 12 + 3x, so 2x = 12 and x = 6. Check: 6/10 = 3/5."},
+ {q:"A box of 30 pens has 4 defective ones. P(a good pen) is:",opts:["4/30","26/30 = 13/15","26/4","30/26"],ans:1,why:"Good pens = 30 - 4 = 26 out of 30 in total, and 26/30 = 13/15."}
+]);
+
+</script>
+</body>
+</html>

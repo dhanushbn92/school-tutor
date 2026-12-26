@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>प्रसंग से सीख छाँटिए</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .pill{display:inline-block;min-width:26px;text-align:center;border-radius:99px;padding:0 8px;font-size:.78rem;font-weight:700;background:var(--accent);color:var(--accent-ink);margin-right:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .stack{display:grid;gap:6px}
+  .stack button{text-align:left;font-weight:500}
+  button.sel{outline:3px solid var(--accent);outline-offset:1px}
+  button.done{background:var(--okbg);border-color:var(--ok)}
+  button.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin-top:8px;min-height:1.4em}
+  .bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .tag{font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">प्रसंग से सीख छाँटिए</h1>
+<p class="goal" id="goal">रियाज़, रसूलन-बतूलन, कुलसुम की कचौड़ी और सुलोचना के प्रसंगों को उनके आशय के खानों में रखकर समझिए।</p>
+<div class="card"><h2>करके देखिए</h2>
+<p class="tag">पहले कोई प्रसंग चुनिए, फिर नीचे वह खाना चुनिए जिसकी सीख वह देता है।</p>
+<div class="card" style="margin:0 0 8px"><b>चुना हुआ प्रसंग:</b> <span id="cur" class="readout">-</span></div>
+<div class="stack" id="items" role="group" aria-label="प्रसंग"></div>
+<div class="grid2" id="bins" style="margin-top:10px"></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="row"><span class="readout" id="cnt"></span><button id="rs">फिर से शुरू करें</button></div>
+</div>
+<div class="card"><h2>ध्यान दीजिए</h2><ul class="notice"><li>हर प्रसंग को एक ही खाने में जगह मिलती है, और हर चुनाव पर कारण लिखा आता है, सही हो या गलत।</li><li>कचौड़ी की छन्न और सुलोचना की फ़िल्में दिखाती हैं कि कलाकार हर चीज़ में अपनी कला का कच्चा माल ढूँढ लेता है।</li><li>रसूलन-बतूलन का गायन 'दूसरों से सुर सीखने' का उदाहरण है, जबकि बालाजी मंदिर का घंटों का अभ्यास 'रियाज़' का।</li><li>अस्सी साल के बाद भी रोज़ सच्चा सुर माँगना दिखाता है कि कला का कोई अंतिम मुकाम नहीं होता।</li></ul></div>
+<div class="card"><h2>खुद को परखिए</h2><div id="quiz"></div><p class="fb" id="score" aria-live="polite"></p></div>
+</div>
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+/* Check yourself quiz */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="सही। "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="ठीक नहीं। "+it.why;}
+        if(done===items.length) $("score").textContent="आपके "+items.length+" में से "+right+" उत्तर सही रहे।";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var BIN=["रियाज़ यानी निरंतर अभ्यास","दूसरे कलाकारों से सीखना","सजग दृष्टि और सौंदर्य-बोध","विनम्र साधना (मैं अभी पूर्ण नहीं)"];
+var IT=[
+ {t:"बालाजी मंदिर में घंटों शहनाई का अभ्यास",b:0,w:"यह लगातार अभ्यास है, यानी रियाज़। पाठ कहता है कि प्रतिभा अकेली काफ़ी नहीं।"},
+ {t:"गंगा के घाट पर बैठकर सुरों को साधना",b:0,w:"घाट पर घंटों का अभ्यास भी रियाज़ है।"},
+ {t:"रसूलन-बतूलन की ठुमरी, टप्पा और दादरा सुनना",b:1,w:"दूसरी गायिकाओं के गायन से सुर की मिठास सीखी गई; खाँ साहब इसका श्रेय उन्हें देते थे।"},
+ {t:"कुलसुम की कचौड़ी की छन्न में आरोह-अवरोह पहचानना",b:2,w:"यह सजग दृष्टि है: साधारण आवाज़ में भी सुर का उतार-चढ़ाव सुन लेना।"},
+ {t:"सुलोचना की फ़िल्में देखने का शौक",b:2,w:"इससे कलाकार का सौंदर्य-बोध बनता है; सीखने के लिए गुरुकुल की दीवारें ज़रूरी नहीं।"},
+ {t:"हर सुबह अल्लाह से सच्चा सुर माँगना",b:3,w:"इतनी ऊँचाई पर भी वे स्वयं को सीखने वाला मानते थे।"},
+ {t:"अस्सी साल पार करके भी खुद को पूर्ण न मानना",b:3,w:"कला का कोई अंतिम मुकाम नहीं; इसी से वे अहंकार से दूर रहे।"}
+];
+var sel=-1, placed={}, ok=0;
+function render(){
+  var h=$("items"); h.innerHTML="";
+  IT.forEach(function(it,i){
+    var b=document.createElement("button");
+    if(placed[i]!==undefined){b.className="done"; b.textContent="✔ "+it.t+" → "+BIN[it.b]; b.disabled=true;}
+    else{b.textContent=it.t; if(sel===i)b.className="sel"; b.onclick=function(){sel=i;$("cur").textContent=it.t;$("msg").textContent="";render();};}
+    h.appendChild(b);
+  });
+  var g=$("bins"); g.innerHTML="";
+  BIN.forEach(function(n,k){var b=document.createElement("button"); b.textContent=n; b.onclick=function(){drop(k);}; g.appendChild(b);});
+  $("cnt").textContent="सही छँटे: "+ok+" / "+IT.length;
+}
+function drop(k){
+  if(sel<0){$("msg").textContent="पहले ऊपर से एक प्रसंग चुनिए।";return;}
+  var it=IT[sel];
+  if(k===it.b){placed[sel]=k;ok++;$("msg").textContent="सही। "+it.w;sel=-1;$("cur").textContent="-";}
+  else $("msg").textContent="यह खाना नहीं बैठता। सही खाना '"+BIN[it.b]+"' है, क्योंकि "+it.w;
+  render();
+}
+$("rs").onclick=function(){placed={};ok=0;sel=-1;$("cur").textContent="-";$("msg").textContent="";render();};
+render();
+
+quiz([{"q": "कुलसुम की कचौड़ी की छन्न वाले प्रसंग का आशय क्या है?", "opts": ["खाँ साहब को कचौड़ी बहुत पसंद थी", "कलाकार साधारण आवाज़ों में भी सुर का आरोह-अवरोह सुन लेता है", "हलवाई की दुकान संगीत-विद्यालय थी", "शहनाई तेल में डुबोकर बजती है"], "ans": 1, "why": "यह कलाकार की सजग दृष्टि और श्रवण का उदाहरण है।"}, {"q": "'रियाज़' का सबसे सही अर्थ क्या है?", "opts": ["मंच पर प्रदर्शन", "निरंतर अभ्यास", "पुरस्कार", "वाद्य की मरम्मत"], "ans": 1, "why": "पाठ बताता है कि प्रतिभा अकेली काफ़ी नहीं; लगातार अभ्यास यानी रियाज़ ही कलाकार को बनाता है।"}, {"q": "अस्सी बरस के बाद भी रोज़ सच्चा सुर माँगना क्या दिखाता है?", "opts": ["वे सुर में कमज़ोर थे", "कला की कोई अंतिम मंज़िल नहीं और बड़ा कलाकार विनम्र रहता है", "उन्हें सम्मान की चिंता थी", "वे रियाज़ छोड़ चुके थे"], "ans": 1, "why": "जितना सीखो उतना आगे का रास्ता खुलता है; इसीलिए वे अहंकार से दूर रहे।"}]);
+</script>
+</body>
+</html>

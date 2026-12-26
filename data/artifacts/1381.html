@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve the circumscribed figure</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:.9rem;margin-bottom:6px}
+  .hud b{font-variant-numeric:tabular-nums}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:1 1 140px}
+  .bar i{display:block;height:100%;background:var(--accent);width:0}
+  input[type=number]{font:inherit;width:110px;min-height:40px;border-radius:9px;border:1px solid var(--line);padding:4px 8px;background:var(--card);color:var(--ink)}
+  .msg{min-height:3em;font-size:.9rem;margin-top:8px;overflow-wrap:anywhere}
+  .msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .final{background:var(--okbg);border:1px solid var(--ok);border-radius:10px;padding:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Solve the circumscribed figure</h1>
+  <p class="goal" id="goal">Play eight rounds: use the equal tangents from each corner to find a missing side, a tangent length or the radius of a circle inside a polygon.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="hud"><span>Round <b id="rn">1</b> of 8</span><span>Points <b id="pts">0</b> / 24</span><div class="bar" aria-hidden="true"><i id="bar"></i></div></div>
+    <p id="q" style="margin:0 0 6px;font-weight:600"></p>
+    <svg id="sv" class="stage" viewBox="0 0 600 290" role="img" aria-label="Polygon drawn around a circle with its side lengths marked"></svg>
+    <p style="font-size:.8rem;color:var(--muted);margin:2px 0 8px">Figures are sketches and not to scale (illustrative numbers, in cm).</p>
+    <div class="row">
+      <label for="ans">Your answer (cm):</label><input id="ans" type="number" step="0.01" aria-label="Your answer in centimetres">
+      <button class="primary" id="chk">Check</button><button id="hint">Show a hint</button><button id="next" disabled>Next round</button>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div id="fin"></div>
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>In every figure each corner sends two equal tangents to the circle. Name the equal pieces with letters, and the sides become sums of those letters.</li>
+      <li>For a quadrilateral, the sums of opposite sides are equal: AB + CD = BC + AD.</li>
+      <li>For a triangle, solve three equations x + y, y + z, z + x. A tangent length is half of (the two sides at its corner minus the opposite side).</li>
+      <li>For a right triangle, the incircle touches both legs in a square corner, so r = (AB + BC - AC) / 2. A parallelogram around a circle must be a rhombus.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var NS="http://www.w3.org/2000/svg",sv=$("sv"),R=Math.PI/180,round=0,pts=0,tries=0,hinted=false,cur=null,done=false;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function f2(x){return (Math.round(x*100)/100).toString();}
+var ORDER=["quad","tri","right","rhombus","quad","tri","right","tri"];
+var TRIP=[[6,8,10],[5,12,13],[8,15,17],[9,12,15],[3,4,5],[12,16,20],[7,24,25]];
+var NAME=["A","B","C","D"];
+function make(type){
+  if(type==="quad"){
+    var t=[ri(1,8),ri(1,8),ri(1,8),ri(1,8)],s=[t[0]+t[1],t[1]+t[2],t[2]+t[3],t[3]+t[0]],h=ri(0,3);
+    // AB+CD = BC+DA, so hidden = (opposite) + (adjacent pair difference)
+    var hid=s[(h+1)%4]+s[(h+3)%4]-s[(h+2)%4];
+    var sn=["AB","BC","CD","DA"];
+    return {type:type,s:s,h:h,ans:hid,q:"A quadrilateral ABCD is circumscribed about a circle. "+[0,1,2,3].filter(function(i){return i!==h;}).map(function(i){return sn[i]+" = "+s[i]+" cm";}).join(", ")+". Find "+sn[h]+".",
+      hint:"Tangents from the same corner are equal, so AB + CD = BC + DA. Put the known sides in and solve for "+sn[h]+".",
+      why:"AB + CD = BC + DA, so "+sn[h]+" = "+s[(h+1)%4]+" + "+s[(h+3)%4]+" - "+s[(h+2)%4]+" = "+hid+" cm."};
+  }
+  if(type==="tri"){
+    var x=ri(2,8),y=ri(2,8),z=ri(2,8),AB=x+y,BC=y+z,CA=z+x,pick=ri(0,2);
+    var asks=[["AF (tangent from A)",x,"AB + CA - BC",AB,CA,BC],["BD (tangent from B)",y,"AB + BC - CA",AB,BC,CA],["CE (tangent from C)",z,"BC + CA - AB",BC,CA,AB]][pick];
+    return {type:type,x:x,y:y,z:z,ans:asks[1],q:"The incircle of triangle ABC touches BC, CA, AB at D, E, F. AB = "+AB+" cm, BC = "+BC+" cm, CA = "+CA+" cm. Find "+asks[0]+".",
+      hint:"Let AF = AE = x, BF = BD = y, CD = CE = z. Then x + y = AB, y + z = BC, z + x = CA. Add all three and halve.",
+      why:asks[0].split(" ")[0]+" = ("+asks[3]+" + "+asks[4]+" - "+asks[5]+") / 2 = "+asks[1]+" cm."};
+  }
+  if(type==="right"){
+    var T=TRIP[ri(0,TRIP.length-1)],r=(T[0]+T[1]-T[2])/2;
+    return {type:type,a:T[0],b:T[1],c:T[2],ans:r,q:"Triangle ABC is right-angled at B with AB = "+T[0]+" cm and BC = "+T[1]+" cm (so AC = "+T[2]+" cm). Find the radius of its incircle.",
+      hint:"The radius to each leg is perpendicular to it, so BDOE is a square of side r. Then AD = AB - r, CE = BC - r, and AF + CF = AC.",
+      why:"(AB - r) + (BC - r) = AC, so r = (AB + BC - AC) / 2 = ("+T[0]+" + "+T[1]+" - "+T[2]+") / 2 = "+r+" cm."};
+  }
+  var k=ri(4,12);
+  return {type:"rhombus",k:k,ans:k,q:"A parallelogram ABCD is circumscribed about a circle and AB = "+k+" cm. Find BC.",
+    hint:"For a circumscribed quadrilateral AB + CD = BC + DA. In a parallelogram AB = CD and BC = DA.",
+    why:"2 x AB = 2 x BC, so BC = AB = "+k+" cm: the parallelogram is a rhombus."};
+}
+function polyDraw(gaps,labels,hidden){
+  var ink=css("--ink"),acc=css("--accent"),mut=css("--muted"),warn=css("--warn");
+  var cx=300,cy=145,r=70,angs=[],a=90;
+  for(var i=0;i<4;i++){angs.push(a);a+=gaps[i];}
+  var V=[];
+  for(i=0;i<4;i++){var a1=angs[i],a2=angs[(i+1)%4]+(i===3?360:0),mid=(a1+a2)/2,d=r/Math.cos((a2-a1)/2*R);V.push([cx+d*Math.cos(mid*R),cy-d*Math.sin(mid*R)]);}
+  // sides: AB between touch i and... label vertices A..D with polygon vertex i; side i joins V[i-1] and V[i]
+  el("polygon",{points:V.map(function(p){return p.join(",");}).join(" "),fill:acc,"fill-opacity":.08,stroke:ink,"stroke-width":2.5},sv);
+  el("circle",{cx:cx,cy:cy,r:r,fill:"none",stroke:ink,"stroke-width":2},sv);
+  var names=["A","B","C","D"];
+  for(i=0;i<4;i++){
+    var p=V[i],t=el("text",{x:p[0]+(p[0]>cx?10:-10),y:p[1]+(p[1]>cy?18:-8),"text-anchor":p[0]>cx?"start":"end","font-size":16,"font-weight":800,fill:ink},sv);t.textContent=names[i];
+  }
+  // side labels: side AB = V0-V1, BC = V1-V2, CD = V2-V3, DA = V3-V0
+  for(i=0;i<4;i++){
+    var p1=V[i],p2=V[(i+1)%4],mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2,dx=mx-cx,dy=my-cy,L=Math.hypot(dx,dy);
+    var txt=labels[i],col=(hidden===i)?warn:ink;
+    var tt=el("text",{x:mx+dx/L*40,y:my+dy/L*28+5,"text-anchor":"middle","font-size":14,"font-weight":800,fill:col},sv);tt.textContent=txt;
+  }
+}
+function triDraw(a,b,c,labs){
+  var ink=css("--ink"),acc=css("--accent"),warn=css("--warn"),ok=css("--ok"),mut=css("--muted");
+  var Ax=(c*c+a*a-b*b)/(2*a),Ay=Math.sqrt(Math.max(0,c*c-Ax*Ax));
+  var s=(a+b+c)/2,area=0.5*a*Ay,rr=area/s,Ix=(a*Ax+b*0+c*a)/(a+b+c),Iy=(a*Ay)/(a+b+c);
+  var minx=Math.min(0,Ax),maxx=Math.max(a,Ax),sc=Math.min(400/(maxx-minx),190/Ay),ox=300-((minx+maxx)/2)*sc,oy=250;
+  function X(x){return ox+x*sc;} function Y(y){return oy-y*sc;}
+  el("polygon",{points:X(Ax)+","+Y(Ay)+" "+X(0)+","+Y(0)+" "+X(a)+","+Y(0),fill:acc,"fill-opacity":.08,stroke:ink,"stroke-width":2.5},sv);
+  el("circle",{cx:X(Ix),cy:Y(Iy),r:rr*sc,fill:"none",stroke:ink,"stroke-width":2},sv);
+  var lab=[["A",X(Ax),Y(Ay)-10],["B",X(0)-14,Y(0)+6],["C",X(a)+14,Y(0)+6]];
+  lab.forEach(function(l){var t=el("text",{x:l[1],y:l[2],"text-anchor":"middle","font-size":16,"font-weight":800,fill:ink},sv);t.textContent=l[0];});
+  // side labels
+  var segs=[[[0,0],[a,0],labs[0],1],[[a,0],[Ax,Ay],labs[1],0],[[Ax,Ay],[0,0],labs[2],0]];
+  segs.forEach(function(sg,i){
+    var mx=(sg[0][0]+sg[1][0])/2,my=(sg[0][1]+sg[1][1])/2;
+    var tx=X(mx),ty=Y(my);
+    var off=i===0?[0,24]:(i===1?[22,-4]:[-22,-4]);
+    var t=el("text",{x:tx+off[0],y:ty+off[1],"text-anchor":"middle","font-size":14,"font-weight":800,fill:sg[2].indexOf("?")>=0?warn:ink},sv);t.textContent=sg[2];
+  });
+}
+function draw(){
+  while(sv.firstChild)sv.removeChild(sv.firstChild);
+  el("rect",{x:0,y:0,width:600,height:290,fill:css("--card")},sv);
+  var c=cur;
+  if(c.type==="quad"){
+    var labs=["AB","BC","CD","DA"].map(function(n,i){return n+" = "+(i===c.h?"?":c.s[i]);});
+    polyDraw([100,80,100,80],labs,c.h);
+  } else if(c.type==="rhombus"){
+    polyDraw([100,80,100,80],["AB = "+c.k,"BC = ?","CD","DA"],1);
+  } else if(c.type==="tri"){
+    var AB=c.x+c.y,BC=c.y+c.z,CA=c.z+c.x;
+    triDraw(BC,CA,AB,["BC = "+BC,"CA = "+CA,"AB = "+AB]);
+  } else {
+    triDraw(c.b,c.c,c.a,["BC = "+c.b,"AC = "+c.c,"AB = "+c.a]);
+  }
+}
+function start(){
+  round=0;pts=0;$("fin").innerHTML="";nextRound();
+}
+function nextRound(){
+  if(round>=8){finish();return;}
+  cur=make(ORDER[round]);tries=0;hinted=false;done=false;
+  round++;$("rn").textContent=round;$("pts").textContent=pts;$("bar").style.width=((round-1)/8*100)+"%";
+  $("q").textContent=cur.q;$("ans").value="";$("msg").className="msg";$("msg").textContent="";$("next").disabled=true;$("chk").disabled=false;$("next").textContent=round>=8?"Finish":"Next round";
+  draw();
+}
+function finish(){
+  $("bar").style.width="100%";
+  var rank=pts>=21?"Tangent master":(pts>=14?"Solid solver":"Keep practising");
+  $("fin").innerHTML="<div class='final'>All 8 rounds done. You scored "+pts+" of 24: "+rank+".<br><button id='again' style='margin-top:8px'>Play again</button></div>";
+  $("again").onclick=start;$("q").textContent="";$("next").disabled=true;$("chk").disabled=true;
+}
+$("chk").onclick=function(){
+  if(done)return;
+  var v=parseFloat($("ans").value),m=$("msg");
+  if(isNaN(v)){m.className="msg no";m.textContent="Type a number first.";return;}
+  tries++;
+  if(Math.abs(v-cur.ans)<0.01){
+    var p=Math.max(1,3-(tries-1)-(hinted?1:0));pts+=p;$("pts").textContent=pts;done=true;
+    m.className="msg ok";m.textContent="Correct, +"+p+" point"+(p>1?"s":"")+". "+cur.why;$("next").disabled=false;$("chk").disabled=true;
+  } else {
+    m.className="msg no";
+    if(tries>=3){done=true;m.textContent="Not this time. "+cur.why+" (0 points)";$("next").disabled=false;$("chk").disabled=true;}
+    else m.textContent="Not yet ("+f2(v)+" is not it). Try again, or show a hint. Points drop by one for each wrong try or hint.";
+  }
+};
+$("hint").onclick=function(){hinted=true;$("msg").className="msg";$("msg").textContent="Hint: "+cur.hint;};
+$("next").onclick=nextRound;
+$("ans").addEventListener("keydown",function(e){if(e.key==="Enter")$("chk").onclick();});
+start();
+quiz([
+ {q:"A quadrilateral circumscribed about a circle has AB = 6, BC = 7, CD = 4. What is AD?", opts:["3 cm","9 cm","13 cm","17 cm"], ans:0, why:"AB + CD = BC + AD, so 6 + 4 = 7 + AD and AD = 3 cm."},
+ {q:"The incircle of a triangle with sides AB = 12, BC = 8, CA = 10 touches the sides at F, D, E. What is AF?", opts:["5 cm","3 cm","7 cm","15 cm"], ans:2, why:"AF = (AB + CA - BC) / 2 = (12 + 10 - 8) / 2 = 7 cm."},
+ {q:"A right triangle has legs 5 cm and 12 cm and hypotenuse 13 cm. What is the radius of its incircle?", opts:["2 cm","3 cm","4 cm","5 cm"], ans:0, why:"r = (AB + BC - AC) / 2 = (5 + 12 - 13) / 2 = 4 / 2 = 2 cm."}
+]);
+</script>
+</body>
+</html>

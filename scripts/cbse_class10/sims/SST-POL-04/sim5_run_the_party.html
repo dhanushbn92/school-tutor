@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run the Nadi Party</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:60px}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .sel{outline:3px solid var(--accent);outline-offset:1px}
+  .done{background:var(--okbg);border-color:var(--ok)}
+  .tag{font-size:.78rem;color:var(--muted)}
+  .meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+  .meter>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .note{font-size:.8rem;color:var(--muted)}
+
+  .ms{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:8px 0}
+  .opt2{display:block;width:100%;text-align:left;margin-top:6px;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="title">Run the Nadi Party</h1>
+<p class="goal" id="goal">Take four decisions as party president and see which challenges to political parties your choices create.</p>
+<div class="card">
+<h2>Try it</h2>
+
+<p class="note">Fictional party; scores are illustrative. Each meter starts at 50 of 100.</p>
+<div class="ms" id="ms"></div>
+<div class="box" id="stage" aria-live="polite"></div>
+<div class="row" style="margin-top:8px"><button id="rs">Start again</button></div>
+
+</div>
+<div class="card">
+<h2>What to notice</h2>
+<ul class="notice">
+<li>Each decision moves the four meters that match the four challenges: internal democracy, dynasty, money and muscle power, and meaningful choice.</li>
+<li>The shortcut often raises 'Next election strength' now but lowers a meter: parties focused only on winning use shortcuts.</li>
+<li>The final screen names the challenge each choice created and the reform the chapter suggests.</li>
+<li>Play twice with opposite choices and compare.</li>
+</ul>
+</div>
+<div class="card">
+<h2>Check yourself</h2>
+<div id="quiz"></div>
+<p class="fb" id="score" aria-live="polite"></p>
+</div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var M=[["Internal democracy",0],["Open to ordinary workers",1],["Clean funding",2],["Meaningful choice for voters",3]];
+var R=[
+{c:"Lack of internal democracy",q:"Round 1. Your party has not held organisational elections for years. What do you do?",
+ o:[{t:"Keep a members' register and hold open elections for office-bearers",d:[30,0,0,0],e:-4,r:"Members now have a say. This is what the Election Commission order and the suggested law on party registers and open elections aim at."},
+    {t:"Appoint loyal office-bearers yourself and skip the election",d:[-25,0,0,0],e:4,r:"Power concentrates at the top and disagreeing members find it hard to stay."}]},
+{c:"Dynastic succession",q:"Round 2. A ticket is open for a vacant seat. Who gets it?",
+ o:[{t:"A worker who has served the party for ten years",d:[0,25,0,0],e:0,r:"Ordinary workers see a path to the top."},
+    {t:"The president's child, with no party experience",d:[0,-25,0,0],e:5,r:"Favouring family blocks workers and brings people without experience into power."}]},
+{c:"Money and muscle power",q:"Round 3. You need funds for the campaign.",
+ o:[{t:"Collect small contributions and file the party's income tax return",d:[0,0,25,0],e:-4,r:"Funding stays open and answerable. The Election Commission has required tax returns."},
+    {t:"Give tickets to candidates who can raise lots of money, even with criminal cases pending",d:[0,0,-30,0],e:8,r:"Rich donors gain influence on policy and ordinary citizens lose influence."}]},
+{c:"Meaningful choice to voters",q:"Round 4. Writing the manifesto on the economy:",
+ o:[{t:"Offer a clearly different economic policy",d:[0,0,0,25],e:-2,r:"Voters get a real alternative."},
+    {t:"Copy the rival's economic policy to avoid risk",d:[0,0,0,-20],e:2,r:"When differences vanish, voters who want really different policies have no option."}]}];
+var step=0, val, es, log;
+var fix={"Lack of internal democracy":"a law to regulate parties' internal affairs, with a register of members and open elections for the president","Dynastic succession":"open and transparent procedures so ordinary workers can rise","Money and muscle power":"affidavits of property and criminal cases, state funding of elections","Meaningful choice to voters":"voters and citizens pressing parties for real alternatives"};
+function reset(){step=0;val=[50,50,50,50];es=50;log=[];render();}
+function bar(n,v){return "<div><div class='tag'>"+n+": <b>"+v+"</b></div><div class='meter' role='img' aria-label='"+n+" "+v+" out of 100'><i style='width:"+v+"%'></i></div></div>";}
+function render(){
+  var h="";M.forEach(function(m){h+=bar(m[0],val[m[1]]);}); h+=bar("Next election strength (illustrative)",es); $("ms").innerHTML=h;
+  var s=$("stage"); s.innerHTML="";
+  if(step<R.length){
+    var r=R[step], p=document.createElement("div"); p.textContent=r.q; s.appendChild(p);
+    r.o.forEach(function(o){var b=document.createElement("button"); b.className="opt2"; b.textContent=o.t; b.onclick=function(){choose(o);}; s.appendChild(b);});
+  } else {
+    var t="<b>Result.</b> "; var flags=0, out="<ul>";
+    log.forEach(function(L,i){ if(L.bad){flags++; out+="<li>Challenge triggered: "+R[i].c+". Chapter suggestion: "+fix[R[i].c]+".</li>";} else out+="<li>Avoided: "+R[i].c+".</li>"; });
+    out+="</ul>"; s.innerHTML=t+(flags===0?"You avoided all four challenges, though your election strength is "+es+" (illustrative): reform may cost votes in the short run, so public pressure matters.":flags+" of 4 challenges triggered. Your election strength is "+es+", but shortcuts cost the democracy of the party.")+out;
+  }
+}
+function choose(o){
+  var bad=o.d.some(function(x){return x<0;});
+  for(var i=0;i<4;i++) val[i]=Math.max(0,Math.min(100,val[i]+o.d[i]));
+  es=Math.max(0,Math.min(100,es+o.e)); log.push({bad:bad});
+  $("stage").innerHTML="<p>"+o.r+"</p>"; var b=document.createElement("button"); b.className="primary"; b.textContent=step<3?"Next round":"See result"; b.onclick=function(){step++;render();}; $("stage").appendChild(b);
+  var h="";M.forEach(function(m){h+=bar(m[0],val[m[1]]);}); h+=bar("Next election strength (illustrative)",es); $("ms").innerHTML=h;
+}
+$("rs").onclick=reset; reset();
+
+quiz([
+ {
+  "q": "A party never holds organisational elections and leaders decide everything in the party's name. Which challenge is this?",
+  "opts": [
+   "Lack of internal democracy",
+   "Dynastic succession",
+   "Meaningful choice to voters",
+   "Anti-defection"
+  ],
+  "ans": 0,
+  "why": "Power concentrates in a few leaders, members get little information and cannot influence decisions."
+ },
+ {
+  "q": "Favouring the leader's family for top posts is called:",
+  "opts": [
+   "Dynastic succession",
+   "Defection",
+   "State funding",
+   "Manifesto"
+  ],
+  "ans": 0,
+  "why": "It leaves ordinary workers few ways to rise and puts inexperienced people in power."
+ },
+ {
+  "q": "Why does copying the rival's economic policy weaken democracy?",
+  "opts": [
+   "Voters who want really different policies have no option",
+   "It makes the rival leave",
+   "It raises party funds",
+   "It stops elections"
+  ],
+  "ans": 0,
+  "why": "Meaningful choice needs parties that offer different policies and leaders."
+ }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro-based industry map</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  
+  .mapwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+  @media (max-width:640px){.mapwrap{grid-template-columns:1fr}}
+  svg.map{width:100%;max-width:560px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+  .land{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+  .soil{fill:var(--warn);opacity:.15}
+  .mk{cursor:pointer}.mk:focus-visible{outline:none}.mk:focus-visible .sh,.mk:hover .sh{stroke:var(--ink);stroke-width:3}
+  .sh{stroke:var(--card);stroke-width:1.5}
+  .cot{fill:#2563eb}.jut{fill:#b45309}.sug{fill:#16803c}
+  .lb{font-size:10px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+  .mk.sel .sh{stroke:var(--ink);stroke-width:3.5}
+  .mk.ok .sh{stroke:var(--ok);stroke-width:4}.mk.no .sh{stroke:var(--bad);stroke-width:4}
+  .info{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:.88rem;min-height:140px}
+  .info h3{margin:0 0 4px;font-size:.95rem}
+  .modes button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .lyr{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--ink);min-height:40px}
+  .lyr input{width:20px;height:20px}
+  .small{font-size:.8rem;color:var(--muted)}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Agro-based industry map</h1>
+  <p class="goal" id="goal">Switch cotton, jute and sugar layers on a schematic map of India, read why each centre stands where it does, then find places in a challenge.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <div class="row modes" role="group" aria-label="Mode">
+      <button id="mExp" class="on" aria-pressed="true">Explore</button>
+      <button id="mCh" aria-pressed="false">Challenge: find the place</button>
+    </div>
+    <div class="row" id="layers" role="group" aria-label="Map layers" style="margin-top:6px">
+      <label class="lyr"><input type="checkbox" id="lCot" checked> Cotton (circles)</label>
+      <label class="lyr"><input type="checkbox" id="lJut" checked> Jute (squares)</label>
+      <label class="lyr"><input type="checkbox" id="lSug" checked> Sugar (triangles)</label>
+    </div>
+    <div class="mapwrap" style="margin-top:8px">
+      <div>
+        <svg class="map" id="map" viewBox="0 0 380 380" role="group" aria-label="Schematic map of India with industry centres"></svg>
+        <div class="small">Schematic, not to scale. Positions are approximate. Shaded patch: black soil region (cotton).</div>
+      </div>
+      <div class="info" id="info" aria-live="polite"><h3>Click a marker</h3><div>Switch layers on or off, then click a marker (or press Enter on it) to read why industry stands there.</div></div>
+    </div>
+    <div class="small" style="margin-top:8px"><b>Silk and synthetic fibres (not on the map):</b> India produces all four types of silk - mulberry, tasar, eri and muga (sericulture = rearing silkworms). Nylon, polyester, acrylic and rayon are made from petrochemicals and have somewhat reduced the demand for cotton and jute.</div>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each layer is a different industry: circles for cotton, squares for jute, triangles for sugar.</li>
+      <li>Jute sits in one narrow belt along the Hugli; cotton and sugar are spread across several states.</li>
+      <li>Sugar markers in the north (UP, Bihar) and south-west (Maharashtra, Karnataka, Tamil Nadu) show the shift of the industry.</li>
+      <li>In the challenge the labels disappear - use what you read to locate the place.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim ---- */
+
+function X(lon){return (lon-66.5)*11.5;}
+function Y(lat){return (38-lat)*11.5;}
+var OUT=[[74.5,37],[77,35.5],[79,34],[78.5,32.5],[80,30.5],[81,30],[84,28.5],[88,27.5],[89,28],[92,27.8],[95,28.3],[97,28],[96,27],[95.2,26],[94.5,24],[93.5,22.5],[92.3,22.5],[92,24.5],[91,25.2],[89.8,25.5],[89,26.3],[88.5,25],[88.2,24.5],[89,22],[88,21.6],[87,21.2],[86.5,20],[85,19.3],[84,18],[82.5,16.5],[80.2,15.5],[80.1,13.5],[80.3,13],[79.8,11.5],[79.8,10.3],[78.2,8.9],[77.5,8.1],[76.5,9],[75.5,11.5],[74.8,13],[74,15.5],[73.2,17.5],[72.8,19.5],[72.7,21],[72.5,22],[70,21],[69,22.3],[70.5,22.9],[68.5,23.5],[68.2,23.8],[70,24.2],[71,24.5],[70.1,25.7],[69.5,26.5],[70.5,28],[71.8,28.5],[72.8,31],[74.3,32],[74.6,34],[75.8,35.5]];
+var PTS=[
+ {id:"mum",l:"cot",n:"Mumbai",lon:72.9,lat:19.1,t:"Where the first successful modern cotton mill was set up, in 1854. Early mills grew in Maharashtra and Gujarat: raw cotton from the black soil region, moist climate, a port for machinery, transport links, a market and labour.",q:"the city of the first successful cotton mill (1854)"},
+ {id:"ahm",l:"cot",n:"Ahmedabad (Gujarat)",lon:72.6,lat:23.0,t:"Gujarat shares with Maharashtra the early cluster of cotton mills, close to black-soil cotton and with a ready market.",q:"a cotton centre in Gujarat, next to Maharashtra in the early cluster"},
+ {id:"coi",l:"cot",n:"Coimbatore (Tamil Nadu)",lon:77.0,lat:11.0,t:"Tamil Nadu has the largest number of spinning mills, many in and around Coimbatore. Spinning is concentrated in Maharashtra, Gujarat and Tamil Nadu; weaving is spread out (handloom, powerloom, hosiery) to give jobs to many.",q:"the area with the largest number of spinning mills"},
+ {id:"hug",l:"jut",n:"Hugli belt (Kolkata region)",lon:88.3,lat:22.6,t:"Most jute mills lie in a narrow belt about 98 km long and 3 km wide along the Hugli. First jute mill: Rishra, 1855. Reasons: near jute fields, cheap water transport, rail-road-water network, plentiful water, cheap labour, and Kolkata's banks, insurance and port.",q:"the narrow belt where most jute mills stand"},
+ {id:"up",l:"sug",n:"Uttar Pradesh",lon:80.4,lat:27.0,t:"Uttar Pradesh remains one of the two largest producing states, even though the industry has been shifting south and west.",q:"a state of the older northern sugar belt that is still among the two largest producers"},
+ {id:"bih",l:"sug",n:"Bihar",lon:85.3,lat:25.7,t:"Part of the northern belt, with Uttar Pradesh, from where sugar has been shifting to the south and west.",q:"a state of the older northern sugar belt, east of Uttar Pradesh"},
+ {id:"mah",l:"sug",n:"Maharashtra",lon:75.2,lat:18.9,t:"Largest sugar-producing state with Uttar Pradesh. Peninsular cane has higher sucrose, the cooler climate gives a longer crushing season, and cooperative mills run by farmers do well.",q:"a western state with successful cooperative sugar mills and the highest-sucrose cane"},
+ {id:"kar",l:"sug",n:"Karnataka",lon:75.8,lat:15.4,t:"One of the southern and western states to which the sugar industry has shifted, because of higher sucrose and a longer crushing season.",q:"the state directly south of Maharashtra on the western side, where sugar mills grew as the industry shifted"},
+ {id:"tn",l:"sug",n:"Tamil Nadu (sugar)",lon:78.6,lat:11.4,t:"Also in the shifted belt: cooler peninsular climate, longer crushing season, successful cooperatives.",q:"the southernmost state in the list of states where sugar has shifted"}
+];
+var NS="http://www.w3.org/2000/svg", svg=$("map"), mode="explore", sel=null, chIdx=0, chScore=0, chOrder=[], answeredCh=false;
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function build(){
+  svg.innerHTML="";
+  var d="M"+OUT.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);}).join(" L")+" Z";
+  el("path",{d:d,"class":"land"},svg);
+  el("ellipse",{cx:X(76),cy:Y(20.5),rx:48,ry:38,"class":"soil"},svg);
+  PTS.forEach(function(p){
+    var on=$({cot:"lCot",jut:"lJut",sug:"lSug"}[p.l]).checked;
+    var g=el("g",{"class":"mk "+(sel===p.id?"sel":""),tabindex:on?0:-1,role:"button","aria-label":(mode==="explore"?p.n:"Map marker "+(PTS.indexOf(p)+1)),transform:"translate("+X(p.lon)+","+Y(p.lat)+")"},svg);
+    g.setAttribute("data-id",p.id);
+    if(!on) g.style.display="none";
+    var s;
+    if(p.l==="cot") s=el("circle",{r:8,"class":"sh cot"},g);
+    else if(p.l==="jut") s=el("rect",{x:-7,y:-7,width:14,height:14,"class":"sh jut"},g);
+    else s=el("path",{d:"M0,-9 L9,7 L-9,7 Z","class":"sh sug"},g);
+    if(mode==="explore"){var t=el("text",{x:11,y:-7,"class":"lb"},g);t.textContent=p.n.replace(/ \(.*\)/,"");}
+    g.onclick=function(){pick(p);};
+    g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(p);}};
+  });
+}
+function pick(p){
+  if(mode==="explore"){
+    sel=p.id; $("info").innerHTML="<h3></h3><div></div>"; $("info").children[0].textContent=p.n+" - "+({cot:"cotton textiles",jut:"jute textiles",sug:"sugar industry"}[p.l]); $("info").children[1].textContent=p.t; build();
+  } else {
+    if(answeredCh) return; answeredCh=true;
+    var want=PTS[chOrder[chIdx]], ok=(p.id===want.id);
+    if(ok) chScore++;
+    build();
+    var m=svg.querySelector('[data-id="'+p.id+'"]'); if(m) m.classList.add(ok?"ok":"no");
+    var w=svg.querySelector('[data-id="'+want.id+'"]'); if(w&&!ok) w.classList.add("ok");
+    $("info").innerHTML="<h3></h3><div></div><div style='margin-top:8px'></div>";
+    $("info").children[0].textContent=ok?"Correct":"Not this one";
+    $("info").children[0].className=ok?"good":"bad";
+    $("info").children[1].textContent=(ok?"":"You clicked "+p.n+". The answer is "+want.n+". ")+want.t;
+    var nb=document.createElement("button"); nb.className="primary"; nb.textContent=(chIdx<chOrder.length-1)?"Next question":"Finish";
+    nb.onclick=function(){chIdx++; if(chIdx>=chOrder.length) endCh(); else askCh();};
+    $("info").children[2].appendChild(nb);
+  }
+}
+function askCh(){
+  answeredCh=false; build();
+  $("info").innerHTML="<h3></h3><div></div>";
+  $("info").children[0].textContent="Question "+(chIdx+1)+" of "+chOrder.length+" (score "+chScore+")";
+  $("info").children[1].textContent="Click the marker for: "+PTS[chOrder[chIdx]].q+". Make sure the right layer is switched on.";
+}
+function endCh(){ $("info").innerHTML="<h3>Challenge finished</h3><div>You found "+chScore+" of "+chOrder.length+". Switch to Explore to read why each centre stands where it does.</div>"; build(); }
+function setMode(m){
+  mode=m; sel=null; $("mExp").classList.toggle("on",m==="explore"); $("mCh").classList.toggle("on",m==="challenge");
+  $("mExp").setAttribute("aria-pressed",m==="explore"); $("mCh").setAttribute("aria-pressed",m==="challenge");
+  if(m==="challenge"){ ["lCot","lJut","lSug"].forEach(function(i){$(i).checked=true;}); chIdx=0;chScore=0; chOrder=[3,0,2,6,4,7,1,8].filter(function(i){return i<PTS.length;}); askCh(); }
+  else { $("info").innerHTML="<h3>Click a marker</h3><div>Click a marker (or press Enter on it) to read why industry stands there.</div>"; build(); }
+}
+$("mExp").onclick=function(){setMode("explore");}; $("mCh").onclick=function(){setMode("challenge");};
+["lCot","lJut","lSug"].forEach(function(i){$(i).onchange=build;});
+build();
+
+quiz([
+ {
+  "q": "Why are jute mills crowded along the Hugli?",
+  "opts": [
+   "Cheap water transport, nearby jute fields, plentiful water, cheap labour and Kolkata's port and banks",
+   "The Hugli has coal mines",
+   "Jute grows only in Mumbai",
+   "Cotton is cheaper there"
+  ],
+  "ans": 0,
+  "why": "Raw material, transport, water, labour and services all sit together along the Hugli."
+ },
+ {
+  "q": "Why did the sugar industry shift towards the south and west?",
+  "opts": [
+   "Peninsular cane has higher sucrose, the crushing season is longer and cooperatives succeed",
+   "Cane cannot grow in the north any more",
+   "The south has more coal",
+   "Sugar is only sold in the south"
+  ],
+  "ans": 0,
+  "why": "Cooler climate in the peninsula gives a longer crushing season, and cooperatives do better there."
+ },
+ {
+  "q": "Which statement about cotton textiles is correct?",
+  "opts": [
+   "Spinning is decentralised and weaving is concentrated",
+   "The first successful modern mill was at Mumbai in 1854, and Tamil Nadu has the most spinning mills",
+   "The industry has no problems",
+   "Synthetic fibres have raised demand for cotton"
+  ],
+  "ans": 1,
+  "why": "Spinning is concentrated in Maharashtra, Gujarat and Tamil Nadu; weaving is spread over handloom, powerloom and hosiery."
+ }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow a nerve impulse</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cap{min-height:4.6em;font-size:.92rem;border-left:4px solid var(--accent);padding:4px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.cap b{display:block}
+.dots{display:flex;gap:4px;margin:4px 0}
+.dots span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots span.on{background:var(--accent)}
+.neu{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.lab{font-size:13px;fill:var(--ink)}
+#dot{transition:cx .9s ease,cy .9s ease}
+.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;min-height:40px}
+.chk input{width:20px;height:20px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Follow a nerve impulse</h1>
+  <p class="goal" id="goal">Follow one message from a dendrite tip, along the axon, across a synapse by a chemical, and on to a muscle.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+
+    <svg class="stage" id="sv" viewBox="0 0 800 270" role="img" aria-label="A nerve message passing from the dendrites of one neuron, through its cell body and axon, across a synapse to a second neuron and then to a muscle">
+      <g><rect x="2" y="60" width="26" height="80" rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="15" y="160" text-anchor="middle">Receptor</text></g>
+      <g class="neu"><path d="M30 100 L75 88 M30 100 L75 112 M45 100 L78 100 M52 94 L52 80 M60 106 L60 122"/></g>
+      <circle cx="110" cy="100" r="27" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle cx="110" cy="100" r="9" fill="var(--muted)"/>
+      <line class="neu" x1="137" y1="100" x2="400" y2="100"/>
+      <g fill="var(--warn)" opacity=".55"><rect x="160" y="92" width="38" height="16" rx="8"/><rect x="205" y="92" width="38" height="16" rx="8"/><rect x="250" y="92" width="38" height="16" rx="8"/><rect x="295" y="92" width="38" height="16" rx="8"/><rect x="340" y="92" width="38" height="16" rx="8"/></g>
+      <g class="neu"><path d="M400 100 L425 84 M400 100 L428 100 M400 100 L425 116"/></g>
+      <g fill="var(--accent)" stroke="var(--ink)" stroke-width="1.5"><circle cx="428" cy="84" r="5"/><circle cx="431" cy="100" r="5"/><circle cx="428" cy="116" r="5"/></g>
+      <g class="neu"><path d="M500 100 L470 84 M500 100 L468 100 M500 100 L470 116"/></g>
+      <circle cx="530" cy="100" r="27" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle cx="530" cy="100" r="9" fill="var(--muted)"/>
+      <line class="neu" x1="557" y1="100" x2="665" y2="100"/>
+      <g class="neu"><path d="M665 100 L682 88 M665 100 L684 100 M665 100 L682 112"/></g>
+      <g id="muscle"><rect id="mrect" x="705" y="66" width="86" height="68" rx="12" fill="var(--badbg)" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="748" y="104" text-anchor="middle">Muscle</text></g>
+      <g id="chem" fill="var(--accent)" stroke="var(--ink)" stroke-width="1" opacity="0"><circle cx="440" cy="92" r="4"/><circle cx="452" cy="104" r="4"/><circle cx="462" cy="94" r="4"/><circle cx="446" cy="112" r="4"/></g>
+      <g id="chem2" fill="var(--accent)" stroke="var(--ink)" stroke-width="1" opacity="0"><circle cx="692" cy="90" r="4"/><circle cx="698" cy="108" r="4"/></g>
+      <circle id="dot" cx="15" cy="100" r="9" fill="#f59e0b" stroke="var(--ink)" stroke-width="2"/>
+      <text class="lab" x="55" y="62" text-anchor="middle">Dendrites</text>
+      <text class="lab" x="110" y="150" text-anchor="middle">Cell body</text>
+      <text class="lab" x="270" y="76" text-anchor="middle">Axon (fatty sheath in orange)</text>
+      <text class="lab" x="414" y="150" text-anchor="middle">Axon end</text>
+      <text class="lab" x="450" y="60" text-anchor="middle">Synapse (gap)</text>
+      <line x1="450" y1="64" x2="450" y2="78" stroke="var(--muted)" stroke-width="1.5"/>
+      <text class="lab" x="530" y="150" text-anchor="middle">Next neuron</text>
+      <text class="lab" x="130" y="212" fill="var(--muted)">Direction of travel: dendrite tip, cell body, axon, axon end</text>
+      <path d="M130 225 L700 225" stroke="var(--muted)" stroke-width="2"/><path d="M700 225 l-10 -6 v12z" fill="var(--muted)"/>
+    </svg>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="ctrl">
+      <button type="button" id="play" class="primary">Play</button>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="step">Step</button>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="back">Try sending it backwards</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="block"> What if the axon end cannot release its chemical?</label>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>The orange dot always moves left to right: dendrite tip, cell body, axon, axon end. It never goes the other way inside a neuron.</li>
+      <li>In the gap you see blue chemical dots, not a spark: the electrical impulse stops at the axon end and a chemical carries the message across the synapse.</li>
+      <li>Tick the box about the chemical and step on: the message stops at the synapse, so the next neuron and the muscle never respond.</li>
+      <li>The muscle at the right turns from red to green only after the last chemical relay reaches it.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+
+var steps=[
+ {x:15,y:100,t:"A stimulus acts",d:"A receptor in a sense organ (for example the skin) detects the stimulus and converts it into a signal the nerve cell can carry."},
+ {x:55,y:100,t:"Dendrite tip: a chemical reaction starts",d:"The stimulus acts on the dendritic tip. A chemical reaction there creates an electrical impulse."},
+ {x:110,y:100,t:"Through the cell body",d:"The impulse travels along the dendrite to the cell body (cyton), which holds the nucleus."},
+ {x:300,y:100,t:"Along the axon",d:"The impulse runs down the long axon. The fatty sheath around many axons insulates them and helps the signal travel quickly."},
+ {x:410,y:100,t:"Axon end: a chemical is released",d:"The electrical impulse cannot jump across the gap. Instead the axon end releases a chemical (a neurotransmitter)."},
+ {x:450,y:100,t:"Across the synapse",d:"The chemical crosses the tiny gap between the two neurons, the synapse."},
+ {x:485,y:100,t:"A new impulse starts",d:"The chemical acts on the dendrite of the next neuron and starts a similar electrical impulse there."},
+ {x:640,y:100,t:"Along the next neuron",d:"The impulse passes through the second cell body and along its axon to the axon end."},
+ {x:748,y:100,t:"Chemical relay to the muscle",d:"The same kind of chemical relay passes the message to a muscle cell. The muscle responds by contracting."}
+];
+var cur=0, timer=null, dots=$("dots");
+steps.forEach(function(){var s=document.createElement("span");dots.appendChild(s);});
+function show(){
+  var blocked=$("block").checked, eff=cur;
+  var stuck=blocked && cur>=5;
+  if(stuck) eff=4;
+  var s=steps[eff], dot=$("dot");
+  dot.setAttribute("cx",s.x); dot.setAttribute("cy",s.y);
+  $("chem").setAttribute("opacity",(!blocked && (cur===5||cur===4))?(cur===5?"1":"0.35"):"0");
+  $("chem2").setAttribute("opacity",(!blocked && cur===8)?"1":"0");
+  $("mrect").setAttribute("fill",(!blocked && cur===8)?"var(--okbg)":"var(--badbg)");
+  $("muscle").setAttribute("transform",(!blocked && cur===8)?"translate(0,8) scale(1,0.88)":"");
+  var h="<b>Step "+(cur+1)+" of "+steps.length+": "+s.t+"</b>"+s.d;
+  if(stuck) h="<b>Step "+(cur+1)+" of "+steps.length+": blocked at the synapse</b>No chemical is released, so nothing crosses the gap. The next neuron gets no impulse and the muscle does not respond. This is why the synapse is called a chemical relay.";
+  $("cap").innerHTML=h;
+  for(var i=0;i<dots.children.length;i++) dots.children[i].className=(i<=cur)?"on":"";
+}
+function next(){ if(cur<steps.length-1){cur++;show();} else pause(); }
+function pause(){ if(timer){clearInterval(timer);timer=null;} }
+$("play").onclick=function(){ pause(); if(cur>=steps.length-1) cur=0; show(); timer=setInterval(next,2300); };
+$("pause").onclick=pause;
+$("step").onclick=function(){ pause(); next(); };
+$("reset").onclick=function(){ pause(); cur=0; show(); };
+$("block").onchange=show;
+$("back").onclick=function(){ pause();
+  $("cap").innerHTML="<b>Backwards?</b>The impulse cannot go backwards. Inside a neuron it runs dendrite to axon end, and at the synapse the chemical is released only from the axon end and acts only on the dendrite side of the next neuron. So the signal can only move forward."; };
+show();
+quiz([
+ {q:"In which order does an impulse pass through one neuron?", opts:["Axon, cell body, dendrite tip","Dendrite tip, cell body, axon, axon end","Cell body, dendrite tip, axon end","Axon end, axon, cell body, dendrite"], ans:1, why:"The impulse is received at the dendritic tip and always leaves at the axon end."},
+ {q:"How does the message get from one neuron to the next across the synapse?", opts:["The electrical impulse jumps across the gap","The axon end releases a chemical that crosses the gap","The two neurons join and share cytoplasm","Blood carries the electrical impulse across"], ans:1, why:"The electrical impulse cannot cross the gap; a neurotransmitter does, and it starts a new impulse in the next dendrite."},
+ {q:"A drug stops the axon end from releasing its chemical. What happens?", opts:["The first neuron stops making impulses at once","The impulse reaches the axon end but the next cell is not stimulated","The impulse travels backwards instead","The muscle contracts more strongly"], ans:1, why:"The impulse still reaches the axon end, but without the chemical relay the next neuron or muscle gets no signal."}
+]);
+
+</script>
+</body>
+</html>

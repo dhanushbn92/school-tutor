@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the meters: Ohm's law</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  svg text{fill:var(--ink);font-family:inherit}
+  .ink{stroke:var(--ink);fill:none}.fink{fill:var(--ink)}.mut{fill:var(--muted)}
+  .acc{stroke:var(--accent);fill:none}.facc{fill:var(--accent)}
+  .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:8px 0}
+  .ctl div{min-width:0}
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:.85rem;border:1px solid var(--line)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .badge.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+  .badge.warn{background:var(--card);color:var(--warn);border-color:var(--warn)}
+  .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  .tbl td,.tbl th{overflow-wrap:anywhere}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+  .info{font-size:.88rem;margin:8px 0 0;min-height:2.6em}
+  button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .tbl td.r,.tbl th.r{text-align:right}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Read the meters: Ohm's law</h1>
+  <p class="goal" id="goal">Operate the cells and the rheostat, read an ammeter and a voltmeter, record readings and plot the V-I graph for a wire, a resistor and a filament lamp.</p>
+
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="ctl">
+      <div><label for="cond">Conductor</label><br>
+        <select id="cond" aria-label="Choose the conductor"><option value="0">Nichrome wire (5 ohm, ohmic)</option><option value="1">Resistor (10 ohm, ohmic)</option><option value="2">Filament lamp (not ohmic)</option></select></div>
+      <div><label for="cells">Cells: <span class="readout" id="cv">2 cells = 3.0 V</span></label>
+        <input id="cells" type="range" min="1" max="4" step="1" value="2" aria-label="Number of 1.5 volt cells"></div>
+      <div><label for="rh">Rheostat (variable resistance): <span class="readout" id="rhv">0 ohm</span></label>
+        <input id="rh" type="range" min="0" max="20" step="1" value="0" aria-label="Rheostat resistance in ohm"></div>
+    </div>
+    <svg id="stage" class="stage" viewBox="0 0 760 200" role="img" aria-label="An ammeter dial and a voltmeter dial showing the present readings"></svg>
+    <div class="row" style="margin:6px 0"><button class="primary" id="rec">Record this reading</button><button id="auto">Take readings for 1 to 4 cells</button><button id="clr">Clear this conductor</button></div>
+    <svg id="stage2" class="stage" viewBox="0 0 760 300" role="img" aria-label="Graph of voltage against current for the recorded readings"></svg>
+    <table class="tbl" aria-label="Recorded readings"><thead><tr><th>#</th><th class="r">V (volt)</th><th class="r">I (ampere)</th><th class="r">V / I (ohm)</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="info" id="msg" aria-live="polite"></p>
+
+  </div>
+
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>For the wire and the resistor, V / I is the same in every row and the points lie on a straight line through the origin. The slope V/I is the resistance.</li>
+      <li>The rheostat changes the current without changing the cells. More rheostat resistance gives a smaller current in the conductor.</li>
+      <li>The filament lamp is not ohmic: V / I keeps changing and the points curve, because the filament gets hotter and its resistance rises. Ohm's law holds at constant temperature.</li>
+      <li>Doubling the voltage on an ohmic conductor doubles the current; doubling the resistance halves the current for the same V.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+var NAMES=["Nichrome wire","Resistor","Filament lamp"], pts=[[],[],[]];
+function lampV(I){return 4*I+8*I*I*I;}
+function solve(i,Vs,Rh){
+  if(i<2){var R=i===0?5:10; var I=Vs/(R+Rh); return {I:I,V:I*R};}
+  var lo=0,hi=Vs/(4+Rh)+0.001;
+  for(var k=0;k<60;k++){var mid=(lo+hi)/2; if(mid*Rh+lampV(mid)<Vs) lo=mid; else hi=mid;}
+  var I2=(lo+hi)/2; return {I:I2,V:lampV(I2)};
+}
+function now(){var i=+$("cond").value,n=+$("cells").value,Rh=+$("rh").value;return solve(i,1.5*n,Rh);}
+function dial(cx,cy,val,max,label,unit){
+  var r=80, h='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 1 '+(cx+r)+' '+cy+'" class="ink" stroke-width="3"/>';
+  for(var t=0;t<=5;t++){var a=Math.PI*(1-t/5), x1=cx+Math.cos(a)*r, y1=cy-Math.sin(a)*r, x2=cx+Math.cos(a)*(r-10), y2=cy-Math.sin(a)*(r-10);
+    h+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="ink" stroke-width="2"/><text x="'+(cx+Math.cos(a)*(r-26)-8)+'" y="'+(cy-Math.sin(a)*(r-26)+5)+'" font-size="12">'+(max*t/5).toFixed(1)+'</text>';}
+  var f=Math.max(0,Math.min(1,val/max)), a2=Math.PI*(1-f);
+  h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+Math.cos(a2)*(r-14))+'" y2="'+(cy-Math.sin(a2)*(r-14))+'" style="stroke:var(--bad)" stroke-width="4"/><circle cx="'+cx+'" cy="'+cy+'" r="6" class="fink"/>';
+  h+='<text x="'+(cx-70)+'" y="'+(cy+26)+'" font-size="16" font-weight="700">'+label+' '+val.toFixed(2)+' '+unit+'</text>';
+  return h;
+}
+function draw(){
+  var i=+$("cond").value,n=+$("cells").value,Rh=+$("rh").value,s=solve(i,1.5*n,Rh);
+  $("cv").textContent=n+(n===1?" cell":" cells")+" = "+(1.5*n).toFixed(1)+" V"; $("rhv").textContent=Rh+" ohm";
+  $("stage").innerHTML=dial(190,130,s.I,1.5,"Ammeter","A")+dial(570,130,s.V,6,"Voltmeter","V")+'<text x="170" y="192" font-size="12" class="mut">circuit: cells - rheostat - conductor, ammeter in series, voltmeter across the conductor</text>';
+  var gx=70,gy=270,gw=640,gh=240, h='';
+  h+='<line x1="'+gx+'" y1="'+gy+'" x2="'+(gx+gw)+'" y2="'+gy+'" class="ink" stroke-width="2"/><line x1="'+gx+'" y1="'+gy+'" x2="'+gx+'" y2="'+(gy-gh)+'" class="ink" stroke-width="2"/>';
+  for(var t=0;t<=6;t++){h+='<text x="'+(gx-26)+'" y="'+(gy-t*gh/6+4)+'" font-size="12">'+t+'</text><line x1="'+gx+'" y1="'+(gy-t*gh/6)+'" x2="'+(gx+gw)+'" y2="'+(gy-t*gh/6)+'" class="ink" stroke-width="0.5" opacity=".3"/>';}
+  for(t=0;t<=3;t++){h+='<text x="'+(gx+t*gw/3-8)+'" y="'+(gy+18)+'" font-size="12">'+(t*0.5).toFixed(1)+'</text>';}
+  h+='<text x="'+(gx+gw/2-60)+'" y="'+(gy+34)+'" font-size="13">current I (ampere)</text><text x="6" y="'+(gy-gh-4)+'" font-size="13">V (volt)</text>';
+  var P=pts[i], X=function(I){return gx+I/1.5*gw;}, Y=function(V){return gy-V/6*gh;};
+  if(P.length){ var q=P[0], sl=q.V/q.I; var Ie=Math.min(1.5,6/sl); h+='<line x1="'+gx+'" y1="'+gy+'" x2="'+X(Ie)+'" y2="'+Y(Ie*sl)+'" class="acc" stroke-width="1.5" stroke-dasharray="6 5"/><text x="'+(gx+10)+'" y="'+(gy-gh+10)+'" font-size="12" style="fill:var(--accent)">dashed: straight line through the origin and the first point</text>'; }
+  P.forEach(function(p){h+='<circle cx="'+X(p.I)+'" cy="'+Y(p.V)+'" r="6" style="fill:var(--bad)"/>';});
+  h+='<circle cx="'+X(s.I)+'" cy="'+Y(s.V)+'" r="9" class="ink" stroke-width="2" stroke-dasharray="3 3"/>';
+  $("stage2").innerHTML=h;
+  var tb=''; P.forEach(function(p,k){tb+='<tr><td>'+(k+1)+'</td><td class="r">'+p.V.toFixed(2)+'</td><td class="r">'+p.I.toFixed(3)+'</td><td class="r">'+(p.V/p.I).toFixed(2)+'</td></tr>';});
+  $("tb").innerHTML=tb;
+  var m="";
+  if(P.length<2) m="Record readings at 1, 2, 3 and 4 cells (or press the quick button) to build the graph.";
+  else{
+    var rs=P.map(function(p){return p.V/p.I;}), mn=Math.min.apply(null,rs), mx=Math.max.apply(null,rs);
+    m=(mx-mn<0.02*mx)?NAMES[i]+": V / I stays at "+rs[0].toFixed(2)+" ohm and the points lie on a straight line through the origin. It obeys Ohm's law: V = I R.":NAMES[i]+": V / I changes from "+mn.toFixed(2)+" to "+mx.toFixed(2)+" ohm and the graph bends. It does not obey Ohm's law (the filament's temperature changes).";
+  }
+  $("msg").textContent=m;
+}
+function rec(){var s=now(),P=pts[+$("cond").value]; if(P.length>=12) P.shift(); P.push({V:s.V,I:s.I});}
+$("cond").addEventListener("change",draw);$("cells").addEventListener("input",draw);$("rh").addEventListener("input",draw);
+$("rec").onclick=function(){rec();draw();};
+$("auto").onclick=function(){var i=+$("cond").value; pts[i]=[]; var keep=$("cells").value; for(var n=1;n<=4;n++){$("cells").value=n;rec();} $("cells").value=keep; draw();};
+$("clr").onclick=function(){pts[+$("cond").value]=[];draw();};
+draw();
+quiz([
+ {q:"A potential difference of 6 V produces a current of 0.3 A in a resistor. What current flows if the voltage is raised to 9 V at constant temperature?", opts:["0.2 A","0.3 A","0.45 A","1.35 A"], ans:2, why:"R = 6/0.3 = 20 ohm, so I = 9/20 = 0.45 A."},
+ {q:"The V-I graph of an ohmic conductor is...", opts:["A curve bending upwards","A straight line through the origin whose slope is R","A horizontal line","A straight line that cuts the V axis above zero"], ans:1, why:"V is proportional to I, so V/I = R is constant and the graph is a straight line through the origin."},
+ {q:"What is the use of a rheostat in a circuit?", opts:["To change the cell voltage","To measure current","To regulate (change) the current by changing the resistance","To store charge"], ans:2, why:"A rheostat is a variable resistance that changes the current without changing the voltage source."}
+]);
+
+</script>
+</body>
+</html>

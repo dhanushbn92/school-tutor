@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build an ionic compound</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  select{font:inherit;min-height:40px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .cnt{display:inline-flex;align-items:center;gap:6px}
+  .cnt b{min-width:1.4em;text-align:center}
+  .status{font-size:.9rem;min-height:3.2em;margin:6px 0}
+  .formula{font-size:1.15rem;font-weight:700;margin:4px 0}
+  .sub{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .small{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Build an ionic compound</h1>
+  <p class="goal" id="goal">Choose a metal and a non-metal, move electrons one at a time until every atom has a full outer shell, and read off the ions and the formula; then see why the crystal behaves as it does.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row">
+      <label for="met">Metal:</label>
+      <select id="met" aria-label="Choose the metal">
+        <option value="Na">Sodium Na (2, 8, 1)</option><option value="Mg" selected>Magnesium Mg (2, 8, 2)</option><option value="Ca">Calcium Ca (2, 8, 8, 2)</option>
+      </select>
+      <label for="non">Non-metal:</label>
+      <select id="non" aria-label="Choose the non-metal">
+        <option value="Cl" selected>Chlorine Cl (2, 8, 7)</option><option value="O">Oxygen O (2, 6)</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="cnt"><span id="lM">Metal atoms:</span>
+        <button type="button" id="mM" aria-label="Remove one metal atom">-</button><b id="nM">1</b><button type="button" id="pM" aria-label="Add one metal atom">+</button></span>
+      <span class="cnt"><span id="lX">Non-metal atoms:</span>
+        <button type="button" id="mX" aria-label="Remove one non-metal atom">-</button><b id="nX">1</b><button type="button" id="pX" aria-label="Add one non-metal atom">+</button></span>
+    </div>
+    <div class="row" style="margin:8px 0">
+      <button type="button" id="move" class="primary">Move one electron</button>
+      <button type="button" id="all">Move all electrons</button>
+      <button type="button" id="reset">Reset</button>
+    </div>
+    <svg id="atoms" class="stage" viewBox="0 0 860 240" role="img" aria-label="Atoms drawn as electron shells. Electrons move from metal atoms to non-metal atoms."></svg>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="formula" id="formula" aria-live="polite"></p>
+
+    <div class="sub">
+      <h2>Why ionic compounds behave as they do</h2>
+      <div class="grid2">
+        <div>
+          <p class="small">Hit the crystal: a blow shifts one layer of ions.</p>
+          <svg id="lat" class="stage" viewBox="0 0 260 150" role="img" aria-label="A small ionic crystal lattice of alternating positive and negative ions" style="max-height:170px"></svg>
+          <div class="row"><button type="button" id="hit">Strike the crystal</button><button type="button" id="unhit">Restore crystal</button></div>
+          <p class="small" id="hitmsg" aria-live="polite">The ions sit in a regular lattice, each held by oppositely charged neighbours.</p>
+        </div>
+        <div>
+          <p class="small"><label for="cond">Test conduction when the compound is:</label></p>
+          <select id="cond" aria-label="Choose the state of the ionic compound">
+            <option value="solid">a solid crystal</option><option value="molten">molten</option>
+            <option value="water">dissolved in water</option><option value="kero">added to kerosene</option>
+          </select>
+          <svg id="cd" class="stage" viewBox="0 0 260 150" role="img" aria-label="Ions in the chosen state with a bulb that shows whether current flows" style="max-height:170px;margin-top:6px"></svg>
+          <p class="small" id="cdmsg" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Only the outer shell moves: a magnesium atom gives its two outer electrons, but each chlorine atom can accept just one, so you need two chlorine atoms for MgCl2.</li>
+      <li>After the transfer both ions have a noble-gas arrangement (Na+ is 2, 8 like neon; Cl- is 2, 8, 8 like argon), and the total charge is zero.</li>
+      <li>Strike the crystal: layers shift, like charges face each other and repel, so the crystal breaks. That is why ionic solids are hard but brittle.</li>
+      <li>The bulb lights only when ions are free to move (molten or dissolved), not in the solid or in kerosene.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+var ATOM={
+ Na:{sym:"Na",sh:[2,8,1],val:1,metal:true},Mg:{sym:"Mg",sh:[2,8,2],val:2,metal:true},Ca:{sym:"Ca",sh:[2,8,8,2],val:2,metal:true},
+ Cl:{sym:"Cl",sh:[2,8,7],need:1,metal:false},O:{sym:"O",sh:[2,6],need:2,metal:false}
+};
+var nM=1,nX=1,atoms=[],moved=0;
+function sup(n,sign){return (n>1?n:"")+sign;}
+function build(){
+  var m=ATOM[$("met").value], x=ATOM[$("non").value]; atoms=[]; moved=0;
+  for(var i=0;i<nM;i++) atoms.push({t:m,sh:m.sh.slice(),lost:0,gain:0});
+  for(var j=0;j<nX;j++) atoms.push({t:x,sh:x.sh.slice(),lost:0,gain:0});
+  $("nM").textContent=nM; $("nX").textContent=nX;
+  $("lM").textContent=m.sym+" atoms:"; $("lX").textContent=x.sym+" atoms:";
+  $("formula").textContent=""; draw();
+}
+function donor(){for(var i=0;i<atoms.length;i++){var a=atoms[i]; if(a.t.metal && a.lost<a.t.val) return a;} return null;}
+function acceptor(){for(var i=0;i<atoms.length;i++){var a=atoms[i]; if(!a.t.metal && a.gain<a.t.need) return a;} return null;}
+function gcd(a,b){return b?gcd(b,a%b):a;}
+function step(){
+  var d=donor(), a=acceptor();
+  if(!d||!a){update(); return false;}
+  d.lost++; d.sh[d.sh.length-1]--; if(d.sh[d.sh.length-1]===0) d.sh.pop();
+  a.gain++; a.sh[a.sh.length-1]++; moved++;
+  draw(); return true;
+}
+function update(){
+  var m=ATOM[$("met").value], x=ATOM[$("non").value], give=nM*m.val, take=nX*x.need;
+  var d=donor(), a=acceptor(), msg="", f="";
+  if(d&&a) msg="Next: one outer electron of a "+m.sym+" atom can move to a "+x.sym+" atom that needs it. Electrons moved so far: "+moved+".";
+  else if(give===take){
+    var g=gcd(nM,nX), a1=nM/g, b1=nX/g;
+    f=m.sym+(a1>1?a1:"")+x.sym+(b1>1?b1:"");
+    msg="Every atom now has a full outer shell, and "+give+" electron"+(give>1?"s were":" was")+" given and "+take+" taken. The "+m.sym+" ions are "+m.sym+sup(m.val,"+")+" and the "+x.sym+" ions are "+x.sym+sup(x.need,"-")+". Total charge = "+nM+"×(+"+m.val+") + "+nX+"×(−"+x.need+") = 0.";
+    f="Formula: "+f.replace(/(\d+)/g,function(n){return "₀₁₂₃₄₅₆₇₈₉"[+n];})+"  (ionic bond between the ions)";
+    if(g>1) msg+=" The simplest ratio is "+a1+" : "+b1+".";
+  } else if(give>take) msg="Stuck: the metal atoms have "+(give-take)+" electron"+((give-take)>1?"s":"")+" more than the "+x.sym+" atoms can accept. Add more "+x.sym+" atoms (use the + button) and press Reset.";
+  else msg="Stuck: the "+x.sym+" atoms still need "+(take-give)+" electron"+((take-give)>1?"s":"")+". Add more "+m.sym+" atoms (use the + button) and press Reset.";
+  $("status").textContent=msg; $("formula").textContent=f;
+}
+function draw(){
+  var n=atoms.length, W=Math.max(330,n*150), gap=150, x0=(W-gap*(n-1))/2, svg="";
+  $("atoms").setAttribute("viewBox","0 0 "+W+" 240");
+  var dn=donor(), ac=acceptor();
+  atoms.forEach(function(a,i){
+    var cx=x0+gap*i, cy=100, nsh=a.sh.length, charge=a.lost?a.lost:(a.gain?-a.gain:0);
+    svg+='<circle cx="'+cx+'" cy="'+cy+'" r="16" fill="'+(a.t.metal?"#b9c3cf":"#f1d56a")+'" stroke="currentColor"/>';
+    svg+='<text x="'+cx+'" y="'+(cy+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#14202e">'+a.t.sym+'</text>';
+    for(var s=0;s<nsh;s++){
+      var r=24+s*13; svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="currentColor" stroke-opacity=".35"/>';
+      var c=a.sh[s];
+      for(var k=0;k<c;k++){
+        var ang=-Math.PI/2+2*Math.PI*k/c+s*0.4, ex=cx+r*Math.cos(ang), ey=cy+r*Math.sin(ang);
+        var hot=(s===nsh-1&&k===0&&((a===dn)||(a===ac)));
+        svg+='<circle cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="'+(hot?5.5:3.6)+'" fill="'+(hot?"#e8590c":"#2563eb")+'" stroke="currentColor" stroke-width="'+(hot?2:0.6)+'"/>';
+      }
+    }
+    var lab=a.t.sym+(charge?(Math.abs(charge)>1?Math.abs(charge):"")+(charge>0?"+":"−"):""),
+        conf=a.sh.join(", ");
+    svg+='<text x="'+cx+'" y="196" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">'+lab+'</text>';
+    svg+='<text x="'+cx+'" y="218" text-anchor="middle" font-size="16" fill="currentColor">'+conf+(charge?"":"")+'</text>';
+    if(charge) svg+='<text x="'+cx+'" y="20" text-anchor="middle" font-size="16" fill="currentColor">'+(charge>0?"cation":"anion")+'</text>';
+  });
+  $("atoms").innerHTML=svg;
+  update();
+}
+$("move").onclick=function(){ if(!step()) update(); };
+$("all").onclick=function(){ var g=0; while(g<40 && step()) g++; update(); };
+$("reset").onclick=function(){ build(); };
+function chg(k,dv){ if(k==="M") nM=Math.max(1,Math.min(3,nM+dv)); else nX=Math.max(1,Math.min(3,nX+dv)); build(); }
+$("pM").onclick=function(){chg("M",1);}; $("mM").onclick=function(){chg("M",-1);};
+$("pX").onclick=function(){chg("X",1);}; $("mX").onclick=function(){chg("X",-1);};
+$("met").onchange=function(){nM=1;nX=1;build();}; $("non").onchange=function(){nM=1;nX=1;build();};
+
+/* ---- crystal lattice ---- */
+var hit=false;
+function lattice(){
+  var s="";
+  for(var j=0;j<3;j++) for(var i=0;i<5;i++){
+    var pos=((i+j)%2===0), off=(hit&&j===0)?36:0, x=30+i*46+off, y=30+j*44;
+    if(x>240) continue;
+    s+='<circle cx="'+x+'" cy="'+y+'" r="'+(pos?13:17)+'" fill="'+(pos?"#9ec5fe":"#f6c177")+'" stroke="currentColor"/>';
+    s+='<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#14202e">'+(pos?"+":"−")+'</text>';
+  }
+  if(hit){ for(var i2=0;i2<5;i2++){var xx=30+i2*46+36; if(xx<=240) s+='<path d="M'+xx+' 52 L'+xx+' 72" stroke="#b42318" stroke-width="3"/>'; }
+    s+='<text x="130" y="142" text-anchor="middle" font-size="14" fill="#b42318" font-weight="700">like charges face each other: repel</text>'; }
+  $("lat").innerHTML=s;
+  $("hitmsg").textContent=hit?"The top layer slid by one ion. Now + faces + and − faces − across the gap, so the layers push apart and the crystal breaks. Ionic solids are hard but brittle.":"The ions sit in a regular lattice, each held by oppositely charged neighbours.";
+}
+$("hit").onclick=function(){hit=true; lattice();}; $("unhit").onclick=function(){hit=false; lattice();};
+
+/* ---- conduction ---- */
+function cond(){
+  var st=$("cond").value, s="", ions=[], i;
+  var free=(st==="molten"||st==="water");
+  if(st==="solid"){ for(i=0;i<12;i++) ions.push([40+(i%4)*40+ (Math.floor(i/4)%2)*0, 30+Math.floor(i/4)*30, i]); }
+  else if(st==="kero"){ for(i=0;i<8;i++) ions.push([40+(i%4)*14, 108+Math.floor(i/4)*14, i]); }
+  else { for(i=0;i<12;i++) ions.push([30+((i*53)%110), 24+((i*37)%80), i]); }
+  s+='<rect x="10" y="10" width="140" height="118" rx="6" fill="'+(st==="water"||st==="kero"?"#cfe6fb":"none")+'" fill-opacity=".6" stroke="currentColor"/>';
+  if(st==="kero") s+='<text x="80" y="60" text-anchor="middle" font-size="13" fill="currentColor">kerosene</text>';
+  ions.forEach(function(p){var pos=p[2]%2===0; s+='<circle cx="'+(p[0]+(free?0:0))+'" cy="'+p[1]+'" r="'+(pos?6:8)+'" fill="'+(pos?"#9ec5fe":"#f6c177")+'" stroke="currentColor"/>';
+    if(free) s+='<path d="M'+(p[0]-9)+' '+(p[1]+14)+' l7 0 m-3 -3 l3 3 l-3 3" stroke="currentColor" fill="none" stroke-opacity=".6"/>'; });
+  s+='<path d="M150 70 L186 70 M186 30 L186 110" stroke="currentColor" stroke-width="2" fill="none"/>';
+  s+='<circle cx="215" cy="70" r="22" fill="'+(free?"#ffe066":"none")+'" stroke="currentColor" stroke-width="2"/>';
+  if(free) for(i=0;i<8;i++){var a=i*Math.PI/4; s+='<path d="M'+(215+26*Math.cos(a)).toFixed(0)+' '+(70+26*Math.sin(a)).toFixed(0)+' L'+(215+34*Math.cos(a)).toFixed(0)+' '+(70+34*Math.sin(a)).toFixed(0)+'" stroke="currentColor" stroke-width="2"/>';}
+  s+='<text x="215" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">'+(free?"ON":"OFF")+'</text>';
+  $("cd").innerHTML=s;
+  $("cdmsg").textContent={
+    solid:"Solid: ions are fixed in the lattice and cannot carry current. The bulb stays off.",
+    molten:"Molten: the lattice has broken down, ions move freely (arrows) and carry current. The bulb is on.",
+    water:"Dissolved in water: the ions separate and move, so the solution conducts. The bulb is on.",
+    kero:"Kerosene: ionic compounds do not dissolve in kerosene or petrol, so no free ions and the bulb stays off."}[st];
+}
+$("cond").onchange=cond;
+build(); lattice(); cond();
+quiz([
+ {q:"Why does magnesium chloride have the formula MgCl2 and not MgCl?", opts:["Mg loses two electrons and each Cl accepts only one","Mg gains two electrons","Chlorine loses electrons","Magnesium has 12 outer electrons"], ans:0, why:"Mg (2, 8, 2) gives away 2 electrons; each Cl (2, 8, 7) takes 1, so two Cl atoms are needed for a neutral compound."},
+ {q:"Sodium chloride does not conduct as a solid but conducts when molten or dissolved. Why?", opts:["Electrons are free only in the liquid","The ions are fixed in the solid but free to move in the molten or dissolved state","It becomes a metal when melted","Water makes new ions in the solid"], ans:1, why:"Moving ions carry the current; in the solid lattice they are held in fixed positions."},
+ {q:"A blow on an ionic crystal makes it break instead of bending. What is the reason?", opts:["The ions have no charge","Layers shift so that like charges face each other and repel","Ionic bonds are weak","Electrons escape"], ans:1, why:"After a layer shifts, + faces + and − faces −, so the crystal splits: it is brittle."}
+]);
+</script>
+</body>
+</html>

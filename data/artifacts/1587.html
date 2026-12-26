@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step through substitution</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.v{font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{padding:8px 10px;border-radius:9px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+.verdict.u{background:var(--okbg);border-color:var(--ok)}.verdict.n{background:var(--badbg);border-color:var(--bad)}.verdict.i{background:var(--card);border-color:var(--warn)}
+input[type=number],select{font:inherit;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:84px}
+select{width:auto;max-width:100%}
+.eq{font-family:Consolas,monospace;margin:3px 0}.mono{font-family:Consolas,monospace}
+.cells{display:flex;flex-wrap:wrap;gap:2px}.cells span{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:.72rem;padding:1px 0}
+.cells .u{background:var(--okbg)}.cells .n{background:var(--badbg)}.cells .cur{border:2px solid var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step through substitution</h1>
+  <p class="goal">Watch the substitution method solve a fresh pair one step at a time, then try a new pair.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><button id="pv" type="button">Back</button><button id="nx" type="button" class="primary">Next step</button><button id="pl" type="button">Play</button><button id="nw" type="button">New pair</button><button id="rs" type="button">Reset</button></div>
+    <p id="cap" aria-live="polite" style="font-weight:600;margin:10px 0 4px"></p>
+    <div id="work" style="min-height:150px"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Each step changes one thing: first x in terms of y, then one equation in y alone.</li>
+      <li>New pair gives different numbers, but the same sequence of steps each time.</li>
+      <li>The last step plugs the answer into both original equations, as the chapter does.</li>
+      <li>Use Back to revisit a step; Play shows the steps automatically.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+var S,step=0,timer=null;
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function sg(n){return n<0?"- "+(-n):"+ "+n;}
+function fr(n){return Math.abs(n-Math.round(n))<1e-9?String(Math.round(n)):n.toFixed(2);}
+function lin(a,b){var t="";if(a)t+=(a===1?"":a===-1?"-":a)+"x";if(b){t+=(t?(b<0?" - ":" + ")+(Math.abs(b)===1?"":Math.abs(b)):(b===1?"":b===-1?"-":b))+"y";}return t||"0";}
+function gen(){var x0,y0,b1,a2,b2;do{x0=ri(-4,6);y0=ri(-4,6);b1=ri(-3,3);a2=ri(-3,3);b2=ri(-4,4);}while(!b1||!a2||!b2||!x0||!y0||b2-a2*b1===0);
+ S={x0:x0,y0:y0,b1:b1,a2:a2,b2:b2,r1:x0+b1*y0,r2:a2*x0+b2*y0};step=0;stop();draw();}
+function steps(){var s=S,K=s.b2-s.a2*s.b1,R=s.r2-s.a2*s.r1,y=R/K,x=s.r1-s.b1*y,L=[];
+ L.push(["Start with the pair.",["(1)  x "+sg(s.b1)+"y = "+s.r1,"(2)  "+lin(s.a2,s.b2)+" = "+s.r2]]);
+ L.push(["Pick the easiest equation: (1) has x with coefficient 1, so write x in terms of y.",["x = "+s.r1+" "+sg(-s.b1)+"y"]]);
+ L.push(["Substitute this x into equation (2). Now (2) has only y.",[ s.a2+"("+s.r1+" "+sg(-s.b1)+"y) "+sg(s.b2)+"y = "+s.r2]]);
+ L.push(["Expand and collect the y terms.",[(s.a2*s.r1)+" "+sg(-s.a2*s.b1)+"y "+sg(s.b2)+"y = "+s.r2,K+"y = "+R]]);
+ L.push(["Solve the single equation for y.",["y = "+R+" / "+K+" = "+fr(y)]]);
+ L.push(["Put y back into x = "+s.r1+" "+sg(-s.b1)+"y.",["x = "+s.r1+" "+sg(-s.b1)+"("+fr(y)+") = "+fr(x)]]);
+ L.push(["Verify in both original equations.",["(1)  "+fr(x)+" "+sg(s.b1)+"("+fr(y)+") = "+fr(x+s.b1*y)+"  (needs "+s.r1+")","(2)  "+s.a2+"("+fr(x)+") "+sg(s.b2)+"("+fr(y)+") = "+fr(s.a2*x+s.b2*y)+"  (needs "+s.r2+")","Solution: x = "+fr(x)+", y = "+fr(y)]]);
+ return L;}
+function draw(){var L=steps(),h="";for(var i=0;i<=step;i++){h+='<div style="margin:6px 0;'+(i<step?'opacity:.7':'')+'">';L[i][1].forEach(function(t){h+='<div class="eq">'+t.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</div>';});h+="</div>";}
+ $("work").innerHTML=h;$("cap").textContent="Step "+(step+1)+" of "+L.length+": "+L[step][0];$("nx").disabled=step>=L.length-1;$("pv").disabled=step<=0;if(step>=L.length-1)stop();}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("pl").textContent="Play";}
+$("nx").onclick=function(){step++;draw();};$("pv").onclick=function(){step--;draw();};
+$("pl").onclick=function(){if(timer){stop();return;}$("pl").textContent="Pause";timer=setInterval(function(){if(step<6){step++;draw();}else stop();},1800);};
+$("nw").onclick=gen;$("rs").onclick=function(){step=0;stop();draw();};
+gen();
+
+quiz([{"q": "In the substitution method what do you do after writing x in terms of y from one equation?", "opts": ["Add it to the other equation", "Replace x in the other equation with that expression", "Draw the graph", "Divide both equations"], "ans": 1, "why": "Substituting removes x from the second equation, leaving one equation in y only."}, {"q": "After substituting you get 0y = 5 (an impossible statement). What does that mean?", "opts": ["Infinitely many solutions", "y = 5", "The pair is inconsistent: no solution", "x = 0"], "ans": 2, "why": "A false statement such as 0 = 5 shows the lines are parallel, so no ordered pair satisfies both."}, {"q": "Why do we verify the answer in both original equations?", "opts": ["The first equation is not needed", "To confirm the pair satisfies both, catching arithmetic slips", "Because x must equal y", "To find a third variable"], "ans": 1, "why": "A solution must satisfy the pair at once; a slip in any step shows up in the check."}]);
+</script>
+</body>
+</html>

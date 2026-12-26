@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What should they do, and why?</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .chip{display:inline-block;text-align:left;font-weight:500;margin:4px 4px 4px 0;max-width:100%}
+  .chip.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .chip.done{background:var(--okbg);border-color:var(--ok)}
+  .chip.bad{background:var(--badbg);border-color:var(--bad)}
+  .msg{font-size:.88rem;margin:8px 0;min-height:1.4em}.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .tag{font-size:.75rem;color:var(--muted)}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:8px;min-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">What should they do, and why?</h1>
+  <p class="goal" id="goal">Make four decisions as Herriot, Mrs Pumphrey and a pet lover, and judge each against what the story teaches.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <div class="row"><span class="tag" id="prog"></span></div>
+    <p><b id="rolet"></b></p><p id="sit"></p>
+    <div id="ch" class="opts"></div>
+    <p class="msg" id="m" aria-live="polite"></p>
+    <div class="row"><button id="nx" style="display:none" class="primary">Next scenario</button><button id="rst">Start again</button></div>
+    <div id="sum" class="msg"></div>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice"><li>Each choice has a consequence that follows the story's facts, and a verdict: wise, understandable or unwise.</li><li>The best choices do what is good for the animal, not only what pleases someone at the moment.</li><li>Staying silent at the end is the story's choice: judge it as a mild fault told with kindly humour, not a crime.</li><li>Care means doing what is good for someone, even when it is not what they, or you, would like in the moment.</li></ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+
+
+var SC=[
+ {r:"You are Dr Herriot",s:"You have seen that Tricki is fat and breathless because Mrs Pumphrey feeds him all day and never lets him run. She loves him and would be deeply hurt. What do you do?",
+  o:[{t:"Give her a stern lecture on how wrong her care is.",v:"unwise",c:"She is hurt and likely to ignore the advice, so nothing changes."},
+     {t:"Take Tricki away for treatment on a plain diet with exercise and company.",v:"wise",c:"The cure can work away from her pampering, and her feelings are handled with tact. This is the key decision."},
+     {t:"Prescribe costly medicines or suggest an operation to impress her.",v:"unwise",c:"A weaker vet might do this, but the problem is habits, so expensive treatment would not cure him."}]},
+ {r:"You are Mrs Pumphrey",s:"Tricki is at the vet's and you hate doing nothing. What do you do?",
+  o:[{t:"Send eggs, wine and other luxuries to build him up.",v:"unwise",c:"They are the last things he needs, so he is not given them; the people at the practice enjoy them instead."},
+     {t:"Trust the vet and wait until he is called fit.",v:"wise",c:"The cure needs plain food and exercise, so waiting is the best help you can give."},
+     {t:"Go and feed him your usual treats when you visit.",v:"unwise",c:"The diet is only possible out of your reach, so feeding him would undo the regimen."}]},
+ {r:"You are Dr Herriot again",s:"Tricki is lean and lively. Mrs Pumphrey, overjoyed, praises your wonderful surgery, though you did no operation. What do you do?",
+  o:[{t:"Gently tell her it was only diet and exercise.",v:"wise",c:"This is the honest and useful choice: she would learn what Tricki really needs, which prevents a repeat."},
+     {t:"Accept the praise quietly, as the story shows.",v:"understandable",c:"The story invites us to smile, not condemn, but it is a mild fault: you keep the glory and she stays ignorant of the real cause."},
+     {t:"Claim it was a very difficult operation.",v:"unwise",c:"This is an outright false claim, worse than silence, and it would encourage belief in miracle cures."}]},
+ {r:"You are a pet lover",s:"A neighbour's pet is overweight and tired because it is given treats all day. You want to help. What do you do?",
+  o:[{t:"Give the pet extra treats so it feels loved.",v:"unwise",c:"That is exactly Mrs Pumphrey's mistake: love shown through food harms the one who is loved."},
+     {t:"Kindly share what a pet needs: suitable food, exercise, company and regular check-ups.",v:"wise",c:"A pet is an animal, not a toy or a human child. Good care means learning and meeting its needs."},
+     {t:"Say nothing and let it be.",v:"understandable",c:"You avoid hurting feelings, but the pet continues to suffer; tactful help would be kinder in the end."}]}
+];
+var i=0, tally={wise:0,understandable:0,unwise:0};
+function show(){
+  var s=SC[i]; $("prog").textContent="Scenario "+(i+1)+" of "+SC.length; $("rolet").textContent=s.r; $("sit").textContent=s.s;
+  var h=$("ch"); h.innerHTML=""; $("m").textContent=""; $("m").className="msg"; $("nx").style.display="none";
+  s.o.forEach(function(o){ var b=document.createElement("button"); b.className="opt"; b.textContent=o.t;
+    b.onclick=function(){ if(h.getAttribute("data-done")) return; h.setAttribute("data-done","1"); tally[o.v]++; if(o.v==="wise")b.classList.add("right");else if(o.v==="unwise")b.classList.add("wrong");else b.style.outline="3px solid var(--warn)";
+      $("m").className="msg "+(o.v==="wise"?"ok":(o.v==="unwise"?"no":"")); $("m").textContent="Verdict: "+o.v+". "+o.c; $("nx").style.display="inline-block"; $("nx").textContent=(i<SC.length-1)?"Next scenario":"See summary"; };
+    h.appendChild(b);});
+  h.setAttribute("data-done","");
+}
+$("nx").onclick=function(){ if(i<SC.length-1){i++;show();} else { $("sum").className="msg ok"; $("sum").textContent="Summary: "+tally.wise+" wise, "+tally.understandable+" understandable, "+tally.unwise+" unwise choices. The story's message: care means doing what is good for someone, even when it is not what they, or you, would like in the moment."; $("nx").style.display="none"; } };
+$("rst").onclick=function(){i=0;tally={wise:0,understandable:0,unwise:0};$("sum").textContent="";show();};
+show();
+
+quiz([{"q": "Why is Herriot's choice to remove Tricki wiser than lecturing Mrs Pumphrey?", "opts": ["She would be hurt and likely ignore advice, and separation lets the diet work", "Lectures cost more", "Dogs prefer the vet's house", "She asked for it"], "ans": 0, "why": "Tact plus separation protects her feelings and makes the cure possible."}, {"q": "What is the main message of the story's themes?", "opts": ["Dogs should never be loved", "Love without discipline harms the one loved; real care means doing what is good for them", "Vets should always operate", "Gifts cure illness"], "ans": 1, "why": "Mrs Pumphrey's love is real but unwise; good care balances diet, exercise and discipline."}, {"q": "How should we judge Herriot's silence at the end?", "opts": ["A serious crime", "A mild fault, treated with kindly humour in the story", "A heroic act", "A medical necessity"], "ans": 1, "why": "He enjoys the praise and gifts without telling the truth; the story asks us to smile, not condemn."}]);
+</script>
+</body>
+</html>

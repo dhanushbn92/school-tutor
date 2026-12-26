@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The town that runs short</title>
+<style>
+  /* ---- house style: keep this block as it is, add sim-specific CSS after it ---- */
+  :root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#5b6b7d;--line:#d9e1ea;--accent:#2563eb;--accent-ink:#fff;--ok:#16803c;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdeceb;--warn:#b45309;--shadow:0 1px 3px rgba(20,32,46,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#16212f;--ink:#e8eef6;--muted:#9bacbf;--line:#2a3a4d;--accent:#5b9dff;--accent-ink:#06121f;--ok:#4ade80;--okbg:#10301f;--bad:#f87171;--badbg:#3a1614;--warn:#fbbf24;--shadow:none}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:1.25rem;margin:0 0 2px}
+  .goal{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card h2{font-size:.95rem;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .readout{font-variant-numeric:tabular-nums;font-weight:700}
+  .stage{width:100%;display:block;background:var(--card);border-radius:10px}
+  .notice li{margin:4px 0}
+  .q{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+  .opts{display:grid;gap:6px;margin-top:6px}
+  .opt{text-align:left;font-weight:500}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .fb{font-size:.85rem;margin-top:6px;min-height:1.2em}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .sl{margin:8px 0}
+  .pair{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}
+  .bar{position:relative;height:30px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0}
+  .bar span{position:absolute;left:8px;top:4px;font-size:.82rem;font-weight:700;color:var(--ink)}
+  .big{font-size:1.1rem;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">The town that runs short</h1>
+  <p class="goal" id="goal">Change population, use per person and lost supply for an imaginary town and watch how a modest loss becomes a big shortage.</p>
+  <div class="card">
+    <h2>Try it</h2>
+    <p class="goal" style="margin-bottom:4px">An illustrative town. At first the supply exactly meets the need. Use the sliders or the cause buttons, then read the shortage.</p>
+    <div class="sl"><label for="pop">People in the town: <span class="readout" id="popv">50000</span></label><input id="pop" type="range" min="10000" max="200000" step="5000" value="50000"></div>
+    <div class="sl"><label for="lp">Water used per person per day: <span class="readout" id="lpv">135</span> litres</label><input id="lp" type="range" min="40" max="200" step="5" value="135"></div>
+    <div class="sl"><label for="cut">Supply lost (pollution, fall in the water table): <span class="readout" id="cutv">0</span>%</label><input id="cut" type="range" min="0" max="80" step="any" value="0"></div>
+    <div class="row"><button id="b1">Textbook example: one-third lost</button><button id="b2">More people (+25%)</button><button id="b3">Falling water table (-15% supply)</button><button id="b4">Pollution (-15% usable)</button><button id="b0">Reset</button></div>
+    <div class="pair">
+      <div class="bar" role="img" aria-label="Daily need bar"><i id="nb" style="width:100%;background:var(--accent)"></i><span id="nt"></span></div>
+      <div class="bar" role="img" aria-label="Daily supply bar"><i id="sb" style="width:100%;background:var(--ok)"></i><span id="stt"></span></div>
+    </div>
+    <div>Daily need = people x litres = <span class="big" id="need"></span> litres per day (<span id="needm"></span> m&sup3;).</div>
+    <div>Supply left = <span class="big" id="sup"></span> litres per day. Shortage = <span class="big" id="short"></span> litres per day.</div>
+    <div>Each person gets about <span class="big" id="pp"></span> litres per day instead of <span id="pp0"></span>.</div>
+    <p class="fb" id="msg" aria-live="polite"></p>
+    <p class="goal" style="margin:0">Cause buttons use illustrative percentages; the one-third example is the textbook's.</p>
+  </div>
+  <div class="card">
+    <h2>What to notice</h2>
+    <ul class="notice">
+      <li>Start with the textbook example: 50,000 x 135 = 6,750,000 litres a day, and a one-third loss is 2,250,000 litres.</li>
+      <li>Press "More people" and notice the need grows faster than a small-sounding percentage suggests, because it is multiplied by every person.</li>
+      <li>The shortage is a number of litres and also a share of what each person gets.</li>
+      <li>Scarcity can come from overuse, unequal access and pollution, not only from low rain.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Check yourself</h2>
+    <div id="quiz"></div>
+    <p class="fb" id="score" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- helpers: keep ---- */
+function $(id){return document.getElementById(id);}
+/* quiz([{q:"...", opts:["a","b","c","d"], ans:1, why:"one-line reason"}, ...]) */
+function quiz(items){
+  var host=$("quiz"), done=0, right=0;
+  items.forEach(function(it,i){
+    var box=document.createElement("div"); box.className="q";
+    var p=document.createElement("div"); p.textContent=(i+1)+". "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts";
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    var locked=false;
+    it.opts.forEach(function(t,k){
+      var b=document.createElement("button"); b.className="opt"; b.textContent=t;
+      b.onclick=function(){
+        if(locked) return; locked=true; done++;
+        if(k===it.ans){b.classList.add("right"); fb.className="fb ok"; fb.textContent="Correct. "+it.why; right++;}
+        else{b.classList.add("wrong"); o.children[it.ans].classList.add("right"); fb.className="fb no"; fb.textContent="Not quite. "+it.why;}
+        if(done===items.length) $("score").textContent="You got "+right+" of "+items.length+".";
+      };
+      o.appendChild(b);
+    });
+    box.appendChild(o); box.appendChild(fb); host.appendChild(box);
+  });
+}
+
+/* ---- sim-specific code ---- */
+var BASE={pop:50000,lp:135,cut:0};
+function fmt(n){return Math.round(n).toLocaleString("en-US");}
+function calc(){var P=+$("pop").value,L=+$("lp").value,C=+$("cut").value;
+ $("popv").textContent=fmt(P);$("lpv").textContent=L;$("cutv").textContent=(Math.round(C*10)/10);
+ var need=P*L,sup=need*(1-C/100),sh=need-sup,pp=P>0?sup/P:0;
+ $("need").textContent=fmt(need);$("needm").textContent=fmt(need/1000);$("sup").textContent=fmt(sup);$("short").textContent=fmt(sh);$("pp").textContent=fmt(pp);$("pp0").textContent=L;
+ $("nb").style.width="100%";$("sb").style.width=(100-C)+"%";$("nt").textContent="Need "+fmt(need)+" litres";$("stt").textContent="Supply "+fmt(sup)+" litres";
+ $("msg").textContent=C===0?"Supply meets the need. Try a cause button.":(C<20?"A small cut, but "+fmt(sh)+" litres a day are missing across the whole town.":"A serious shortage: about "+fmt(sh)+" litres a day are missing, and the poor are usually the first to be left with less.");}
+["pop","lp","cut"].forEach(function(i){$(i).addEventListener("input",calc);});
+function setv(p,l,c){$("pop").value=p;$("lp").value=l;$("cut").value=c;calc();}
+$("b0").onclick=function(){setv(50000,135,0);};
+$("b1").onclick=function(){setv(50000,135,100/3);};
+$("b2").onclick=function(){var p=Math.min(200000,Math.round(+$("pop").value*1.25/5000)*5000);$("pop").value=p;calc();};
+$("b3").onclick=function(){$("cut").value=Math.min(80,+$("cut").value+15);calc();};
+$("b4").onclick=function(){$("cut").value=Math.min(80,+$("cut").value+15);calc();};
+calc();
+quiz([
+ {q:"An imaginary town of 50,000 people uses 135 litres per person per day. What is its daily need?", opts:["675,000 litres","6,750,000 litres","67,500 litres","6,750 litres"], ans:1, why:"50,000 x 135 = 6,750,000 litres, which is 6.75 million litres or 6,750 cubic metres."},
+ {q:"If that town loses one-third of its supply, how much is lost per day?", opts:["225,000 litres","2,250,000 litres","675,000 litres","6,750,000 litres"], ans:1, why:"One-third of 6,750,000 is 2,250,000 litres a day."},
+ {q:"Which statement about water scarcity fits the chapter best?", opts:["It is always caused by low rainfall","It often comes from overuse, unequal access and pollution as well as low rain","It only affects deserts","It cannot be reduced"], ans:1, why:"Population growth, irrigation, industry, urbanisation, unequal access and pollution all reduce the usable supply."}
+]);
+</script>
+</body>
+</html>
