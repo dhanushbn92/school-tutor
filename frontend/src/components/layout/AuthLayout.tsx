@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/BrandLogo";
 import { TargetScene } from "@/components/TargetScene";
 import { clusterArrows } from "@/lib/arrows";
@@ -17,10 +18,13 @@ export function AuthLayout({
   return (
     <div className="grid min-h-screen bg-(--color-background) lg:grid-cols-2">
       <div className="flex flex-col px-5 py-6 sm:px-10">
-        <div className="flex items-center gap-2.5">
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 self-start rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--color-ring)"
+        >
           <BrandLogo size={40} />
           <span className="font-display text-xl font-bold">{BRAND_NAME}</span>
-        </div>
+        </Link>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
           <h1 className="text-4xl font-extrabold leading-tight">{title}</h1>
           <p className="mt-2 text-lg leading-snug text-(--color-muted-foreground)">{description}</p>

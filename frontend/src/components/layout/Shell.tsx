@@ -315,7 +315,7 @@ function TopNavLayout({
       )}
 
       <header className="sticky top-0 z-30 border-b border-(--color-border) bg-(--color-card)">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:gap-8 md:px-8 md:py-0">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:gap-3 md:px-6 md:py-0 lg:gap-8 lg:px-8">
           <Button
             size="icon"
             variant="ghost"
@@ -327,10 +327,10 @@ function TopNavLayout({
           </Button>
           <NavLink to="/" className="flex items-center gap-2.5">
             <BrandLogo size={36} />
-            <span className="font-display text-xl font-bold">{BRAND_NAME}</span>
+            <span className="font-display text-xl font-bold md:max-lg:sr-only">{BRAND_NAME}</span>
           </NavLink>
 
-          <nav aria-label="Main" className="hidden flex-1 items-center gap-2 md:flex">
+          <nav aria-label="Main" className="hidden flex-1 items-center whitespace-nowrap md:flex lg:gap-2">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={tabLink}>
                 {t.label}

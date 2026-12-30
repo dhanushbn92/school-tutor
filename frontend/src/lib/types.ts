@@ -509,6 +509,39 @@ export interface FeaturedVideos {
   chapters: FeaturedVideoChapter[];
 }
 
+/** Kinds of material counted on the public "what is inside" pages. */
+export type CatalogueCountKey =
+  | "questions"
+  | "videos"
+  | "simulations"
+  | "worksheets"
+  | "summaries"
+  | "topics"
+  | "visuals"
+  | "lesson_plans"
+  | "activities"
+  | "slides"
+  | "extra_reading";
+
+export interface CatalogueChapter {
+  number: number;
+  title: string;
+  /** Kinds the chapter does not have are left out. */
+  counts: Partial<Record<CatalogueCountKey, number>>;
+}
+
+export interface CatalogueSubject {
+  id: number;
+  name: string;
+  board: string;
+  class_level: number;
+  books: { title: string; chapters: CatalogueChapter[] }[];
+}
+
+export interface Catalogue {
+  subjects: CatalogueSubject[];
+}
+
 export interface GeneratedContent {
   id: number;
   content_type: GeneratedContentType;

@@ -145,7 +145,7 @@ export function LearnerDashboard() {
     <div>
       {/* Lets the learning buddy nudge about waiting reviews once per session. */}
       <MascotReminder />
-      <div className="space-y-10 md:space-y-12">
+      <div className="space-y-8">
         <div className="space-y-4">
           <NextShot
             firstName={firstName}
@@ -156,9 +156,9 @@ export function LearnerDashboard() {
             quizHref={quizHref}
             quizLabel={quizLabel}
           />
+          <TodayLinks quizzesWaiting={quizzesWaiting} />
           <FamilyNotesCard />
         </div>
-        <TodayLinks quizzesWaiting={quizzesWaiting} />
         <SubjectRows subjects={subjects} />
       </div>
 

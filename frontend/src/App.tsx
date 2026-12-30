@@ -5,6 +5,8 @@ import { AuthProvider } from "@/lib/auth";
 import { Shell } from "@/components/layout/Shell";
 import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { RequireRole } from "@/components/layout/RequireRole";
+import { CataloguePage } from "@/pages/Catalogue";
+import { CatalogueSubjectPage } from "@/pages/CatalogueSubject";
 import { LoginPage } from "@/pages/Login";
 import { SignupSchoolPage } from "@/pages/SignupSchool";
 import { SignupIndividualPage } from "@/pages/SignupIndividual";
@@ -60,6 +62,8 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            <Route path="/inside" element={<CataloguePage />} />
+            <Route path="/inside/:subjectId" element={<CatalogueSubjectPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup-school" element={<SignupSchoolPage />} />
             <Route path="/signup-individual" element={<SignupIndividualPage />} />

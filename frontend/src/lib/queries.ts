@@ -7,6 +7,7 @@ import type {
   ChatScope,
   ChatSessionDetailRead,
   Book,
+  Catalogue,
   Chapter,
   ChapterDetail,
   ChapterVideo,
@@ -243,6 +244,18 @@ export function useCreateEnrollment() {
 
 
 // ---------- auth & classes ----------
+/** Everything the platform holds, with counts. Public: works without a sign-in. */
+export function useCatalogue() {
+  return useQuery({
+    queryKey: ["catalogue"],
+    queryFn: async () => {
+      const { data } = await api.get<Catalogue>("/catalogue");
+      return data;
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useClasses() {
   return useQuery({
     queryKey: ["classes"],

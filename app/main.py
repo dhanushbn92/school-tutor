@@ -6,6 +6,7 @@ from app.api.routes import (
     analytics,
     assessments,
     auth,
+    catalogue,
     chapter_videos,
     curriculum,
     generation,
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(me.router)
+    app.include_router(catalogue.router)
     app.include_router(curriculum.router)
     app.include_router(chapter_videos.router)
     app.include_router(generation.router)
